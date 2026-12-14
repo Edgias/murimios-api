@@ -119,19 +119,17 @@ Found during the upgrade and not in the older documents:
 | Payments | Stripe first, behind a port so the provider can be swapped. | 18 |
 | Accounting | QuickBooks first. | 19 |
 | Machinery vendors | The most used in the USA and the EU first. Planned order: John Deere, CNH, then agrirouter. | 20, 21 |
-| TimescaleDB and Redis | Use them if they are free, otherwise PostgreSQL. Both are free to self-host (see below). | 24, 25 |
+| TimescaleDB and Redis | Not used. Stay on PostgreSQL. | 08 (ADRs 5 and 6) |
 | Hosting | A DigitalOcean droplet. | 22 |
 | Launch markets | The USA, the EU and Africa. In Africa, first Zimbabwe, South Africa, Botswana, Zambia, Tanzania, Uganda and Kenya. | 23, 26, 27, 28 |
 | Legacy endpoints | Delete them. | 05 |
 
-On TimescaleDB and Redis: both are free to run on the droplet. TimescaleDB
-Community Edition is free under a licence that only forbids reselling it as a
-database service. Redis 8 is AGPLv3 and its fork Valkey is BSD. By the owner's
-rule that means the original requirement stands, so tasks 24 and 25 exist. They
-are placed last and marked "confirm before starting", because on a single
-droplet each adds a service to run, back up and keep in memory, and the current
-PostgreSQL approach already works. The planner's recommendation is to run on
-PostgreSQL until measurements show a need. The owner decides.
+On TimescaleDB and Redis: both turned out to be free to self-host, and the owner
+then chose PostgreSQL anyway (14 December 2026). Native range partitions stay
+the time-series store and PostgreSQL leases and counters stay the coordination
+and quota mechanism. Task numbers 24 and 25 were briefs for adopting the two
+products; they were withdrawn and the numbers are not reused. Revisit only if
+measurements show PostgreSQL is the bottleneck.
 
 ## Tasks and order
 
@@ -160,8 +158,6 @@ PostgreSQL until measurements show a need. The owner decides.
 | 21 | [CNH FieldOps connector](21-cnh-fieldops.md) | M | no | 20 |
 | 22 | [DigitalOcean droplet deployment](22-digitalocean-deployment.md) | L | no | 02, 05 |
 | 23 | [United States traceability and compliance pack](23-us-fsma-204-pack.md) | M | no | 01 |
-| 24 | [TimescaleDB for sensor and telemetry data](24-timescaledb.md) | L | yes | 01, 07, 22, owner confirmation |
-| 25 | [Redis-compatible cache and rate limiting](25-redis-cache.md) | M | no | 01, 22, owner confirmation |
 | 26 | [Africa launch markets: verified requirements](26-africa-market-requirements.md) | M | no | none |
 | 27 | [Market profiles for the launch countries](27-africa-market-profiles.md) | M | maybe | 09 |
 | 28 | [Second payment adapter for African markets](28-african-payments-adapter.md) | L | maybe | 18, owner choice of provider |
@@ -173,7 +169,7 @@ migration tasks merge one after another.
 2. 02, 03, 04, 06, 14, 23
 3. 07, 09, 10, 13, 17, 22
 4. 11, 15, 16, 18, 19, 20, 27
-5. 21, then 28 once a provider is chosen, and 24 and 25 if confirmed
+5. 21, then 28 once a provider is chosen
 
 The shortest path to something a paying customer can sign in to and use on a
 real server is 01, 05, 02, 14, 17, 22, 18.

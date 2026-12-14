@@ -46,14 +46,13 @@ Angular PWA. Several other choices are already embodied in code.
 
 - Describe the as-built state from the code. Verify each statement by reading
   the files you cite.
-- Status is `Accepted` for decisions the owner has explicitly made: 10 to 16,
+- Status is `Accepted` for decisions the owner has explicitly made: 5, 6, 10 to 16,
   and the namespace and Dispatcher choice in 1. For 12 to 15 the decision is
   accepted while the implementation is pending; say so and link the task.
-- ADRs 5 and 6: the owner's rule is "use TimescaleDB and Redis if they are
-  free, otherwise PostgreSQL". Both are free to self-host, so record that rule,
-  the as-built PostgreSQL approach, the licence facts, and the open
-  confirmation described in the task index. Status `Proposed` until the owner
-  confirms tasks 24 and 25 or defers them.
+- ADRs 5 and 6 are `Accepted`: on 14 December 2026 the owner chose PostgreSQL
+  over TimescaleDB and Redis, knowing both are free to self-host. Record the
+  deviation from the original requirements, the as-built design, and the
+  measurements that would justify revisiting it.
 - Everything else is `Proposed (as built)`.
 - No code changes.
 
