@@ -421,10 +421,11 @@
         "D013"
       ],
       "code_paths": [
+        ".github/workflows/ci.yml",
         "compose.dev.yaml",
         "docs/requirements/agri-platform-engineering-plan.md"
       ],
-      "next_action": "Add production CI/CD/IaC, migration rollout/recovery, dependency/secret review, penetration/load validation, edge WAF and runtime/key/observability policies."
+      "next_action": "CI exists (.github/workflows/ci.yml: build, default tests, migrations, model-drift check and database-backed tests). Still open: CD, IaC, migration rollout/recovery, dependency/secret review, penetration/load validation, edge WAF and runtime/key/observability policies."
     },
     {
       "id": "D027",
