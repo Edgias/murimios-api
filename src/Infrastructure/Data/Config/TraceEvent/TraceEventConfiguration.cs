@@ -10,6 +10,7 @@ internal static class TraceEventConfiguration
     {
 
         var traceEvent = modelBuilder.Entity<TraceEvent>();
+        traceEvent.HasKey(x => x.Id).HasName("pk_events2");
 
         traceEvent.ToTable("events", "traceability");
 

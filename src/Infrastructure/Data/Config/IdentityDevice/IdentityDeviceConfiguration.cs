@@ -8,6 +8,7 @@ internal static class IdentityDeviceConfiguration
     {
 
         var device = modelBuilder.Entity<IdentityDevice>();
+        device.HasKey(x => x.Id).HasName("pk_devices1");
 
         device.ToTable("devices", "security"); 
 context.ConfigureTenantEntity(device);

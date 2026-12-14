@@ -20,7 +20,7 @@ documents.
 | `dotnet test MurimiOS.sln` (default run) | 254 tests: 226 passed, 28 skipped, 0 failed. |
 | The 28 skipped tests | 27 `IntegrationFact` and 1 `LoadFact` in `tests/API.FunctionalTests`. Run by task 01 against a fresh migrated database: all 28 passed. See [`../verification/2026-12-dotnet11.md`](../verification/2026-12-dotnet11.md). |
 | OpenAPI contract baseline | Unchanged and passing. |
-| `dotnet ef migrations has-pending-model-changes` under EF Core 11 | Run by task 01: **fails** on four primary key names that EF Core 11 no longer suffixes. Database-neutral; a fix is proposed in the verification report and awaits a decision. |
+| `dotnet ef migrations has-pending-model-changes` under EF Core 11 | Run by task 01: failed on four primary key names that EF Core 11 no longer suffixes; the old names are now pinned in configuration and the check passes. |
 | CI pipeline, IaC, ADR folder | None exist in the repository. |
 
 Test-count caveat: `tests/Infrastructure.IntegrationTests` (129 tests) runs on the EF
