@@ -116,7 +116,7 @@ Found during the upgrade and not in the older documents:
 | Topic | Decision | Tasks |
 | --- | --- | --- |
 | Identity | ASP.NET Core Identity, hosted by MurimiOS. | 17 |
-| Payments | Stripe first, behind a port so the provider can be swapped. | 18 |
+| Payments | Stripe first, behind a port so the provider can be swapped. For Africa, the interface only; the owner adds a provider per country later. | 18, 28 |
 | Accounting | QuickBooks first. | 19 |
 | Machinery vendors | The most used in the USA and the EU first. Planned order: John Deere, CNH, then agrirouter. | 20, 21 |
 | TimescaleDB and Redis | Not used. Stay on PostgreSQL. | 08 (ADRs 5 and 6) |
@@ -160,7 +160,7 @@ measurements show PostgreSQL is the bottleneck.
 | 23 | [United States traceability and compliance pack](23-us-fsma-204-pack.md) | M | no | 01 |
 | 26 | [Africa launch markets: verified requirements](26-africa-market-requirements.md) | M | no | none |
 | 27 | [Market profiles for the launch countries](27-africa-market-profiles.md) | M | maybe | 09 |
-| 28 | [Second payment adapter for African markets](28-african-payments-adapter.md) | L | maybe | 18, owner choice of provider |
+| 28 | [Per-country payment provider interface](28-country-payment-routing.md) | M | yes | 18, 27 |
 
 Suggested waves. Tasks inside a wave can run at the same time, except that
 migration tasks merge one after another.
@@ -169,7 +169,7 @@ migration tasks merge one after another.
 2. 02, 03, 04, 06, 14, 23
 3. 07, 09, 10, 13, 17, 22
 4. 11, 15, 16, 18, 19, 20, 27
-5. 21, then 28 once a provider is chosen
+5. 21, 28
 
 The shortest path to something a paying customer can sign in to and use on a
 real server is 01, 05, 02, 14, 17, 22, 18.
@@ -178,7 +178,7 @@ real server is 01, 05, 02, 14, 17, 22, 18.
 
 | Gap | What is needed |
 | --- | --- |
-| Payment entity and African provider | Which legal entity holds the merchant accounts, and in which country. Stripe does not appear to open accounts in any of the seven African launch countries, so the Stripe adapter needs a US or EU entity, and task 28 needs a chosen regional provider. |
+| Payment providers for African countries | Task 28 builds the interface only. The owner adds one provider integration per supported country later; each is a new adapter following `docs/payments.md`. Stripe does not appear to open merchant accounts in the seven African launch countries, so using the Stripe adapter at all needs an entity in a country Stripe supports. |
 | Africa country requirements | Task 26 researches them. Livestock, compliance and data-protection briefs for the seven countries follow from its findings. |
 | Data residency | One droplet is one region. An EU region is recommended in task 22. Whether US or African customers need their data elsewhere is undecided. |
 | US livestock and pesticide data | Animal disease traceability, veterinary inspection certificates and US pesticide label data have no brief yet. |
