@@ -3,6 +3,11 @@
 Prepared 18 October 2026, Africa/Harare. This is a source/planning checkpoint for
 the machine move. Fresh verification is deliberately left for the new machine.
 
+> **December 2026 update:** the Angular PWA was split out of this repository into
+> `murimios-app`, and the `LandingPage/` placeholder was removed. References to
+> `WebApp/` and `LandingPage/` below describe the October layout. Run the frontend
+> commands from the root of a `murimios-app` clone.
+
 ## Start here
 
 1. Read [AGENTS.md](AGENTS.md) and [the corrected backend gap audit](docs/backend-gap-audit.md).

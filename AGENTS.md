@@ -10,9 +10,9 @@ The checkpoint is dated 18 October 2026 for the move on 19 October 2026
 
 - This clone is the former backend repository, with its original history and
   `master` branch at `https://github.com/Edgias/MurimiOS`. Backend projects remain
-  directly under `src/`, `tests/`, and `tools/`. The PWA is now in `WebApp/`.
-- `LandingPage/README.md` records that no landing-page implementation existed.
-  Do not infer a completed website from that directory.
+  directly under `src/`, `tests/`, and `tools/`. The PWA was split out in December
+  2026 and lives in the separate `murimios-app` repository.
+- No landing-page implementation exists yet. It will get its own repository.
 - The original supplied plans and refactor brief are retained unchanged under
   `docs/requirements/`. Their proposed architecture and schedules are requirements,
   not descriptions of the current implementation. Mobile means Angular PWA,
@@ -21,7 +21,7 @@ The checkpoint is dated 18 October 2026 for the move on 19 October 2026
 - The existing development plan retains older broad completion annotations.
   Use the corrected gap audit and status index to understand their limits.
   Backend-first sequencing remains the last product implementation direction;
-  preserving WebApp does not authorize starting all deferred UI work.
+  preserving the PWA does not authorize starting all deferred UI work.
 
 ## Architecture and preservation rules
 

@@ -1,6 +1,6 @@
 # MurimiOS
 
-For the 19 October 2026 machine move, start with [NEW_MACHINE_HANDOFF.md](NEW_MACHINE_HANDOFF.md), [AGENTS.md](AGENTS.md) and [the corrected gap audit](docs/backend-gap-audit.md). This clone now includes the Angular client in `WebApp/`. Fresh verification remains pending; older completion statements below describe backend cores.
+For the 19 October 2026 machine move, start with [NEW_MACHINE_HANDOFF.md](NEW_MACHINE_HANDOFF.md), [AGENTS.md](AGENTS.md) and [the corrected gap audit](docs/backend-gap-audit.md). This repository holds the backend only; the Angular client lives in the separate `murimios-app` repository. Fresh verification remains pending; older completion statements below describe backend cores.
 
 MurimiOS is the foundation of a multi-tenant farm and livestock management SaaS. The current vertical slice provides tenant-isolated farm, field, and livestock records; PostGIS field boundaries; an offline command protocol; and an installable Angular progressive web app.
 
@@ -113,10 +113,9 @@ Operational probes are public so orchestrators can use them without application 
 
 Readiness becomes degraded when undelivered outbox work is older than five minutes or dead letters exist. Set `OpenTelemetry:OtlpEndpoint` to export application/worker traces, runtime and HTTP metrics, custom outbox/media metrics, and structured logs to an OTLP collector.
 
-Run the PWA in another terminal:
+Run the PWA in another terminal, from a clone of `murimios-app`:
 
 ```powershell
-cd WebApp
 npm ci
 npm start
 ```
@@ -128,8 +127,6 @@ Open `http://localhost:4200`. The PWA uses the API at `http://localhost:5000` by
 ```powershell
 dotnet build MurimiOS.sln
 dotnet test MurimiOS.sln --no-build
-cd WebApp
-npm run build
 ```
 
 Database-backed API, OpenAPI contract, PostgreSQL RLS, security and analytics end-to-end tests are opt-in so the default unit-test command does not require infrastructure. After applying migrations to the local development database, run:
@@ -392,4 +389,4 @@ See the [clean vertical-slice refactor report](docs/clean-vertical-slices-report
 for project ownership, compatibility decisions and verification. The five test
 projects cover Domain, Application, Infrastructure, API and architecture rules.
 
-`src/Domain` groups the domain model by aggregate. `src/Application` owns Dispatcher use cases and their contracts. `src/Infrastructure` groups persistence, identity, storage, integrations and background processing by concern. `src/API/Endpoints` contains one thin HTTP endpoint per use case; `src/Worker` hosts background jobs. Original migration files remain untouched under `Infrastructure/Platform/Migrations` and are linked into the Infrastructure project. `WebApp` is the offline-first Angular client and is outside this backend refactor. Every tenant-owned table carries `tenant_id`; application filters, composite relationships, and PostgreSQL row-level-security policies provide independent layers of tenant isolation.
+`src/Domain` groups the domain model by aggregate. `src/Application` owns Dispatcher use cases and their contracts. `src/Infrastructure` groups persistence, identity, storage, integrations and background processing by concern. `src/API/Endpoints` contains one thin HTTP endpoint per use case; `src/Worker` hosts background jobs. Original migration files remain untouched under `Infrastructure/Platform/Migrations` and are linked into the Infrastructure project. The offline-first Angular client is in the separate `murimios-app` repository. Every tenant-owned table carries `tenant_id`; application filters, composite relationships, and PostgreSQL row-level-security policies provide independent layers of tenant isolation.

@@ -71,7 +71,7 @@
         "NEW_MACHINE_HANDOFF.md",
         "MurimiOS.sln",
         "tests",
-        "WebApp/package-lock.json"
+        "murimios-app:package-lock.json"
       ],
       "next_action": "Restore pinned dependencies; build; run default tests, API contract/model checks and isolated opt-in PostgreSQL/load checks. Record new results; do not reuse historical acceptance."
     },
@@ -130,7 +130,7 @@
       "code_paths": [
         "src/Application/Sync",
         "src/Application/Evidence",
-        "WebApp/src/app/offline"
+        "murimios-app:src/app/offline"
       ],
       "next_action": "Replay/gaps/idempotency/media integrity are implemented; expanded conflict policies and physical-device/offline-week acceptance remain."
     },
@@ -351,7 +351,7 @@
       ],
       "code_paths": [
         "src/Application/PublicEnterprise",
-        "WebApp"
+        "murimios-app:"
       ],
       "next_action": "Harvest-lot public resolver exists. Finished/livestock-product disclosure, branded pages, legal review and edge protection remain."
     },
@@ -434,7 +434,7 @@
         "D019"
       ],
       "code_paths": [
-        "WebApp",
+        "murimios-app:",
         "docs/agri-platform-development-plan.md"
       ],
       "next_action": "Finish full module workflows, production identity/config, conflict inbox, maps/dashboards, quota/update/storage recovery and physical-device seven-day offline/upgrade acceptance after backend priorities."
@@ -447,7 +447,6 @@
         "D027"
       ],
       "code_paths": [
-        "LandingPage/README.md",
         "docs/requirements/planning-requests.md"
       ],
       "next_action": "No source existed. Define page scope/design and implement separately."
