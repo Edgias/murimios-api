@@ -14,7 +14,7 @@ Code presence is not production acceptance; tests were not rerun for this move.
 | Field intelligence | Weather/satellite/scouting, deterministic versioned risk rules, alerts/map layers/freshness; Open-Meteo and Sentinel Hub adapters. | Crop/jurisdiction specialist fixtures and additional providers. Deterministic pest/disease rules are not a comprehensive forecasting service. |
 | Analytics | Scheduled/event-driven projections, crop/variety comparisons, dashboards, governed benchmarks/models, lineage facts and dimension snapshots. | Management-practice comparisons are missing. Warehouse is PostgreSQL; model training/calibration, drift monitoring and data acceptance remain. |
 | Machinery, sensors and ERP | MQTT/The Things Stack, channels/telemetry, canonical REST connectors, task/document lifecycles and partition/lifecycle maintenance. | Named vendor and bidirectional integrations plus real task-file processing/delivery. Lifecycle metadata is not complete ISOXML/ADAPT interchange. |
-| Time-series/cache | Native PostgreSQL range partitions, rollups/retention and database-coordinated leases/quotas. | TimescaleDB and Redis are not implemented. Original requirements remain; accept the alternatives explicitly or implement them from measured need. |
+| Time-series/cache | Native PostgreSQL range partitions, rollups/retention and database-coordinated leases/quotas. | TimescaleDB and Redis are not implemented. Owner accepted the PostgreSQL alternatives on 14 December 2026 ([ADR 0005](adr/0005-time-series-postgresql-partitions.md), [ADR 0006](adr/0006-coordination-and-quotas-in-postgresql.md)); the original requirement is superseded. Revisit only on the measured thresholds in those records. |
 | Compliance/EUDR | Versioned standards/evaluators, assessments/findings/actions, readiness packs, controlled signed audit packs and internal DDS workflow/export. | Finite evaluator coverage, specialist/legal review and official/provider interchange validation. Internal DDS JSON/export is not proof of live regulator submission. |
 | Supply network | Grants/access audits, invitations/hosted accounts/contracts/allocations/evidence, supplier risk, claim/detach and pricing/reconciliation. | Production action-link delivery, approved risk weights and enterprise index-price feeds. Portal UI remains deferred. |
 | Traceability/EPCIS | Internal lineage/mass balance/recalls and EPCIS 2.0.1 capture/query/CBV serialization. | Official GS1 conformance and trading-partner identifier/master-data profiles. |
@@ -26,7 +26,7 @@ Code presence is not production acceptance; tests were not rerun for this move.
 | SaaS/identity | Provider-neutral accounts/plans/entitlements/usage/billing records, quotas, session/device/recovery/MFA controls. | Select production OIDC and recovery adapter, payment processor, renewal/dunning, credential delivery and commercial acceptance. |
 | Operations | Compose development services, health/telemetry code and deterministic seeding. | Production CI/CD/IaC, supported-market deployment, WAF/security review, PITR/restore, RPO/RTO/failover drills and monitoring. |
 | PWA | Angular shell, selected farm/crop/livestock workflows, offline command/media repository, sync and two shell tests. | Full module workflows, production identity, conflict inbox, maps/dashboards, storage/update UX and physical-device offline-week acceptance. Backend-first sequencing remains in effect. |
-| Landing page/AI/ADRs | Original requirements are retained. No landing-page source existed. | Landing page is unimplemented; planned AI-assisted extraction/drafting/copilot and original ADR backlog remain unaccepted future work. |
+| Landing page/AI/ADRs | Original requirements are retained. No landing-page source existed. | Landing page is unimplemented; planned AI-assisted extraction/drafting/copilot remain unaccepted future work. The original ADR backlog is written in [docs/adr](adr/README.md). |
 
 ## Known unchanged backend issues
 
@@ -45,8 +45,11 @@ Code presence is not production acceptance; tests were not rerun for this move.
 Follow [the handoff](../NEW_MACHINE_HANDOFF.md) and
 [status index](deliverables/status.json). The original development plan's phases
 and engineering plan's M0–M4 milestones/exit budgets remain requirements, not
-acceptance results. The initial mobile-framework ADR is superseded by the user's
-Angular PWA instruction. Other original ADRs still need explicit records: module
-shape, isolation/dedicated placement, intent-sync/conflicts, geometry/versioning,
-time-series, EPCIS event model, data-driven compliance and analytics growth thresholds.
-No formal ADR collection or production pipeline was found in this checkpoint.
+acceptance results. Architecture decisions are recorded in
+[the ADR collection](adr/README.md) (14 December 2026): module shape, tenant
+isolation and dedicated placement, intent sync, geometry versioning, PostgreSQL
+time-series and coordination (accepted instead of TimescaleDB and Redis), EPCIS,
+data-driven compliance, analytics growth thresholds, the Angular PWA, legacy
+endpoint deletion, identity, payments, integrations, hosting and launch markets.
+ADRs 1 to 4 and 7 to 9 are `Proposed (as built)` until the owner accepts them.
+No production pipeline was found in this checkpoint.

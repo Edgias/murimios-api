@@ -9,7 +9,7 @@
   "handoff": "NEW_MACHINE_HANDOFF.md",
   "current_gap_audit": "docs/backend-gap-audit.md",
   "fresh_verification": "not_run",
-  "state_meaning": "Implemented means a backend core is present, not accepted or production complete. This navigation index does not replace full original requirements or milestone exit criteria.",
+  "state_meaning": "Decided means an architecture choice is recorded and accepted in docs/adr. Implemented means a backend core is present, not accepted or production complete. This navigation index does not replace full original requirements or milestone exit criteria.",
   "requirements": [
     "docs/agri-platform-development-plan.md",
     "docs/requirements/agri-platform-plan.md",
@@ -232,16 +232,18 @@
     {
       "id": "D013",
       "title": "Time-series and cache architecture decisions",
-      "state": "decision_required",
+      "state": "decided",
       "depends_on": [
         "D001"
       ],
       "code_paths": [
+        "docs/adr/0005-time-series-postgresql-partitions.md",
+        "docs/adr/0006-coordination-and-quotas-in-postgresql.md",
         "docs/requirements/agri-platform-engineering-plan.md",
         "docs/agri-platform-development-plan.md",
         "docs/backend-gap-audit.md"
       ],
-      "next_action": "Explicitly accept native PostgreSQL partitioning/database coordination or implement TimescaleDB/Redis from the original requirements. Neither TimescaleDB nor Redis is present."
+      "next_action": "Decided 14 December 2026: stay on native PostgreSQL partitions and database leases/quota counters; TimescaleDB and Redis are not adopted (ADRs 0005 and 0006). Revisit only when the measured thresholds in those ADRs are reached."
     },
     {
       "id": "D014",
@@ -473,11 +475,12 @@
         "D001"
       ],
       "code_paths": [
+        "docs/adr/README.md",
         "docs/requirements/agri-platform-engineering-plan.md",
         "docs/agri-platform-development-plan.md",
         "docs/backend-gap-audit.md"
       ],
-      "next_action": "Write original architecture ADRs; mobile choice is Angular PWA. Confirm geography/commodities/species/scheme/device matrix/IdP/provider/residency/retention/pilot scope with user when execution depends on them."
+      "next_action": "ADR collection written 14 December 2026 in docs/adr (16 records). Owner to accept or amend the Proposed (as built) records 0001-0004 and 0007-0009 and confirm their proposed thresholds. Still to confirm with the user when execution depends on them: commodities/species/scheme/device matrix/residency/retention/pilot scope."
     },
     {
       "id": "D031",
