@@ -58,7 +58,7 @@ The broader product and delivery roadmap is documented in [docs/agri-platform-de
 
 ## Local development
 
-Prerequisites: .NET SDK 10, Node.js/npm, and Docker Desktop.
+Prerequisites: .NET SDK 11, Node.js/npm, and Docker Desktop.
 
 Start PostgreSQL/PostGIS and RabbitMQ, then apply the schema:
 
