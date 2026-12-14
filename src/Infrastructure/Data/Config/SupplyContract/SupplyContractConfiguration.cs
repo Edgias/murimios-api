@@ -3,8 +3,6 @@ using EdgIQ.MurimiOS.Domain.HostedSupplierAccount;
 using EdgIQ.MurimiOS.Domain.SupplyRelationship;
 using Microsoft.EntityFrameworkCore;
 namespace EdgIQ.MurimiOS.Infrastructure.Data.Config.SupplyContract;
-using Currency = global::EdgIQ.MurimiOS.Domain.Currency.Currency;
-
 using HostedSupplierAccount = global::EdgIQ.MurimiOS.Domain.HostedSupplierAccount.HostedSupplierAccount;
 using SupplyContract = global::EdgIQ.MurimiOS.Domain.SupplyContract.SupplyContract;
 using SupplyRelationship = global::EdgIQ.MurimiOS.Domain.SupplyRelationship.SupplyRelationship;

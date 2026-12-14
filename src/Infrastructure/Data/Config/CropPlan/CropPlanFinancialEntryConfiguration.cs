@@ -1,8 +1,6 @@
 using EdgIQ.MurimiOS.Domain.CropPlan;
 using Microsoft.EntityFrameworkCore;
 namespace EdgIQ.MurimiOS.Infrastructure.Data.Config.CropPlan;
-using Currency = global::EdgIQ.MurimiOS.Domain.Currency.Currency;
-
 using CropPlan = global::EdgIQ.MurimiOS.Domain.CropPlan.CropPlan;
 using CropPlanAllocation = global::EdgIQ.MurimiOS.Domain.CropPlan.CropPlanAllocation;
 using CropPlanFinancialEntry = global::EdgIQ.MurimiOS.Domain.CropPlan.CropPlanFinancialEntry;

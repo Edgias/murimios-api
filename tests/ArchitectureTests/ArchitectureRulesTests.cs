@@ -12,7 +12,7 @@ public sealed class ArchitectureRulesTests
 
     [Fact]
     public void Domain_has_no_application_infrastructure_api_or_persistence_dependency() => AssertRule(
-        Types.InAssembly(typeof(BaseEntity).Assembly).ShouldNot().HaveDependencyOnAny(
+        Types.InAssembly(typeof(TenantEntity).Assembly).ShouldNot().HaveDependencyOnAny(
             "EdgIQ.MurimiOS.Application", "EdgIQ.MurimiOS.Infrastructure", "EdgIQ.MurimiOS.API",
             "Microsoft.EntityFrameworkCore", "Microsoft.AspNetCore").GetResult());
 
@@ -40,7 +40,7 @@ public sealed class ArchitectureRulesTests
             .Select(ns => ns![prefix.Length..].Split('.'))
             .Where(parts => parts.Length >= 2 && parts[0] != "Common" && parts[1] != "Shared")
             .Select(parts => prefix + parts[0] + "." + parts[1]).Distinct().Order().ToArray();
-        Assert.Equal(590, slices.Length);
+        Assert.Equal(455, slices.Length);
         foreach (string slice in slices)
         {
             string[] otherSlices = slices.Where(other => other != slice).Select(other => other + ".").ToArray();

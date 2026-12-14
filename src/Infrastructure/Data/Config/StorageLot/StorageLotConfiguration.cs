@@ -3,8 +3,6 @@ using EdgIQ.MurimiOS.Domain.Farm;
 using EdgIQ.MurimiOS.Domain.StorageLot;
 using Microsoft.EntityFrameworkCore;
 namespace EdgIQ.MurimiOS.Infrastructure.Data.Config.StorageLot;
-using Crop = global::EdgIQ.MurimiOS.Domain.Crop.Crop;
-
 using Farm = global::EdgIQ.MurimiOS.Domain.Farm.Farm;
 using StorageLot = global::EdgIQ.MurimiOS.Domain.StorageLot.StorageLot;
 internal static class StorageLotConfiguration

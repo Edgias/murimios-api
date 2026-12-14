@@ -2,8 +2,6 @@ using EdgIQ.MurimiOS.Domain.AnalyticsProjectionSchedule;
 using EdgIQ.MurimiOS.Domain.Farm;
 using Microsoft.EntityFrameworkCore;
 namespace EdgIQ.MurimiOS.Infrastructure.Data.Config.AnalyticsProjectionSchedule;
-using Currency = global::EdgIQ.MurimiOS.Domain.Currency.Currency;
-
 using AnalyticsProjectionSchedule = global::EdgIQ.MurimiOS.Domain.AnalyticsProjectionSchedule.AnalyticsProjectionSchedule;
 using Farm = global::EdgIQ.MurimiOS.Domain.Farm.Farm;
 internal static class AnalyticsProjectionScheduleConfiguration

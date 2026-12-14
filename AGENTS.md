@@ -33,7 +33,10 @@ The checkpoint is dated 18 October 2026 for the move on 19 October 2026
   `src/Application/{Feature}/{UseCase}`. Endpoints bind, dispatch and adapt results.
 - Domain groups by aggregate. Application references Domain and has no ASP.NET
   dependency. Infrastructure implements Application ports. API and Worker are
-  composition roots. Preserve the documented legacy MediatR and geometry exceptions.
+  composition roots. Preserve the documented geometry exceptions. The legacy
+  endpoints, `MurimiOSDbContext` and MediatR were deleted in December 2026
+  (task 05); `PlatformDbContext` and Dispatcher are the only data context and
+  dispatch mechanism.
 - Keep wire contracts and the baseline in
   `tests/API.FunctionalTests/Contracts/platform-openapi.json` stable unless the
   task deliberately changes the API. Do not regenerate the baseline to hide a failure.

@@ -3,8 +3,6 @@ using EdgIQ.MurimiOS.Domain.Farm;
 using EdgIQ.MurimiOS.Domain.OrganisationNode;
 using Microsoft.EntityFrameworkCore;
 namespace EdgIQ.MurimiOS.Infrastructure.Data.Config.AnalyticsProjectionRun;
-using Crop = global::EdgIQ.MurimiOS.Domain.Crop.Crop;
-
 using AnalyticsFact = global::EdgIQ.MurimiOS.Domain.AnalyticsProjectionRun.AnalyticsFact;
 using AnalyticsProjectionRun = global::EdgIQ.MurimiOS.Domain.AnalyticsProjectionRun.AnalyticsProjectionRun;
 using Farm = global::EdgIQ.MurimiOS.Domain.Farm.Farm;

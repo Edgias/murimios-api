@@ -2,8 +2,6 @@ using EdgIQ.MurimiOS.Domain.Farm;
 using EdgIQ.MurimiOS.Domain.FinanceOpeningBalance;
 using Microsoft.EntityFrameworkCore;
 namespace EdgIQ.MurimiOS.Infrastructure.Data.Config.FinanceOpeningBalance;
-using Currency = global::EdgIQ.MurimiOS.Domain.Currency.Currency;
-
 using Farm = global::EdgIQ.MurimiOS.Domain.Farm.Farm;
 using FinanceOpeningBalance = global::EdgIQ.MurimiOS.Domain.FinanceOpeningBalance.FinanceOpeningBalance;
 internal static class FinanceOpeningBalanceConfiguration

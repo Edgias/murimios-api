@@ -498,16 +498,14 @@
     {
       "id": "D032",
       "title": "Legacy compatibility exceptions",
-      "state": "known_limit",
+      "state": "removed",
       "depends_on": [
         "D001"
       ],
       "code_paths": [
-        "docs/clean-vertical-slices-report.md",
-        "src/Infrastructure/Data/MurimiOSDbContext.cs",
-        "src/API/Infrastructure/Extensions/EndpointsRegistrationExtensions.cs"
+        "docs/tasks/05-delete-legacy-endpoints.md"
       ],
-      "next_action": "Keep disabled unless explicitly selected; production MediatR registration and unregistered legacy equipment routes remain documented gaps."
+      "next_action": "None. The legacy endpoints, MurimiOSDbContext, legacy-only Domain aggregates and MediatR were deleted in December 2026 (task 05). No database tables were dropped."
     },
     {
       "id": "D033",

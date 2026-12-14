@@ -3,9 +3,6 @@ using EdgIQ.MurimiOS.Domain.CropPlan;
 using EdgIQ.MurimiOS.Domain.CropZone;
 using Microsoft.EntityFrameworkCore;
 namespace EdgIQ.MurimiOS.Infrastructure.Data.Config.CropPlan;
-using Crop = global::EdgIQ.MurimiOS.Domain.Crop.Crop;
-using Currency = global::EdgIQ.MurimiOS.Domain.Currency.Currency;
-
 using CropPlan = global::EdgIQ.MurimiOS.Domain.CropPlan.CropPlan;
 using CropPlanAllocation = global::EdgIQ.MurimiOS.Domain.CropPlan.CropPlanAllocation;
 using CropZone = global::EdgIQ.MurimiOS.Domain.CropZone.CropZone;

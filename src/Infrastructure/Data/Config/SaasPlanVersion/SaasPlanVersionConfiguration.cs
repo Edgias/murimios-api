@@ -1,8 +1,6 @@
 using EdgIQ.MurimiOS.Domain.SaasPlanVersion;
 using Microsoft.EntityFrameworkCore;
 namespace EdgIQ.MurimiOS.Infrastructure.Data.Config.SaasPlanVersion;
-using Currency = global::EdgIQ.MurimiOS.Domain.Currency.Currency;
-
 using SaasPlanVersion = global::EdgIQ.MurimiOS.Domain.SaasPlanVersion.SaasPlanVersion;
 internal static class SaasPlanVersionConfiguration
 {

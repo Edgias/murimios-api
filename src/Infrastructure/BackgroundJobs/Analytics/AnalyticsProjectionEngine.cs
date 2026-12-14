@@ -20,10 +20,6 @@ using EdgIQ.MurimiOS.Domain.SupplierEvidenceRequest;
 using Microsoft.EntityFrameworkCore;
 
 namespace EdgIQ.MurimiOS.Infrastructure.BackgroundJobs.Analytics;
-using Crop = global::EdgIQ.MurimiOS.Domain.Crop.Crop;
-using Currency = global::EdgIQ.MurimiOS.Domain.Currency.Currency;
-using Supplier = global::EdgIQ.MurimiOS.Domain.Supplier.Supplier;
-
 using BenchmarkCohortDefinition = global::EdgIQ.MurimiOS.Domain.BenchmarkCohortDefinition.BenchmarkCohortDefinition;
 using FieldRiskRule = global::EdgIQ.MurimiOS.Domain.FieldRiskRule.FieldRiskRule;
 using LivestockFeedBatch = global::EdgIQ.MurimiOS.Domain.LivestockFeedBatch.LivestockFeedBatch;

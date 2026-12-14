@@ -381,7 +381,7 @@ Anonymous integration and consumer routes are under `/api/public/v1` and authent
 - `GET /transparency/{opaqueToken}`
 - `GET /supplier-accounts/actions/{token}` and `POST /supplier-accounts/actions/{token}/consume`
 
-The original prototype endpoints and schema are retained in the repository but disabled by default through `Features:LegacyEndpointsEnabled`.
+The original prototype endpoints, their data context and the MediatR dependency were deleted in December 2026. `/api/v1` is the only API surface.
 
 ## Architecture boundaries
 

@@ -2,8 +2,6 @@ using EdgIQ.MurimiOS.Domain.Farm;
 using EdgIQ.MurimiOS.Domain.CostCentre;
 using Microsoft.EntityFrameworkCore;
 namespace EdgIQ.MurimiOS.Infrastructure.Data.Config.CostCentre;
-using Currency = global::EdgIQ.MurimiOS.Domain.Currency.Currency;
-
 using CostCentre = global::EdgIQ.MurimiOS.Domain.CostCentre.CostCentre;
 using Farm = global::EdgIQ.MurimiOS.Domain.Farm.Farm;
 internal static class CostCentreConfiguration

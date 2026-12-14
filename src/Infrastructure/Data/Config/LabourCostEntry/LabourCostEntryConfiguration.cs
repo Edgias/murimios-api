@@ -1,8 +1,6 @@
 using EdgIQ.MurimiOS.Domain.LabourCostEntry;
 using Microsoft.EntityFrameworkCore;
 namespace EdgIQ.MurimiOS.Infrastructure.Data.Config.LabourCostEntry;
-using Currency = global::EdgIQ.MurimiOS.Domain.Currency.Currency;
-
 using LabourCostEntry = global::EdgIQ.MurimiOS.Domain.LabourCostEntry.LabourCostEntry;
 internal static class LabourCostEntryConfiguration
 {
