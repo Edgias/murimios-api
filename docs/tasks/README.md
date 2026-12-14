@@ -59,7 +59,8 @@ Claims confirmed in code:
 - `ResolveTransparencyHandler` resolves harvest lots only (task 15).
 - Legacy endpoints: `EquipmentEndpoints` and `EquipmentCategoryEndpoints` both
   declare `MapMachineryCategories`, and the production host never registers
-  MediatR for `MurimiOSDbContext` (task 05).
+  MediatR for `MurimiOSDbContext`. The owner has since decided to delete the
+  legacy endpoints (task 05).
 - No source file references TimescaleDB or Redis.
 
 Found during the upgrade and not in the older documents:
@@ -67,7 +68,7 @@ Found during the upgrade and not in the older documents:
 - With legacy endpoints enabled, Swagger generation failed on .NET 11 because
   group validation metadata and an explicit `.Produces(400)` both describe status
   400. `SingleResponsePerStatusCodeProvider` now keeps one response per status
-  code. Task 16 removes the need for it.
+  code. Tasks 05 and 16 remove the need for it.
 - Many handlers and domain classes carry whole methods on single lines of 400 to
   900 characters. This is a readability cost for every task below. Do not reformat
   files you are not otherwise changing.
@@ -110,6 +111,28 @@ Found during the upgrade and not in the older documents:
 9. If a task turns out to need a product decision that is not written down, stop
    and report it in the pull request instead of guessing.
 
+## Owner decisions recorded 14 December 2026
+
+| Topic | Decision | Tasks |
+| --- | --- | --- |
+| Identity | ASP.NET Core Identity, hosted by MurimiOS. | 17 |
+| Payments | Stripe first, behind a port so the provider can be swapped. | 18 |
+| Accounting | QuickBooks first. | 19 |
+| Machinery vendors | The most used in the USA and the EU first. Planned order: John Deere, CNH, then agrirouter. | 20, 21 |
+| TimescaleDB and Redis | Use them if they are free, otherwise PostgreSQL. Both are free to self-host (see below). | 24, 25 |
+| Hosting | A DigitalOcean droplet. | 22 |
+| Launch markets | The USA, the EU and Africa. | 23 |
+| Legacy endpoints | Delete them. | 05 |
+
+On TimescaleDB and Redis: both are free to run on the droplet. TimescaleDB
+Community Edition is free under a licence that only forbids reselling it as a
+database service. Redis 8 is AGPLv3 and its fork Valkey is BSD. By the owner's
+rule that means the original requirement stands, so tasks 24 and 25 exist. They
+are placed last and marked "confirm before starting", because on a single
+droplet each adds a service to run, back up and keep in memory, and the current
+PostgreSQL approach already works. The planner's recommendation is to run on
+PostgreSQL until measurements show a need. The owner decides.
+
 ## Tasks and order
 
 | # | Task | Size | Migration | Depends on |
@@ -118,7 +141,7 @@ Found during the upgrade and not in the older documents:
 | 02 | [Continuous integration pipeline](02-ci-pipeline.md) | S | no | 01 |
 | 03 | [Replace obsolete EF raw-SQL calls](03-ef-obsolete-raw-sql.md) | S | no | 01 |
 | 04 | [Analytics maintenance test isolation](04-analytics-maintenance-isolation.md) | S | no | 01 |
-| 05 | [Legacy endpoint composition](05-legacy-endpoint-composition.md) | S | no | none |
+| 05 | [Delete legacy endpoints](05-delete-legacy-endpoints.md) | M | no | none |
 | 06 | [Per-database worker stores: outbox and webhooks](06-worker-routing-outbox-webhooks.md) | L | maybe | 01 |
 | 07 | [Per-database worker stores: ingestion, MQTT, analytics, lifecycle](07-worker-routing-remaining.md) | L | maybe | 06 |
 | 08 | [Architecture decision records](08-architecture-decision-records.md) | M | no | none |
@@ -129,30 +152,39 @@ Found during the upgrade and not in the older documents:
 | 13 | [ISOXML task data import and export](13-isoxml-task-data.md) | L | yes | 12 |
 | 14 | [Notification delivery channel](14-notification-delivery.md) | M | yes | 01 |
 | 15 | [Retail disclosure for products](15-retail-product-disclosure.md) | M | yes | 01 |
-| 16 | [Swashbuckle upgrade](16-swashbuckle-upgrade.md) | S | no | 02 |
+| 16 | [Swashbuckle upgrade](16-swashbuckle-upgrade.md) | S | no | 02, 05 |
+| 17 | [ASP.NET Core Identity](17-aspnet-core-identity.md) | L | yes | 05, 14 |
+| 18 | [Payment provider port and Stripe adapter](18-payments-stripe.md) | L | yes | 01, 14 |
+| 19 | [QuickBooks Online accounting connector](19-quickbooks-connector.md) | L | maybe | 07, 09 |
+| 20 | [John Deere Operations Center connector](20-john-deere-operations-center.md) | L | maybe | 07, 13 |
+| 21 | [CNH FieldOps connector](21-cnh-fieldops.md) | M | no | 20 |
+| 22 | [DigitalOcean droplet deployment](22-digitalocean-deployment.md) | L | no | 02, 05 |
+| 23 | [United States traceability and compliance pack](23-us-fsma-204-pack.md) | M | no | 01 |
+| 24 | [TimescaleDB for sensor and telemetry data](24-timescaledb.md) | L | yes | 01, 07, 22, owner confirmation |
+| 25 | [Redis-compatible cache and rate limiting](25-redis-cache.md) | M | no | 01, 22, owner confirmation |
 
 Suggested waves. Tasks inside a wave can run at the same time, except that
 migration tasks merge one after another.
 
 1. 01, 05, 08, 12
-2. 02, 03, 04, 06
-3. 07, 09, 10, 14
-4. 11, 13, 15, 16
+2. 02, 03, 04, 06, 14, 23
+3. 07, 09, 10, 13, 17, 22
+4. 11, 15, 16, 18, 19, 20
+5. 21, then 24 and 25 if confirmed
 
-## Not tasks yet: decisions the owner must make
+The shortest path to something a paying customer can sign in to and use on a
+real server is 01, 05, 02, 14, 17, 22, 18.
 
-These gaps are real but an agent cannot close them without a choice that is not
-recorded anywhere. Each becomes a task once decided.
+## Still open
 
-| Gap | Decision needed |
+| Gap | What is needed |
 | --- | --- |
-| Production identity (status D025) | Which OIDC provider, and how recovery and credential delivery reach users. |
-| Billing (D024) | Which payment processor; renewal and dunning rules. |
-| Accounting and ERP connectors (D014) | Which named products to integrate first, and whether sync is two-way. |
-| Machinery vendor integrations (D014) | Which vendor APIs matter. Task 13 covers the vendor-neutral ISOXML part only. |
-| Time-series and cache (D013) | Accept native PostgreSQL partitions and database leases, or require TimescaleDB and Redis. Task 08 drafts the ADR recommending acceptance; the owner approves or rejects it. |
-| Deployment, residency and disaster recovery (D023, D026) | Cloud target, regions, RPO and RTO. Task 02 covers CI only. |
-| Compliance, EUDR, GS1 and livestock certification (D015, D016, D018) | Launch markets and schemes. The remaining work is external review and conformance testing, not code an agent can finish alone. |
+| Africa | Which countries. Units, currencies and time zones are already configurable per tenant; country-specific compliance schemes, livestock rules and payment coverage are not chosen. Stripe does not serve every African country, so a second payment adapter may be needed. |
+| Data residency | One droplet is one region. An EU region is recommended in task 22. Whether US or African customers need their data elsewhere is undecided. |
+| US livestock and pesticide data | Animal disease traceability, veterinary inspection certificates and US pesticide label data have no brief yet. |
+| agrirouter and other machinery vendors | Third connector after tasks 20 and 21; brief to be written once those have set the pattern. |
+| Two-way ERP beyond QuickBooks | No ERP product chosen. |
+| External certification (status D015, D016, D018) | GS1 EPCIS conformance, EUDR and scheme reviews, and livestock provider certification need outside parties. |
 | Public API write coverage (D020) | Which modules need public write access, if any. |
-| Legacy endpoints (D032) | Keep them or delete them. Task 05 makes them work behind the existing flag; deleting is the alternative. |
-| AI-assisted features (D029), landing page (D028), PWA (D027) | Out of scope for the backend task list. |
+| Disaster recovery beyond backups (D023) | A single droplet has no failover. Recovery time is restore time. |
+| AI-assisted features (D029), landing page (D028), PWA (D027) | Outside the backend task list. The PWA needs its own task to adopt the sign-in flow from task 17. |

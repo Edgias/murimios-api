@@ -33,17 +33,28 @@ Angular PWA. Several other choices are already embodied in code.
 9. Analytics warehouse in PostgreSQL and the thresholds that would justify
    moving it.
 10. Client: Angular PWA instead of MAUI.
-11. Legacy endpoints and the MediatR exception.
+11. Legacy endpoints: deleted (owner decision; task 05).
+12. Identity: ASP.NET Core Identity hosted by MurimiOS (task 17).
+13. Payments: provider-neutral port with Stripe as the first adapter (task 18).
+14. Accounting and machinery integrations: QuickBooks first; John Deere, CNH,
+    then agrirouter (tasks 19 to 21).
+15. Hosting: a single DigitalOcean droplet, and what that implies for
+    residency, backups and failover (task 22).
+16. Launch markets: the USA, the EU and Africa.
 
 ## Rules
 
 - Describe the as-built state from the code. Verify each statement by reading
   the files you cite.
-- Status is `Accepted` only for decisions the owner has explicitly made (10, and
-  the namespace and Dispatcher choice in 1). ADRs 5 and 6 deviate from the
-  original requirements: mark them `Proposed`, state the deviation plainly, give
-  the measured or reasoned trade-off, and say what evidence would reverse the
-  recommendation. Everything else is `Proposed (as built)`.
+- Status is `Accepted` for decisions the owner has explicitly made: 10 to 16,
+  and the namespace and Dispatcher choice in 1. For 12 to 15 the decision is
+  accepted while the implementation is pending; say so and link the task.
+- ADRs 5 and 6: the owner's rule is "use TimescaleDB and Redis if they are
+  free, otherwise PostgreSQL". Both are free to self-host, so record that rule,
+  the as-built PostgreSQL approach, the licence facts, and the open
+  confirmation described in the task index. Status `Proposed` until the owner
+  confirms tasks 24 and 25 or defers them.
+- Everything else is `Proposed (as built)`.
 - No code changes.
 
 ## Acceptance criteria
