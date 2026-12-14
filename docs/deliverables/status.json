@@ -8,7 +8,7 @@
   "branch": "master",
   "handoff": "NEW_MACHINE_HANDOFF.md",
   "current_gap_audit": "docs/backend-gap-audit.md",
-  "fresh_verification": "not_run",
+  "fresh_verification": "2026-12-14: backend verified on .NET 11 against fresh PostgreSQL 17/PostGIS 3.5 (build, 226 default tests, 62 migrations, 27 integration and 1 load test, seed, API ready). Model check passes after pinning four primary key names that EF Core 11 renamed. See docs/verification/2026-12-dotnet11.md",
   "state_meaning": "Decided means an architecture choice is recorded and accepted in docs/adr. Implemented means a backend core is present, not accepted or production complete. This navigation index does not replace full original requirements or milestone exit criteria.",
   "requirements": [
     "docs/agri-platform-development-plan.md",
@@ -65,15 +65,17 @@
     {
       "id": "D001",
       "title": "Fresh new-machine verification",
-      "state": "pending",
+      "state": "backend_verified",
       "depends_on": [],
+      "verified_on": "2026-12-14",
+      "evidence": "docs/verification/2026-12-dotnet11.md",
       "code_paths": [
         "NEW_MACHINE_HANDOFF.md",
         "MurimiOS.sln",
         "tests",
         "murimios-app:package-lock.json"
       ],
-      "next_action": "Restore pinned dependencies; build; run default tests, API contract/model checks and isolated opt-in PostgreSQL/load checks. Record new results; do not reuse historical acceptance."
+      "next_action": "Backend verified on .NET 11, including the model check after the key-name fix. Frontend build and tests in murimios-app are not yet verified."
     },
     {
       "id": "D002",

@@ -11,6 +11,7 @@ internal static class LivestockMovementRecordConfiguration
     {
 
         var movement = modelBuilder.Entity<LivestockMovementRecord>();
+        movement.HasKey(x => x.Id).HasName("pk_movements1");
 
         movement.ToTable("movements", "livestock");
 

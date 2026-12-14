@@ -12,6 +12,7 @@ internal static class SecurityEventConfiguration
     {
 
         var securityEvent = modelBuilder.Entity<SecurityEvent>();
+        securityEvent.HasKey(x => x.Id).HasName("pk_events1");
 
         securityEvent.ToTable("events", "security"); 
 context.ConfigureTenantEntity(securityEvent);
