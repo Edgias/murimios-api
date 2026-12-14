@@ -1,8 +1,6 @@
 using EdgIQ.MurimiOS.Domain.FieldRiskRule;
 using Microsoft.EntityFrameworkCore;
 namespace EdgIQ.MurimiOS.Infrastructure.Data.Config.FieldRiskRule;
-using Crop = global::EdgIQ.MurimiOS.Domain.Crop.Crop;
-
 using FieldRiskRule = global::EdgIQ.MurimiOS.Domain.FieldRiskRule.FieldRiskRule;
 internal static class FieldRiskRuleConfiguration
 {

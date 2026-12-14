@@ -18,8 +18,6 @@ public static class ApplicationServiceCollectionExtensions
     {
         services.AddScoped<EdgIQ.MurimiOS.Application.Common.Abstractions.IPlatformDbContext>(provider =>
             provider.GetRequiredService<EdgIQ.MurimiOS.Infrastructure.Data.PlatformDbContext>());
-        services.AddScoped<EdgIQ.MurimiOS.Application.Common.Abstractions.ILegacyDbContext>(provider =>
-            provider.GetRequiredService<EdgIQ.MurimiOS.Infrastructure.Data.MurimiOSDbContext>());
         return services;
     }
 }

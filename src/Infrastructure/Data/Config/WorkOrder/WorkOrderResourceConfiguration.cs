@@ -4,8 +4,6 @@ using EdgIQ.MurimiOS.Domain.AgriculturalInput;
 using EdgIQ.MurimiOS.Domain.WorkOrder;
 using Microsoft.EntityFrameworkCore;
 namespace EdgIQ.MurimiOS.Infrastructure.Data.Config.WorkOrder;
-using Currency = global::EdgIQ.MurimiOS.Domain.Currency.Currency;
-
 using AgriculturalInput = global::EdgIQ.MurimiOS.Domain.AgriculturalInput.AgriculturalInput;
 using InputStockLot = global::EdgIQ.MurimiOS.Domain.InputStockLot.InputStockLot;
 using WorkOrder = global::EdgIQ.MurimiOS.Domain.WorkOrder.WorkOrder;

@@ -5,8 +5,6 @@ using System.Text;
 using System.Text.Json;
 
 namespace EdgIQ.MurimiOS.Infrastructure.Integrations.Livestock;
-using Location = global::EdgIQ.MurimiOS.Domain.Location.Location;
-
 using IcarAdeCredentials = global::EdgIQ.MurimiOS.Application.Common.Abstractions.IcarAdeCredentials;
 using IcarAdeExchangeResult = global::EdgIQ.MurimiOS.Application.Common.Abstractions.IcarAdeExchangeResult;
 using IcarAdeOptions = global::EdgIQ.MurimiOS.Application.Common.Abstractions.IcarAdeOptions;

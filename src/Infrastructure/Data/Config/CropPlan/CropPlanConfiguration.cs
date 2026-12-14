@@ -3,8 +3,6 @@ using EdgIQ.MurimiOS.Domain.CropPlan;
 using EdgIQ.MurimiOS.Domain.GrowingSeason;
 using Microsoft.EntityFrameworkCore;
 namespace EdgIQ.MurimiOS.Infrastructure.Data.Config.CropPlan;
-using Currency = global::EdgIQ.MurimiOS.Domain.Currency.Currency;
-
 using CropPlan = global::EdgIQ.MurimiOS.Domain.CropPlan.CropPlan;
 using Farm = global::EdgIQ.MurimiOS.Domain.Farm.Farm;
 using GrowingSeason = global::EdgIQ.MurimiOS.Domain.GrowingSeason.GrowingSeason;

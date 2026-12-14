@@ -2,8 +2,6 @@ using EdgIQ.MurimiOS.Domain.EnterpriseConsolidationRun;
 using EdgIQ.MurimiOS.Domain.OrganisationNode;
 using Microsoft.EntityFrameworkCore;
 namespace EdgIQ.MurimiOS.Infrastructure.Data.Config.EnterpriseConsolidationRun;
-using Currency = global::EdgIQ.MurimiOS.Domain.Currency.Currency;
-
 using EnterpriseConsolidationRun = global::EdgIQ.MurimiOS.Domain.EnterpriseConsolidationRun.EnterpriseConsolidationRun;
 using OrganisationNode = global::EdgIQ.MurimiOS.Domain.OrganisationNode.OrganisationNode;
 internal static class EnterpriseConsolidationRunConfiguration

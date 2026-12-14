@@ -1,8 +1,6 @@
 using EdgIQ.MurimiOS.Domain.IngestionJob;
 using Microsoft.EntityFrameworkCore;
 namespace EdgIQ.MurimiOS.Infrastructure.Data.Config.IngestionJob;
-using Currency = global::EdgIQ.MurimiOS.Domain.Currency.Currency;
-
 using IngestionAttempt = global::EdgIQ.MurimiOS.Domain.IngestionJob.IngestionAttempt;
 using IngestionJob = global::EdgIQ.MurimiOS.Domain.IngestionJob.IngestionJob;
 internal static class IngestionAttemptConfiguration

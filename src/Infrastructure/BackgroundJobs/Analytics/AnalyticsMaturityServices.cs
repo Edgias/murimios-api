@@ -5,9 +5,6 @@ using EdgIQ.MurimiOS.Domain.AnalyticsProjectionRun;
 using Microsoft.EntityFrameworkCore;
 
 namespace EdgIQ.MurimiOS.Infrastructure.BackgroundJobs.Analytics;
-using Crop = global::EdgIQ.MurimiOS.Domain.Crop.Crop;
-using Supplier = global::EdgIQ.MurimiOS.Domain.Supplier.Supplier;
-
 using AnalyticsDimensionSnapshot = global::EdgIQ.MurimiOS.Domain.AnalyticsDimensionSnapshot.AnalyticsDimensionSnapshot;
 using AnalyticsDimensionType = global::EdgIQ.MurimiOS.Domain.AnalyticsDimensionSnapshot.AnalyticsDimensionType;
 using AnalyticsForecastEvaluation = global::EdgIQ.MurimiOS.Domain.AnalyticsForecastEvaluation.AnalyticsForecastEvaluation;

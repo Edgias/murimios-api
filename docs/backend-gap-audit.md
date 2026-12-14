@@ -30,10 +30,10 @@ Code presence is not production acceptance; tests were not rerun for this move.
 
 ## Known unchanged backend issues
 
-- Legacy production composition does not register the MediatR dependency needed
-  by `MurimiOSDbContext`; legacy endpoints remain disabled by default.
-- Legacy equipment/category registration has a naming collision; five equipment
-  definitions remain unregistered. Extracted route-definition counts include these.
+- Resolved December 2026 (task 05): the legacy endpoints, their Application
+  slices, `MurimiOSDbContext`, legacy-only Domain aggregates and MediatR were
+  deleted. The MediatR registration gap and the equipment/category naming
+  collision no longer exist.
 - The historical shared database sweep observed an analytics global-maintenance
   assertion expecting one processed job but seeing three retained due jobs. This
   requires fresh isolated reproduction and suite-level isolation work.

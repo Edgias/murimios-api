@@ -5,8 +5,6 @@ using EdgIQ.MurimiOS.Domain.ScoutingObservation;
 using EdgIQ.MurimiOS.Domain.CropZone;
 using Microsoft.EntityFrameworkCore;
 namespace EdgIQ.MurimiOS.Infrastructure.Data.Config.ScoutingObservation;
-using Location = global::EdgIQ.MurimiOS.Domain.Location.Location;
-
 using CropZone = global::EdgIQ.MurimiOS.Domain.CropZone.CropZone;
 using EvidenceAttachment = global::EdgIQ.MurimiOS.Domain.EvidenceAttachment.EvidenceAttachment;
 using Farm = global::EdgIQ.MurimiOS.Domain.Farm.Farm;

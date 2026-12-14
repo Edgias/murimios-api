@@ -1,8 +1,6 @@
 using EdgIQ.MurimiOS.Domain.SupplyContract;
 using Microsoft.EntityFrameworkCore;
 namespace EdgIQ.MurimiOS.Infrastructure.Data.Config.SupplyContract;
-using Currency = global::EdgIQ.MurimiOS.Domain.Currency.Currency;
-
 using ContractPriceRule = global::EdgIQ.MurimiOS.Domain.SupplyContract.ContractPriceRule;
 using SupplyContract = global::EdgIQ.MurimiOS.Domain.SupplyContract.SupplyContract;
 internal static class ContractPriceRuleConfiguration
