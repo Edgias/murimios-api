@@ -44,6 +44,16 @@ public sealed class GeospatialImportJob : TenantEntity
     public DateTimeOffset? ValidatedAt { get; private set; }
     public DateTimeOffset? AppliedAt { get; private set; }
     public string? AppliedBy { get; private set; }
+    public string? SourceCrs { get; private set; }
+    public string FileWarningsJson { get; private set; } = "[]";
+
+    /// <summary>Records the coordinate system the file declared and any file-level warnings from parsing.</summary>
+    public void DescribeSource(string? sourceCrs, string fileWarningsJson)
+    {
+        if (Status != GeospatialImportStatus.Uploaded) throw new InvalidOperationException("Only an uploaded import can be described.");
+        SourceCrs = string.IsNullOrWhiteSpace(sourceCrs) ? null : Require(sourceCrs, nameof(sourceCrs), 200);
+        FileWarningsJson = string.IsNullOrWhiteSpace(fileWarningsJson) ? "[]" : fileWarningsJson.Trim();
+    }
 
     public void CompleteValidation(int featureCount, int eligibleFeatureCount, int warningCount, int errorCount,
         DateTimeOffset validatedAt)

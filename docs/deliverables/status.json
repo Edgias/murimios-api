@@ -331,7 +331,7 @@
         "src/Application/MasterDataImport",
         "src/Application/Common/Imports"
       ],
-      "next_action": "Core geometry and seven CSV targets exist. General CRS/attributes and full ISOXML tasks/provider-specific legacy transforms remain."
+      "next_action": "Core geometry and seven CSV targets exist. Shapefile .prj reprojection to WGS84, .dbf attributes and apply-time attribute mapping to field name and external reference exist (task 12, 14 December 2026). Full ISOXML tasks/provider-specific legacy transforms and grid-based datum shifts remain."
     },
     {
       "id": "D020",

@@ -30,6 +30,10 @@ internal static class GeospatialImportJobConfiguration
 
         job.Property(x => x.AppliedBy).HasMaxLength(240);
 
+        job.Property(x => x.SourceCrs).HasMaxLength(200);
+
+        job.Property(x => x.FileWarningsJson).HasColumnType("jsonb").HasDefaultValueSql("'[]'::jsonb");
+
         job.HasIndex(x => new { x.TenantId, x.FarmId, x.CreatedAtUtc });
 
         job.HasIndex(x => new { x.TenantId, x.Sha256, x.FarmId });
