@@ -1,6 +1,6 @@
 # 16. Swashbuckle upgrade
 
-Size: S. Migration: no. Depends on: 02 (CI catches contract drift).
+Size: S. Migration: no. Depends on: 02 (CI catches contract drift), 05.
 
 ## Goal
 
@@ -42,7 +42,8 @@ contract.
 
 ## Acceptance criteria
 
-- `LegacyContractTests` and `OpenApi_contract_remains_unchanged` pass.
+- `OpenApi_contract_remains_unchanged` passes (and `LegacyContractTests`, if task
+  05 has not removed it yet).
 - The PR description contains the classified diff summary.
 - The frontend repository (`Edgias/murimios-app`) is not affected; note in the
   PR whether it consumes the Swagger document.
