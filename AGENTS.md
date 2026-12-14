@@ -4,7 +4,9 @@ Read [NEW_MACHINE_HANDOFF.md](NEW_MACHINE_HANDOFF.md),
 [docs/deliverables/status.json](docs/deliverables/status.json), and
 [docs/backend-gap-audit.md](docs/backend-gap-audit.md) before resuming work.
 The current implementation task list, written 14 December 2026 after the .NET 11
-upgrade, is in [docs/tasks/README.md](docs/tasks/README.md).
+upgrade, is in [docs/tasks/README.md](docs/tasks/README.md). Architecture
+decisions are recorded in [docs/adr/](docs/adr/README.md); read the relevant
+record before changing tenancy, sync, storage, integrations or hosting.
 The checkpoint is dated 18 October 2026 for the move on 19 October 2026
 (Africa/Harare). It preserves work; it does not certify a release.
 
