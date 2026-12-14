@@ -121,7 +121,7 @@ Found during the upgrade and not in the older documents:
 | Machinery vendors | The most used in the USA and the EU first. Planned order: John Deere, CNH, then agrirouter. | 20, 21 |
 | TimescaleDB and Redis | Use them if they are free, otherwise PostgreSQL. Both are free to self-host (see below). | 24, 25 |
 | Hosting | A DigitalOcean droplet. | 22 |
-| Launch markets | The USA, the EU and Africa. | 23 |
+| Launch markets | The USA, the EU and Africa. In Africa, first Zimbabwe, South Africa, Botswana, Zambia, Tanzania, Uganda and Kenya. | 23, 26, 27, 28 |
 | Legacy endpoints | Delete them. | 05 |
 
 On TimescaleDB and Redis: both are free to run on the droplet. TimescaleDB
@@ -162,15 +162,18 @@ PostgreSQL until measurements show a need. The owner decides.
 | 23 | [United States traceability and compliance pack](23-us-fsma-204-pack.md) | M | no | 01 |
 | 24 | [TimescaleDB for sensor and telemetry data](24-timescaledb.md) | L | yes | 01, 07, 22, owner confirmation |
 | 25 | [Redis-compatible cache and rate limiting](25-redis-cache.md) | M | no | 01, 22, owner confirmation |
+| 26 | [Africa launch markets: verified requirements](26-africa-market-requirements.md) | M | no | none |
+| 27 | [Market profiles for the launch countries](27-africa-market-profiles.md) | M | maybe | 09 |
+| 28 | [Second payment adapter for African markets](28-african-payments-adapter.md) | L | maybe | 18, owner choice of provider |
 
 Suggested waves. Tasks inside a wave can run at the same time, except that
 migration tasks merge one after another.
 
-1. 01, 05, 08, 12
+1. 01, 05, 08, 12, 26
 2. 02, 03, 04, 06, 14, 23
 3. 07, 09, 10, 13, 17, 22
-4. 11, 15, 16, 18, 19, 20
-5. 21, then 24 and 25 if confirmed
+4. 11, 15, 16, 18, 19, 20, 27
+5. 21, then 28 once a provider is chosen, and 24 and 25 if confirmed
 
 The shortest path to something a paying customer can sign in to and use on a
 real server is 01, 05, 02, 14, 17, 22, 18.
@@ -179,7 +182,8 @@ real server is 01, 05, 02, 14, 17, 22, 18.
 
 | Gap | What is needed |
 | --- | --- |
-| Africa | Which countries. Units, currencies and time zones are already configurable per tenant; country-specific compliance schemes, livestock rules and payment coverage are not chosen. Stripe does not serve every African country, so a second payment adapter may be needed. |
+| Payment entity and African provider | Which legal entity holds the merchant accounts, and in which country. Stripe does not appear to open accounts in any of the seven African launch countries, so the Stripe adapter needs a US or EU entity, and task 28 needs a chosen regional provider. |
+| Africa country requirements | Task 26 researches them. Livestock, compliance and data-protection briefs for the seven countries follow from its findings. |
 | Data residency | One droplet is one region. An EU region is recommended in task 22. Whether US or African customers need their data elsewhere is undecided. |
 | US livestock and pesticide data | Animal disease traceability, veterinary inspection certificates and US pesticide label data have no brief yet. |
 | agrirouter and other machinery vendors | Third connector after tasks 20 and 21; brief to be written once those have set the pattern. |
