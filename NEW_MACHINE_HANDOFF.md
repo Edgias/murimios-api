@@ -126,8 +126,8 @@ inbox, maps/dashboards and storage/update/device acceptance remain deferred.
 
 ## Dependencies and fresh verification
 
-Install Git, .NET SDK `10.0.400` with `latestPatch` roll-forward (the old machine
-has `10.0.401`), Docker Desktop/Compose and a supported Node/npm combination.
+Install Git, .NET SDK `11.0.100` with `latestPatch` roll-forward (upgraded from .NET 10 in
+December 2026; the old machine had `10.0.401`), Docker Desktop/Compose and a supported Node/npm combination.
 The frontend CLI declares Node `^22.22.3 || ^24.15.0 || >=26.0.0`; the package
 declares npm `11.17.0`. The old machine has Node `26.5.0`. Restore the lockfile
 rather than changing dependency versions during the move.

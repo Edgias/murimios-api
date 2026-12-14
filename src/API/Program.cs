@@ -159,6 +159,7 @@ if (legacyEndpointsEnabled)
 // Add services to the container.
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddTransient<Microsoft.AspNetCore.Mvc.ApiExplorer.IApiDescriptionProvider, EdgIQ.MurimiOS.API.Infrastructure.Filters.SingleResponsePerStatusCodeProvider>();
 builder.Services.AddSwaggerGen(options => options.CustomSchemaIds(EdgIQ.MurimiOS.API.Infrastructure.PublishedSchemaIds.Select));
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
     policy.WithOrigins(builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? ["http://localhost:4200"])
