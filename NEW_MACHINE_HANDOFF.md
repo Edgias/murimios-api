@@ -183,10 +183,16 @@ $env:MURIMIOS_DB = 'Host=localhost;Port=55432;Database=murimios_verify;Username=
 dotnet ef database update --project src/Infrastructure --startup-project src/API --context PlatformDbContext
 $env:MURIMIOS_TEST_CONNECTION = 'Host=localhost;Port=55432;Database=murimios_verify;Username=murimios_app;Password=murimios-app-dev;Include Error Detail=true'
 $env:MURIMIOS_RUN_INTEGRATION_TESTS = '1'
+# Optional: a second migrated database enables the worker database-routing test.
+docker compose -f compose.dev.yaml exec postgres psql -U murimios -d postgres -c "CREATE DATABASE murimios_verify_dedicated OWNER murimios;"
+(Get-Content docker/postgres/init/10-app-role.sql) -replace 'DATABASE murimios TO','DATABASE murimios_verify_dedicated TO' | docker compose -f compose.dev.yaml exec -T postgres psql -U murimios -d murimios_verify_dedicated -v ON_ERROR_STOP=1
+$env:MURIMIOS_DB = 'Host=localhost;Port=55432;Database=murimios_verify_dedicated;Username=murimios;Password=murimios-dev'
+dotnet ef database update --project src/Infrastructure --startup-project src/API --context PlatformDbContext
+$env:MURIMIOS_TEST_SECOND_CONNECTION = 'Host=localhost;Port=55432;Database=murimios_verify_dedicated;Username=murimios_app;Password=murimios-app-dev;Include Error Detail=true'
 dotnet test tests/API.FunctionalTests --no-build --filter 'FullyQualifiedName!~ApiLoadTests'
 $env:MURIMIOS_RUN_LOAD_TESTS = '1'
 dotnet test tests/API.FunctionalTests --no-build --filter 'FullyQualifiedName~ApiLoadTests'
-Remove-Item Env:MURIMIOS_RUN_INTEGRATION_TESTS,Env:MURIMIOS_RUN_LOAD_TESTS,Env:MURIMIOS_TEST_CONNECTION,Env:MURIMIOS_DB
+Remove-Item Env:MURIMIOS_RUN_INTEGRATION_TESTS,Env:MURIMIOS_RUN_LOAD_TESTS,Env:MURIMIOS_TEST_CONNECTION,Env:MURIMIOS_TEST_SECOND_CONNECTION,Env:MURIMIOS_DB
 ```
 
 Use a new database name if `murimios_verify` already exists; do not erase a

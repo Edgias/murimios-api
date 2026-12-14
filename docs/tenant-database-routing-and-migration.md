@@ -27,6 +27,22 @@ Unknown database keys fail closed. The migration API rejects an unconfigured des
 
 Each destination must already have the complete MurimiOS schema, extensions, least-privilege application role, row-level-security policies, and the same EF migration version as the source. Provisioning credentials should remain outside the application process; infrastructure automation provisions the database and injects only its runtime connection string.
 
+## Background workers
+
+The worker host builds its database-key catalogue from the same `TenantDatabases` section. `ConnectionStrings:MurimiOSWorker` (or `MurimiOS`) is the control database.
+
+Routed after task 06:
+
+- **Outbox** (`OutboxWorker`) and **webhooks** (`WebhookWorker`) run one polling cycle across every configured database key, control database first and the others in ordinal order. `TenantDatabaseStores<T>` (`src/Infrastructure/Data/Enterprise/TenantDatabaseStores.cs`) creates one store per key on first use and caches it for the life of the host.
+- Each database keeps its own claim functions (`messaging.claim_outbox`, `external_api.claim_webhook_deliveries`), so leases, lock tokens, retry backoff and dead-lettering behave exactly as before inside each database. There are no cross-database transactions.
+- A failure in one database is logged, counted in `murimios.worker.database_cycle_failures` and skipped for one poll interval; the other databases are still processed in that cycle. A key that is not configured fails closed.
+- Each cycle starts an `outbox.database_cycle` or `webhook.database_cycle` activity tagged with `murimios.database.key`. Connection strings never appear in telemetry or logs.
+- With only the control database configured, the queries, batch sizes and poll timing are the same as before.
+
+Still control-database only (task 07): provider ingestion, MQTT subscriptions, analytics maintenance and connected-data lifecycle. Tenant migration (`TenantMigrationWorker`) deliberately coordinates through the control database and opens source and destination connections itself.
+
+The opt-in test `WorkerDatabaseRoutingIntegrationTests` proves the routed path. It needs a second migrated database on the same server in `MURIMIOS_TEST_SECOND_CONNECTION`; see `NEW_MACHINE_HANDOFF.md`.
+
 ## Execution lifecycle
 
 Creating `POST /api/v1/enterprise/migration-jobs` leaves a draft job for the worker. The worker then:

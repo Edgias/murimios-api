@@ -369,10 +369,13 @@
       "code_paths": [
         "src/Worker/Program.cs",
         "src/Worker/TenantMigrationWorker.cs",
+        "src/Worker/OutboxWorker.cs",
+        "src/Worker/WebhookWorker.cs",
         "src/Infrastructure/Data/Enterprise",
+        "tests/API.FunctionalTests/WorkerDatabaseRoutingIntegrationTests.cs",
         "docs/tenant-database-routing-and-migration.md"
       ],
-      "next_action": "Audit every worker/store across primary and dedicated databases, then implement discovery/routing/leases and cross-database tests. API tenant migration alone does not prove background coverage."
+      "next_action": "Outbox and webhook workers now poll every configured database key through TenantDatabaseStores<T>, proved by an opt-in two-database test (task 06). Route provider ingestion, MQTT subscriptions, analytics maintenance and connected-data lifecycle the same way and add their cross-database tests (task 07)."
     },
     {
       "id": "D023",
