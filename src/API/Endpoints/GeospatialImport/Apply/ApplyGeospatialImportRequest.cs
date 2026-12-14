@@ -6,4 +6,5 @@ using NetTopologySuite.Geometries;
 
 namespace EdgIQ.MurimiOS.API.Endpoints.GeospatialImport.Apply;
 
-public sealed record ApplyGeospatialImportRequest(IReadOnlyList<ApplyGeospatialImportFeature> Features);
+public sealed record ApplyGeospatialImportRequest(IReadOnlyList<ApplyGeospatialImportFeature> Features,
+    GeospatialAttributeMapping? AttributeMapping = null);

@@ -288,6 +288,9 @@
       "ApplyGeospatialImportRequest": {
         "additionalProperties": false,
         "properties": {
+          "attributeMapping": {
+            "$ref": "#/components/schemas/GeospatialAttributeMapping"
+          },
           "features": {
             "items": {
               "$ref": "#/components/schemas/ApplyGeospatialImportFeature"
@@ -5121,6 +5124,20 @@
         ],
         "format": "int32",
         "type": "integer"
+      },
+      "GeospatialAttributeMapping": {
+        "additionalProperties": false,
+        "properties": {
+          "externalReference": {
+            "nullable": true,
+            "type": "string"
+          },
+          "fieldName": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
       },
       "GrowingSeasonStatus": {
         "enum": [

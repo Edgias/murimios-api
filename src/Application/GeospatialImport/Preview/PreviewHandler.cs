@@ -30,6 +30,9 @@ public sealed class PreviewHandler(IPlatformDbContext db, IOrganisationScopeAcce
         {
             type = "FeatureCollection",
             importJob = ToResponse(job),
+            sourceCrs = job.SourceCrs,
+            warnings = JsonDocument.Parse(job.FileWarningsJson).RootElement,
+            attributes = Attributes(features),
             features = features.Select(feature => new
             {
                 type = "Feature",
@@ -51,6 +54,47 @@ public sealed class PreviewHandler(IPlatformDbContext db, IOrganisationScopeAcce
     }
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
+    private const int MaximumAttributeColumns = 255;
+    private const int MaximumSamplesPerAttribute = 5;
+    private const int MaximumSampleLength = 200;
+
+    /// <summary>
+    /// Column names found in the features' source properties, in first-seen order, with up to five distinct scalar
+    /// sample values each. These are the columns the apply step accepts in its attribute mapping.
+    /// </summary>
+    private static object[] Attributes(IEnumerable<GeospatialImportFeature> features)
+    {
+        var columns = new List<(string Name, List<string> Samples)>();
+        var index = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (GeospatialImportFeature feature in features)
+        {
+            using JsonDocument document = JsonDocument.Parse(feature.PropertiesJson);
+            if (document.RootElement.ValueKind != JsonValueKind.Object) continue;
+            foreach (JsonProperty property in document.RootElement.EnumerateObject())
+            {
+                if (!index.TryGetValue(property.Name, out int position))
+                {
+                    if (columns.Count >= MaximumAttributeColumns) continue;
+                    position = columns.Count;
+                    index[property.Name] = position;
+                    columns.Add((property.Name, []));
+                }
+                List<string> samples = columns[position].Samples;
+                string? sample = ScalarText(property.Value);
+                if (sample is null || samples.Count >= MaximumSamplesPerAttribute || samples.Contains(sample)) continue;
+                samples.Add(sample.Length > MaximumSampleLength ? sample[..MaximumSampleLength] : sample);
+            }
+        }
+        return columns.Select(column => (object)new { name = column.Name, samples = column.Samples }).ToArray();
+    }
+
+    private static string? ScalarText(JsonElement value) => value.ValueKind switch
+    {
+        JsonValueKind.String => value.GetString() is { Length: > 0 } text ? text : null,
+        JsonValueKind.Number or JsonValueKind.True or JsonValueKind.False => value.GetRawText(),
+        _ => null
+    };
 
 
     private static GeospatialImportJobResponse ToResponse(GeospatialImportJob job) => new(job.Id, job.FarmId,

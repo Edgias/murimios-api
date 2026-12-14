@@ -14,6 +14,7 @@
   <ItemGroup>
     <PackageReference Include="EdgIQ.Dispatcher" Version="1.0.2" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="11.0.1" />
+    <PackageReference Include="ProjNET" Version="2.1.0" />
   </ItemGroup>
 
 </Project>

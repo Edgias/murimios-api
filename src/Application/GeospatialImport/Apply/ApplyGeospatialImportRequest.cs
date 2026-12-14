@@ -16,4 +16,5 @@ using GeospatialImportStatus = global::EdgIQ.MurimiOS.Domain.GeospatialImportJob
 using OutboxMessage = global::EdgIQ.MurimiOS.Domain.OutboxMessage.OutboxMessage;
 using SyncChange = global::EdgIQ.MurimiOS.Domain.SyncClient.SyncChange;
 
-public sealed record ApplyGeospatialImportRequest(IReadOnlyList<ApplyGeospatialImportFeature> Features);
+public sealed record ApplyGeospatialImportRequest(IReadOnlyList<ApplyGeospatialImportFeature> Features,
+    GeospatialAttributeMapping? AttributeMapping = null);

@@ -4679,6 +4679,11 @@ namespace Edgias.MurimiOS.Infrastructure.Platform.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at_utc");
 
+                    b.Property<string>("ExternalReference")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("external_reference");
+
                     b.Property<Guid>("FarmId")
                         .HasColumnType("uuid")
                         .HasColumnName("farm_id");
@@ -7951,6 +7956,13 @@ namespace Edgias.MurimiOS.Infrastructure.Platform.Migrations
                         .HasColumnType("character varying(255)")
                         .HasColumnName("file_name");
 
+                    b.Property<string>("FileWarningsJson")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("file_warnings_json")
+                        .HasDefaultValueSql("'[]'::jsonb");
+
                     b.Property<int>("Format")
                         .HasColumnType("integer")
                         .HasColumnName("format");
@@ -7972,6 +7984,11 @@ namespace Edgias.MurimiOS.Infrastructure.Platform.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
                         .HasColumnName("sha256");
+
+                    b.Property<string>("SourceCrs")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("source_crs");
 
                     b.Property<int>("Status")
                         .HasColumnType("integer")
