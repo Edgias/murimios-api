@@ -1,8 +1,6 @@
 using EdgIQ.MurimiOS.Domain.MachineryCostEntry;
 using Microsoft.EntityFrameworkCore;
 namespace EdgIQ.MurimiOS.Infrastructure.Data.Config.MachineryCostEntry;
-using Currency = global::EdgIQ.MurimiOS.Domain.Currency.Currency;
-
 using MachineryCostEntry = global::EdgIQ.MurimiOS.Domain.MachineryCostEntry.MachineryCostEntry;
 internal static class MachineryCostEntryConfiguration
 {

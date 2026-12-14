@@ -3,8 +3,6 @@ using EdgIQ.MurimiOS.Domain.LegalCompany;
 using EdgIQ.MurimiOS.Domain.OrganisationNode;
 using Microsoft.EntityFrameworkCore;
 namespace EdgIQ.MurimiOS.Infrastructure.Data.Config.IntercompanyEliminationRule;
-using Currency = global::EdgIQ.MurimiOS.Domain.Currency.Currency;
-
 using IntercompanyEliminationRule = global::EdgIQ.MurimiOS.Domain.IntercompanyEliminationRule.IntercompanyEliminationRule;
 using LegalCompany = global::EdgIQ.MurimiOS.Domain.LegalCompany.LegalCompany;
 using OrganisationNode = global::EdgIQ.MurimiOS.Domain.OrganisationNode.OrganisationNode;

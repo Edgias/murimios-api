@@ -83,8 +83,8 @@ The recovery archive and hash-baseline evidence were left on the old machine.
 The structural backend refactor is recorded as complete in
 [the report](docs/clean-vertical-slices-report.md): five backend projects, 590
 extracted route definitions/use cases, aggregate-owned Domain and five test
-projects. This is a structural count, including disabled/unregistered legacy
-definitions; it is not a count of enabled production routes.
+projects. That count included 135 legacy definitions that were deleted in
+December 2026 (task 05); 455 Application use-case slices remain.
 
 Backend cores exist for tenancy/access/RLS, audit/corrections/outbox, farms and
 digital twin, crop production/planning/finance/work orders, inventory, livestock
@@ -109,9 +109,10 @@ inbox, maps/dashboards and storage/update/device acceptance remain deferred.
   job but found three retained due jobs. Unrelated digital-twin/master-data cases
   passed independently. Reproduce with isolated fresh databases and review global
   worker assertions; a focused pass does not settle shared-suite isolation.
-- Legacy endpoints are disabled by default. `MurimiOSDbContext` needs MediatR that
-  the production root does not register. Five legacy equipment definitions remain
-  unregistered because equipment/category registrations share a method name.
+- The legacy endpoints, their Application slices, `MurimiOSDbContext`, the
+  legacy-only Domain aggregates and the MediatR dependency were deleted in
+  December 2026 (task 05). The legacy context never had migrations here, so no
+  tables were dropped.
 - Several worker stores remain tied to one configured worker connection. Tenant
   API routing/migration is implemented, but complete dedicated-database job
   discovery and processing remains a priority.

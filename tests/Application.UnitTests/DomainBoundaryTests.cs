@@ -14,8 +14,7 @@ public sealed class DomainBoundaryTests
         Type[] contracts =
         [
             typeof(ITenantContext), typeof(IAuditActorContext), typeof(IAppLogger<>),
-            typeof(IFileSystem), typeof(IMessagingService), typeof(IQuotationService),
-            typeof(ISalesOrderService), typeof(ISalesInvoiceService)
+            typeof(IFileSystem), typeof(IMessagingService)
         ];
 
         Assert.All(contracts, contract =>
@@ -29,7 +28,7 @@ public sealed class DomainBoundaryTests
     [Fact]
     public void Domain_does_not_reference_application_infrastructure_http_or_ef()
     {
-        string[] references = typeof(BaseEntity).Assembly.GetReferencedAssemblies()
+        string[] references = typeof(TenantEntity).Assembly.GetReferencedAssemblies()
             .Select(reference => reference.Name ?? string.Empty).ToArray();
 
         Assert.DoesNotContain("Application", references);
@@ -37,30 +36,13 @@ public sealed class DomainBoundaryTests
         Assert.DoesNotContain("API", references);
         Assert.DoesNotContain(references, name => name.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal));
         Assert.DoesNotContain(references, name => name.StartsWith("Microsoft.EntityFrameworkCore", StringComparison.Ordinal));
+        Assert.DoesNotContain(references, name => name.StartsWith("MediatR", StringComparison.Ordinal));
     }
 
     [Fact]
     public void Domain_exports_use_the_approved_namespace_prefix()
     {
-        // A folder called Bin is excluded by SDK globs on Windows; keep this
-        // entity compiled from the Bins aggregate directory.
-        Assert.Equal("Bin", typeof(global::EdgIQ.MurimiOS.Domain.Bins.Bin).Name);
-        Assert.All(typeof(BaseEntity).Assembly.GetExportedTypes(), type =>
+        Assert.All(typeof(TenantEntity).Assembly.GetExportedTypes(), type =>
             Assert.StartsWith("EdgIQ.MurimiOS.Domain.", type.Namespace));
-    }
-
-    [Fact]
-    public void Legacy_event_and_distinct_aggregate_contracts_are_preserved()
-    {
-        Assert.True(typeof(MediatR.INotification).IsAssignableFrom(typeof(BaseDomainEvent)));
-        Type legacyTreatment = typeof(global::EdgIQ.MurimiOS.Domain.LivestockProduction.LivestockTreatment);
-        Type activeTreatment = typeof(global::EdgIQ.MurimiOS.Domain.LivestockTreatment.LivestockTreatment);
-        Assert.Equal(legacyTreatment.Name, activeTreatment.Name);
-        Assert.NotEqual(legacyTreatment.FullName, activeTreatment.FullName);
-
-        Type purchaseItem = typeof(global::EdgIQ.MurimiOS.Domain.PurchaseInvoice.InvoicedItem);
-        Type salesItem = typeof(global::EdgIQ.MurimiOS.Domain.SalesInvoice.InvoicedItem);
-        Assert.Equal(purchaseItem.Name, salesItem.Name);
-        Assert.NotEqual(purchaseItem.FullName, salesItem.FullName);
     }
 }

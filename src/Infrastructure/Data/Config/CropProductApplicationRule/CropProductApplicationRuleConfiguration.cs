@@ -2,8 +2,6 @@ using EdgIQ.MurimiOS.Domain.AgriculturalInput;
 using EdgIQ.MurimiOS.Domain.CropProductApplicationRule;
 using Microsoft.EntityFrameworkCore;
 namespace EdgIQ.MurimiOS.Infrastructure.Data.Config.CropProductApplicationRule;
-using Crop = global::EdgIQ.MurimiOS.Domain.Crop.Crop;
-
 using AgriculturalInput = global::EdgIQ.MurimiOS.Domain.AgriculturalInput.AgriculturalInput;
 using CropProductApplicationRule = global::EdgIQ.MurimiOS.Domain.CropProductApplicationRule.CropProductApplicationRule;
 internal static class CropProductApplicationRuleConfiguration

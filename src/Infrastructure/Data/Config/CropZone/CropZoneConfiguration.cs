@@ -3,8 +3,6 @@ using EdgIQ.MurimiOS.Domain.GrowingSeason;
 using EdgIQ.MurimiOS.Domain.CropZone;
 using Microsoft.EntityFrameworkCore;
 namespace EdgIQ.MurimiOS.Infrastructure.Data.Config.CropZone;
-using Crop = global::EdgIQ.MurimiOS.Domain.Crop.Crop;
-
 using CropZone = global::EdgIQ.MurimiOS.Domain.CropZone.CropZone;
 using FarmField = global::EdgIQ.MurimiOS.Domain.FarmField.FarmField;
 using FieldBoundaryVersion = global::EdgIQ.MurimiOS.Domain.FarmField.FieldBoundaryVersion;

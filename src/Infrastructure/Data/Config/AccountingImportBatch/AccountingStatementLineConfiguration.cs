@@ -1,8 +1,6 @@
 using EdgIQ.MurimiOS.Domain.AccountingImportBatch;
 using Microsoft.EntityFrameworkCore;
 namespace EdgIQ.MurimiOS.Infrastructure.Data.Config.AccountingImportBatch;
-using Currency = global::EdgIQ.MurimiOS.Domain.Currency.Currency;
-
 using AccountingImportBatch = global::EdgIQ.MurimiOS.Domain.AccountingImportBatch.AccountingImportBatch;
 using AccountingStatementLine = global::EdgIQ.MurimiOS.Domain.AccountingImportBatch.AccountingStatementLine;
 internal static class AccountingStatementLineConfiguration

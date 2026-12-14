@@ -3,9 +3,6 @@ using EdgIQ.MurimiOS.Domain.BillingAccount;
 using EdgIQ.MurimiOS.Domain.BillingInvoice;
 using Microsoft.EntityFrameworkCore;
 namespace EdgIQ.MurimiOS.Infrastructure.Data.Config.BillingInvoice;
-using Currency = global::EdgIQ.MurimiOS.Domain.Currency.Currency;
-using Tax = global::EdgIQ.MurimiOS.Domain.Tax.Tax;
-
 using BillingAccount = global::EdgIQ.MurimiOS.Domain.BillingAccount.BillingAccount;
 using BillingInvoice = global::EdgIQ.MurimiOS.Domain.BillingInvoice.BillingInvoice;
 using TenantSubscription = global::EdgIQ.MurimiOS.Domain.TenantSubscription.TenantSubscription;

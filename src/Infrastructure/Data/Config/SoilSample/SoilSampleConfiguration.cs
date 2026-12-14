@@ -4,8 +4,6 @@ using EdgIQ.MurimiOS.Domain.SoilZone;
 using EdgIQ.MurimiOS.Domain.SoilSample;
 using Microsoft.EntityFrameworkCore;
 namespace EdgIQ.MurimiOS.Infrastructure.Data.Config.SoilSample;
-using Location = global::EdgIQ.MurimiOS.Domain.Location.Location;
-
 using SoilZone = global::EdgIQ.MurimiOS.Domain.SoilZone.SoilZone;
 
 using Farm = global::EdgIQ.MurimiOS.Domain.Farm.Farm;

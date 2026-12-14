@@ -3,8 +3,6 @@ using EdgIQ.MurimiOS.Domain.Farm;
 using EdgIQ.MurimiOS.Domain.SiteInfrastructureAsset;
 using Microsoft.EntityFrameworkCore;
 namespace EdgIQ.MurimiOS.Infrastructure.Data.Config.SiteInfrastructureAsset;
-using Location = global::EdgIQ.MurimiOS.Domain.Location.Location;
-
 using Farm = global::EdgIQ.MurimiOS.Domain.Farm.Farm;
 using FarmField = global::EdgIQ.MurimiOS.Domain.FarmField.FarmField;
 using SiteInfrastructureAsset = global::EdgIQ.MurimiOS.Domain.SiteInfrastructureAsset.SiteInfrastructureAsset;

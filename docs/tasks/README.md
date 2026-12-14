@@ -179,7 +179,7 @@ real server is 01, 05, 02, 14, 17, 22, 18.
 | Gap | What is needed |
 | --- | --- |
 | Payment providers for African countries | Task 28 builds the interface only. The owner adds one provider integration per supported country later; each is a new adapter following `docs/payments.md`. Stripe does not appear to open merchant accounts in the seven African launch countries, so using the Stripe adapter at all needs an entity in a country Stripe supports. |
-| Africa country requirements | Task 26 researches them. Livestock, compliance and data-protection briefs for the seven countries follow from its findings. |
+| Africa country requirements | Researched in task 26: see [`../markets/africa/README.md`](../markets/africa/README.md) for per-country findings, seven proposed follow-up briefs in priority order, and the owner questions. Zambia's data-localisation rule affects the hosting decision in task 22. |
 | Data residency | One droplet is one region. An EU region is recommended in task 22. Whether US or African customers need their data elsewhere is undecided. |
 | US livestock and pesticide data | Animal disease traceability, veterinary inspection certificates and US pesticide label data have no brief yet. |
 | agrirouter and other machinery vendors | Third connector after tasks 20 and 21; brief to be written once those have set the pattern. |

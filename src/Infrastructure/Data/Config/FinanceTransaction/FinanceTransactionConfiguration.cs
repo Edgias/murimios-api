@@ -3,8 +3,6 @@ using EdgIQ.MurimiOS.Domain.LegalCompany;
 using EdgIQ.MurimiOS.Domain.FinanceTransaction;
 using Microsoft.EntityFrameworkCore;
 namespace EdgIQ.MurimiOS.Infrastructure.Data.Config.FinanceTransaction;
-using Currency = global::EdgIQ.MurimiOS.Domain.Currency.Currency;
-
 using Farm = global::EdgIQ.MurimiOS.Domain.Farm.Farm;
 using FinanceTransaction = global::EdgIQ.MurimiOS.Domain.FinanceTransaction.FinanceTransaction;
 using LegalCompany = global::EdgIQ.MurimiOS.Domain.LegalCompany.LegalCompany;

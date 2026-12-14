@@ -2,8 +2,6 @@ using EdgIQ.MurimiOS.Domain.Farm;
 using EdgIQ.MurimiOS.Domain.LivestockFeedBatch;
 using Microsoft.EntityFrameworkCore;
 namespace EdgIQ.MurimiOS.Infrastructure.Data.Config.LivestockFeedBatch;
-using Supplier = global::EdgIQ.MurimiOS.Domain.Supplier.Supplier;
-
 using Farm = global::EdgIQ.MurimiOS.Domain.Farm.Farm;
 using LivestockFeedBatch = global::EdgIQ.MurimiOS.Domain.LivestockFeedBatch.LivestockFeedBatch;
 internal static class LivestockFeedBatchConfiguration

@@ -3,8 +3,6 @@ using EdgIQ.MurimiOS.Domain.AgriculturalInput;
 using EdgIQ.MurimiOS.Domain.CropPlan;
 using Microsoft.EntityFrameworkCore;
 namespace EdgIQ.MurimiOS.Infrastructure.Data.Config.CropPlan;
-using Currency = global::EdgIQ.MurimiOS.Domain.Currency.Currency;
-
 using AgriculturalInput = global::EdgIQ.MurimiOS.Domain.AgriculturalInput.AgriculturalInput;
 using CropPlan = global::EdgIQ.MurimiOS.Domain.CropPlan.CropPlan;
 using CropPlanAllocation = global::EdgIQ.MurimiOS.Domain.CropPlan.CropPlanAllocation;
