@@ -33,7 +33,7 @@ public sealed class ReadSharedTraceHandler(IPlatformDbContext db, ITenantContext
             return UseCaseResults.Json(new { code = "data_grant_not_effective" }, statusCode: 403);
         }
         GrantedTraceLinkProjection[] rows = await db.Set<GrantedTraceLinkProjection>()
-            .FromSqlInterpolated($"SELECT * FROM supply.read_granted_trace_links({grantId}, {harvestLotId})")
+            .FromSql($"SELECT * FROM supply.read_granted_trace_links({grantId}, {harvestLotId})")
             .AsNoTracking().ToArrayAsync(cancellationToken);
         await db.Entry(access.Grant).ReloadAsync(cancellationToken);
         await db.Entry(access.Relationship).ReloadAsync(cancellationToken);

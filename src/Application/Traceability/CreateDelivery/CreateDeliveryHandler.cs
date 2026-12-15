@@ -116,7 +116,7 @@ public sealed class CreateDeliveryHandler(IPlatformDbContext db, IOrganisationSc
         foreach ((TraceObjectType type, Guid id) in lots.OrderBy(x => x.Type).ThenBy(x => x.Id))
         {
             string key = $"crop-lot:{type}:{id:N}";
-            await db.Database.ExecuteSqlInterpolatedAsync(
+            await db.Database.ExecuteSqlAsync(
                 $"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0));", cancellationToken);
         }
     }

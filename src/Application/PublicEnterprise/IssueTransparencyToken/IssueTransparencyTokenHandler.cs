@@ -39,7 +39,7 @@ public sealed class IssueTransparencyTokenHandler(IPlatformDbContext db, IReques
         }
         else
         {
-            bool granted = await db.Set<GrantedHarvestLotProjection>().FromSqlInterpolated($"SELECT * FROM supply.read_granted_harvest_lots({policy.DataGrantId.Value})").AnyAsync(x => x.HarvestLotId == request.HarvestLotId, ct);
+            bool granted = await db.Set<GrantedHarvestLotProjection>().FromSql($"SELECT * FROM supply.read_granted_harvest_lots({policy.DataGrantId.Value})").AnyAsync(x => x.HarvestLotId == request.HarvestLotId, ct);
             if (!granted) return Bad("grant_harvest_invalid", "The grant does not disclose this harvest lot.");
         }
         DateTimeOffset now = DateTimeOffset.UtcNow; (string raw, string prefix, string hash) = Secret("mro_trace");

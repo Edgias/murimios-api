@@ -41,7 +41,7 @@ public sealed class GetEnterpriseProfitabilityHandler(IPlatformDbContext db, IOr
         Guid[] nodeIds;
         if (db.Database.ProviderName?.Contains("Npgsql", StringComparison.Ordinal) == true)
         {
-            nodeIds = await db.OrganisationNodes.FromSqlInterpolated($$"""
+            nodeIds = await db.OrganisationNodes.FromSql($$"""
                 SELECT child.* FROM platform.org_nodes AS child
                 JOIN platform.org_nodes AS root ON root.tenant_id = child.tenant_id AND root.id = {{organisationNodeId}}
                 WHERE child.path <@ root.path

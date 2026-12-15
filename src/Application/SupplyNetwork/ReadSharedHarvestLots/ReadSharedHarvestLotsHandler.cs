@@ -33,7 +33,7 @@ public sealed class ReadSharedHarvestLotsHandler(IPlatformDbContext db, ITenantC
             return UseCaseResults.Json(new { code = "data_grant_not_effective" }, statusCode: 403);
         }
         GrantedHarvestLotProjection[] rows = await db.Set<GrantedHarvestLotProjection>()
-            .FromSqlInterpolated($"SELECT * FROM supply.read_granted_harvest_lots({grantId})")
+            .FromSql($"SELECT * FROM supply.read_granted_harvest_lots({grantId})")
             .AsNoTracking().ToArrayAsync(cancellationToken);
         await db.Entry(access.Grant).ReloadAsync(cancellationToken);
         await db.Entry(access.Relationship).ReloadAsync(cancellationToken);

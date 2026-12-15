@@ -50,7 +50,7 @@ public sealed class CreateCropFeedTransferHandler(IPlatformDbContext db, IOrgani
         if (db.Database.ProviderName?.Contains("Npgsql", StringComparison.Ordinal) == true)
         {
             string lockKey = $"crop-feed:{request.SourceType}:{request.SourceId:N}";
-            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({lockKey}, 0));", cancellationToken);
+            await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({lockKey}, 0));", cancellationToken);
         }
         CropFeedSource? source = await LoadSourceAsync(farmId, request.SourceType, request.SourceId, db, cancellationToken);
         if (source is null) return Bad("crop_feed_source_not_found", "The crop lot was not found on this farm.");
