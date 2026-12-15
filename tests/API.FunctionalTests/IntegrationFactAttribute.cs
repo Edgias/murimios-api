@@ -19,3 +19,14 @@ public sealed class LoadFactAttribute : FactAttribute
             Skip = "Set MURIMIOS_RUN_LOAD_TESTS=1 to run the bounded API load smoke test.";
     }
 }
+
+public sealed class MultiDatabaseIntegrationFactAttribute : FactAttribute
+{
+    public MultiDatabaseIntegrationFactAttribute()
+    {
+        if (!string.Equals(Environment.GetEnvironmentVariable("MURIMIOS_RUN_INTEGRATION_TESTS"), "1",
+                StringComparison.Ordinal)
+            || string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("MURIMIOS_TEST_SECOND_CONNECTION")))
+            Skip = "Set MURIMIOS_RUN_INTEGRATION_TESTS=1 and MURIMIOS_TEST_SECOND_CONNECTION to a second migrated PostgreSQL test database.";
+    }
+}

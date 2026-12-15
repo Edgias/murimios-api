@@ -150,14 +150,12 @@ builder.Services.AddSingleton<IAnalyticsMaintenanceStore>(new PostgresAnalyticsM
 builder.Services.AddHostedService<AnalyticsMaintenanceWorker>();
 builder.Services.AddSingleton<IConnectedDataLifecycleStore>(new PostgresConnectedDataLifecycleStore(workerConnection));
 builder.Services.AddHostedService<ConnectedDataLifecycleWorker>();
-builder.Services.AddSingleton<IOutboxStore>(services =>
-{
-    IConfiguration configuration = services.GetRequiredService<IConfiguration>();
-    string connectionString = configuration.GetConnectionString("MurimiOSWorker")
-        ?? configuration.GetConnectionString("MurimiOS")
-        ?? throw new InvalidOperationException("ConnectionStrings:MurimiOSWorker is required.");
-    return new PostgresOutboxStore(connectionString);
-});
+// Outbox and webhook rows live in whichever database holds the tenant's primary placement,
+// so the workers poll every configured database key, each through its own cached store.
+builder.Services.AddSingleton(services => new TenantDatabaseStores<IOutboxStore>(
+    services.GetRequiredService<TenantDatabaseRegistry>(),
+    connectionString => new PostgresOutboxStore(connectionString),
+    services.GetRequiredService<TimeProvider>()));
 
 string publisher = builder.Configuration["Messaging:Publisher"] ?? "Logging";
 if (publisher.Equals("RabbitMq", StringComparison.OrdinalIgnoreCase))
@@ -176,25 +174,22 @@ else
 }
 
 builder.Services.AddSingleton(services => new OutboxDispatcher(
-    services.GetRequiredService<IOutboxStore>(),
+    services.GetRequiredService<TenantDatabaseStores<IOutboxStore>>().GetControlStore(),
     services.GetRequiredService<IIntegrationEventPublisher>(),
     services.GetRequiredService<IOptions<OutboxDispatcherOptions>>().Value,
     services.GetRequiredService<TimeProvider>(),
     services.GetRequiredService<ILogger<OutboxDispatcher>>()));
 builder.Services.AddHostedService<OutboxWorker>();
-builder.Services.AddSingleton<IWebhookStore>(services =>
-{
-    IConfiguration configuration = services.GetRequiredService<IConfiguration>();
-    string connectionString = configuration.GetConnectionString("MurimiOSWorker") ?? configuration.GetConnectionString("MurimiOS")
-        ?? throw new InvalidOperationException("ConnectionStrings:MurimiOSWorker is required.");
-    return new PostgresWebhookStore(connectionString);
-});
+builder.Services.AddSingleton(services => new TenantDatabaseStores<IWebhookStore>(
+    services.GetRequiredService<TenantDatabaseRegistry>(),
+    connectionString => new PostgresWebhookStore(connectionString),
+    services.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton(services =>
 {
     WebhookDispatcherOptions options = services.GetRequiredService<IOptions<WebhookDispatcherOptions>>().Value;
     return new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false }) { Timeout = TimeSpan.FromSeconds(options.RequestTimeoutSeconds) };
 });
-builder.Services.AddSingleton(services => new WebhookDispatcher(services.GetRequiredService<IWebhookStore>(), services.GetRequiredService<HttpClient>(), services.GetRequiredService<IOptions<WebhookDispatcherOptions>>().Value, services.GetRequiredService<TimeProvider>(), services.GetRequiredService<ILogger<WebhookDispatcher>>()));
+builder.Services.AddSingleton(services => new WebhookDispatcher(services.GetRequiredService<TenantDatabaseStores<IWebhookStore>>().GetControlStore(), services.GetRequiredService<HttpClient>(), services.GetRequiredService<IOptions<WebhookDispatcherOptions>>().Value, services.GetRequiredService<TimeProvider>(), services.GetRequiredService<ILogger<WebhookDispatcher>>()));
 builder.Services.AddHostedService<WebhookWorker>();
 
 await builder.Build().RunAsync();

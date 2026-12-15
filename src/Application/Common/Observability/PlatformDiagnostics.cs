@@ -20,4 +20,6 @@ public static class PlatformDiagnostics
         "murimios.media.committed", unit: "{object}", description: "Validated media objects committed to durable storage.");
     public static readonly Counter<long> MediaScanFailures = Meter.CreateCounter<long>(
         "murimios.media.scan_failures", unit: "{scan}", description: "Unavailable or threat-positive media scans.");
+    public static readonly Counter<long> WorkerDatabaseCycleFailures = Meter.CreateCounter<long>(
+        "murimios.worker.database_cycle_failures", unit: "{cycle}", description: "Worker polling cycles that failed for one tenant database.");
 }
