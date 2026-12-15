@@ -21,6 +21,8 @@ internal static class AnalyticsProjectionRunConfiguration
 
         run.Property(x => x.ProjectionVersion).HasMaxLength(60);
 
+        run.Property(x => x.PracticeTaxonomyVersion).HasMaxLength(60);
+
         run.Property(x => x.RequestedBy).HasMaxLength(240);
 
         run.Property(x => x.TriggerType).HasMaxLength(80);

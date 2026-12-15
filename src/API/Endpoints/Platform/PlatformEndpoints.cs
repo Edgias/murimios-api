@@ -165,6 +165,9 @@ public static class PlatformEndpoints
         global::EdgIQ.MurimiOS.API.Endpoints.Production.GetApiSeasonsSeasonIdGuidCropZones.GetApiSeasonsSeasonIdGuidCropZonesEndpoint.Map(api);
         global::EdgIQ.MurimiOS.API.Endpoints.Production.PostApiSeasonsSeasonIdGuidCropZones.PostApiSeasonsSeasonIdGuidCropZonesEndpoint.Map(api);
         global::EdgIQ.MurimiOS.API.Endpoints.Production.GetApiCropZonesCropZoneIdGuidOperations.GetApiCropZonesCropZoneIdGuidOperationsEndpoint.Map(api);
+        global::EdgIQ.MurimiOS.API.Endpoints.Production.ListCropZonePractices.ListCropZonePracticesEndpoint.Map(api);
+        global::EdgIQ.MurimiOS.API.Endpoints.Production.TagCropZonePractice.TagCropZonePracticeEndpoint.Map(api);
+        global::EdgIQ.MurimiOS.API.Endpoints.Production.UntagCropZonePractice.UntagCropZonePracticeEndpoint.Map(api);
     }
 
     private static void MapFarmEndpoints(RouteGroupBuilder api)
