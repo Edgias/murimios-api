@@ -41,7 +41,7 @@ public sealed class SubmitDocumentHandler(IPlatformDbContext db, IOrganisationSc
         if (db.Database.ProviderName?.Contains("Npgsql", StringComparison.Ordinal) == true)
         {
             string lockKey = $"statutory-document:{documentId:N}";
-            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({lockKey}, 0));", cancellationToken);
+            await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({lockKey}, 0));", cancellationToken);
         }
         LivestockStatutoryMovementDocument? document = await db.LivestockStatutoryMovementDocuments
             .SingleOrDefaultAsync(x => x.Id == documentId, cancellationToken);

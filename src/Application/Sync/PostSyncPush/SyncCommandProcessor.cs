@@ -267,7 +267,7 @@ public sealed class SyncCommandProcessor(
             resource.Consume();
             if (resource.StockLotId is not { } lotId) continue;
             string lockKey = $"input-stock-lot:{lotId:N}";
-            await dbContext.Database.ExecuteSqlInterpolatedAsync(
+            await dbContext.Database.ExecuteSqlAsync(
                 $"SELECT pg_advisory_xact_lock(hashtextextended({lockKey}, 0));", cancellationToken);
             InputStockLot? lot = await dbContext.InputStockLots.SingleOrDefaultAsync(x => x.Id == lotId, cancellationToken);
             if (lot is null || resource.Quantity > lot.QuantityOnHand)
@@ -817,7 +817,7 @@ public sealed class SyncCommandProcessor(
         if (farmId is null || !await scopeAccess.CanAccessFarmAsync(farmId.Value, cancellationToken))
             throw new CommandRejectedException("subject_not_found", "The livestock subject is unavailable in this tenant.");
         string lockKey = $"feed-batch:{payload.FeedBatchId:N}";
-        await dbContext.Database.ExecuteSqlInterpolatedAsync(
+        await dbContext.Database.ExecuteSqlAsync(
             $"SELECT pg_advisory_xact_lock(hashtextextended({lockKey}, 0));", cancellationToken);
         LivestockFeedBatch? batch = await dbContext.LivestockFeedBatches
             .SingleOrDefaultAsync(x => x.Id == payload.FeedBatchId && x.FarmId == farmId, cancellationToken);

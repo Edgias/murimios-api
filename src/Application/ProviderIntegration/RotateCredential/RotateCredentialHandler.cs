@@ -40,7 +40,7 @@ public sealed class RotateCredentialHandler(IPlatformDbContext db, IIntegrationC
             if (db.Database.ProviderName?.Contains("Npgsql", StringComparison.Ordinal) == true)
             {
                 string lockKey = $"integration-credential:{connectionId:N}";
-                await db.Database.ExecuteSqlInterpolatedAsync(
+                await db.Database.ExecuteSqlAsync(
                     $"SELECT pg_advisory_xact_lock(hashtextextended({lockKey}, 0));", cancellationToken);
             }
             IntegrationCredential? current = await db.IntegrationCredentials.SingleOrDefaultAsync(x => x.ConnectionId == connectionId && x.Status == IntegrationCredentialStatus.Active, cancellationToken);

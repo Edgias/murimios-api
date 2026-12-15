@@ -111,7 +111,7 @@ public sealed class SubmitHandler(IPlatformDbContext db, IOrganisationScopeAcces
     private static async Task LockAsync(IPlatformDbContext db, string key, CancellationToken cancellationToken)
     {
         if (db.Database.ProviderName?.Contains("Npgsql", StringComparison.Ordinal) == true)
-            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0));", cancellationToken);
+            await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0));", cancellationToken);
     }
 
     private static object SubmissionResponse(LivestockExchangeSubmission x, IReadOnlyCollection<LivestockExchangeAttempt> attempts) => new

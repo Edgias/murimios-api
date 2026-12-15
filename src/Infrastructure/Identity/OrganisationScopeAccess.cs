@@ -46,7 +46,7 @@ public sealed class OrganisationScopeAccess(
         if (db.Database.ProviderName?.Contains("Npgsql", StringComparison.Ordinal) == true)
         {
             Guid[] descendantIds = await db.OrganisationNodes
-                .FromSqlInterpolated($$"""
+                .FromSql($$"""
                     SELECT node.*
                     FROM platform.org_nodes AS node
                     JOIN platform.org_nodes AS root

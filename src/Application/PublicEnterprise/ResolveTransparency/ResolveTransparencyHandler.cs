@@ -46,7 +46,7 @@ public sealed class ResolveTransparencyHandler(UseCaseContext context, IPlatform
         {
             JsonElement? presentation = await ReadGrantedPresentationAsync(hash, db, ct); if (presentation is null) return UseCaseResults.NotFound();
             foreach (JsonProperty property in presentation.Value.EnumerateObject()) response[property.Name] = property.Value.Clone();
-            if (identity.Attributes.Contains("lineage")) response["lineage"] = await db.Set<GrantedTraceLinkProjection>().FromSqlInterpolated($"SELECT * FROM supply.read_granted_trace_links({identity.DataGrantId.Value}, {identity.ObjectId})").AsNoTracking().ToArrayAsync(ct);
+            if (identity.Attributes.Contains("lineage")) response["lineage"] = await db.Set<GrantedTraceLinkProjection>().FromSql($"SELECT * FROM supply.read_granted_trace_links({identity.DataGrantId.Value}, {identity.ObjectId})").AsNoTracking().ToArrayAsync(ct);
         }
         db.TransparencyAccessLogs.Add(new TransparencyAccessLog(Guid.NewGuid(), identity.TokenId, DateTimeOffset.UtcNow, "Allowed", context.User.CorrelationId, RemoteHash(context), HeaderHash(context.User.Header("User-Agent")))); await db.SaveChangesAsync(ct); return UseCaseResults.Ok(response);
     }
