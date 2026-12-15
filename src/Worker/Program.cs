@@ -197,6 +197,14 @@ builder.Services.AddSingleton(services =>
 });
 builder.Services.AddSingleton(services => new WebhookDispatcher(services.GetRequiredService<TenantDatabaseStores<IWebhookStore>>().GetControlStore(), services.GetRequiredService<HttpClient>(), services.GetRequiredService<IOptions<WebhookDispatcherOptions>>().Value, services.GetRequiredService<TimeProvider>(), services.GetRequiredService<ILogger<WebhookDispatcher>>()));
 builder.Services.AddHostedService<WebhookWorker>();
+builder.Services.AddOptions<WorkerHeartbeatOptions>()
+    .Bind(builder.Configuration.GetSection(WorkerHeartbeatOptions.SectionName))
+    .Validate(options => { try { options.Validate(); return true; } catch (InvalidOperationException) { return false; } }, "Heartbeat configuration is invalid.")
+    .ValidateOnStart();
+builder.Services.AddHostedService(services => new WorkerHeartbeat(
+    services.GetRequiredService<IOptions<WorkerHeartbeatOptions>>(),
+    workerConnection,
+    services.GetRequiredService<ILogger<WorkerHeartbeat>>()));
 
 await builder.Build().RunAsync();
 

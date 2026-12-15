@@ -1,0 +1,48 @@
+# Local validation overlay: stands in for DigitalOcean Spaces with an S3-compatible gateway
+# and uses images built on this machine. Not for production.
+#   docker compose -f compose.prod.yaml -f compose.local.yaml --env-file local.env up -d
+# See "Run the production stack locally" in docs/deployment.md.
+
+services:
+  s3:
+    image: versity/versitygw:v1.0.20
+    command: ["--access", "${SPACES_ACCESS_KEY}", "--secret", "${SPACES_SECRET_KEY}", "posix", "/data"]
+    volumes:
+      - local-s3:/data
+
+  s3-buckets:
+    image: amazon/aws-cli:2.31.0
+    depends_on:
+      s3:
+        condition: service_started
+    environment:
+      AWS_ACCESS_KEY_ID: ${SPACES_ACCESS_KEY}
+      AWS_SECRET_ACCESS_KEY: ${SPACES_SECRET_KEY}
+      AWS_DEFAULT_REGION: us-east-1
+    entrypoint: ["sh", "-c"]
+    command:
+      - >
+        for i in 1 2 3 4 5 6 7 8 9 10; do aws --endpoint-url http://s3:7070 s3 ls >/dev/null 2>&1 && break; sleep 2; done;
+        for b in ${SPACES_MEDIA_BUCKET} ${BACKUP_S3_BUCKET}; do
+          aws --endpoint-url http://s3:7070 s3api head-bucket --bucket $$b 2>/dev/null || aws --endpoint-url http://s3:7070 s3 mb s3://$$b;
+        done
+
+  api:
+    pull_policy: never
+    depends_on:
+      s3-buckets:
+        condition: service_completed_successfully
+  worker:
+    pull_policy: never
+    depends_on:
+      s3-buckets:
+        condition: service_completed_successfully
+  migrate:
+    pull_policy: never
+  backup:
+    pull_policy: never
+  restore:
+    pull_policy: never
+
+volumes:
+  local-s3:

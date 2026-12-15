@@ -67,3 +67,7 @@ docs/requirements/refactor-to-clean-vertical-slices.md -text
 #*.PDF   diff=astextplain
 #*.rtf   diff=astextplain
 #*.RTF   diff=astextplain
+
+# Deployment files run in Linux containers and on the droplet: keep LF on every platform.
+*.sh text eol=lf
+deploy/** text eol=lf

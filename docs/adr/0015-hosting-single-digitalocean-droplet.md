@@ -1,7 +1,8 @@
 # 0015. Hosting: a single DigitalOcean droplet
 
-- Status: Accepted, implementation pending (owner decision, 14 December 2026).
-  Implementation is [task 22](../tasks/22-digitalocean-deployment.md).
+- Status: Accepted, implemented (owner decision, 14 December 2026).
+  Implementation is [task 22](../tasks/22-digitalocean-deployment.md); runbook in
+  [docs/deployment.md](../deployment.md).
 - Date: 2026-12-14
 
 ## Context
@@ -53,6 +54,10 @@ upload scanning outside Development, and an OTLP endpoint.
 
 ## Evidence in code
 
+- `deploy/compose.prod.yaml`, `deploy/Dockerfile`, `deploy/caddy/Caddyfile` - the production stack (task 22).
+- `deploy/backup/`, `deploy/scripts/` - encrypted backups, restore and the gated deploy script.
+- `.github/workflows/release.yml` - image build and approved deploy over SSH.
+- `deploy/droplet/setup.sh` - firewall, SSH keys only, unattended security updates, Docker log rotation.
 - `compose.dev.yaml` - the service set the production compose will mirror (PostGIS, RabbitMQ, MinIO for S3).
 - `src/Infrastructure/Storage/LocalMediaStorage.cs` - `S3MediaStorage` and `S3MediaStorageOptions`.
 - `src/Infrastructure/Storage/MediaMalwareScanning.cs` - ClamAV scanning.

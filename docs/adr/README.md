@@ -38,7 +38,7 @@ Where the as-built design differs from that plan, the record says so.
 | [0012](0012-identity-aspnet-core-identity.md) | Identity: ASP.NET Core Identity hosted by MurimiOS | Accepted, implementation pending |
 | [0013](0013-payments-provider-port-stripe-first.md) | Payments: provider-neutral port, Stripe first, per-country providers for Africa | Accepted, implementation pending |
 | [0014](0014-accounting-and-machinery-integrations.md) | Integrations: QuickBooks Online first; John Deere, CNH, then agrirouter | Accepted, implementation pending |
-| [0015](0015-hosting-single-digitalocean-droplet.md) | Hosting: a single DigitalOcean droplet | Accepted, implementation pending |
+| [0015](0015-hosting-single-digitalocean-droplet.md) | Hosting: a single DigitalOcean droplet | Accepted, implemented (task 22) |
 | [0016](0016-launch-markets.md) | Launch markets: the USA, the EU and seven African countries | Accepted |
 
 ## Writing a new record

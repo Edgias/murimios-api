@@ -48,6 +48,9 @@ cannot decrypt queued payloads.
 | `Notifications:Email:Provider` | Worker | `Logging` (Development default: writes the rendered message to the log with links and the address redacted, sends nothing) or `Smtp` (production default). |
 | `Notifications:Email:Smtp:*` | Worker | `Host`, `Port` (587), `Security` (`StartTls`, `SslOnConnect`, or `None` in Development only), `UserName`, `Password`, `FromAddress`, `FromName`, `TimeoutSeconds`. Supply the password from the environment or a secret store, for example `Notifications__Email__Smtp__Password`. The Worker refuses to start with `Smtp` selected and no host or from address. |
 
+In production these come from `deploy/.env` (`APP_BASE_URL`, `SMTP_*`); see
+[deployment](deployment.md). Both containers mount the same `keys` volume.
+
 The PWA pages behind the two link paths do not exist yet; the paths are
 configuration so they can follow the app's routes.
 

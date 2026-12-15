@@ -1,0 +1,240 @@
+# MurimiOS production stack for a single DigitalOcean droplet.
+# Run from the deploy/ directory with a filled-in .env next to this file:
+#   docker compose -f compose.prod.yaml up -d
+# Only Caddy publishes ports (80 and 443). Every ${VAR:?} below must be set; compose
+# refuses to start when one is missing. See .env.example and docs/deployment.md.
+
+name: murimios
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
+
+x-app-environment: &app-environment
+  ASPNETCORE_ENVIRONMENT: Production
+  DOTNET_ENVIRONMENT: Production
+  TenantDatabases__ControlDatabaseKey: primary
+  # Messaging
+  RabbitMq__HostName: rabbitmq
+  RabbitMq__Port: "5672"
+  RabbitMq__UserName: ${RABBITMQ_USER:?set RABBITMQ_USER}
+  RabbitMq__Password: ${RABBITMQ_PASSWORD:?set RABBITMQ_PASSWORD}
+  RabbitMq__VirtualHost: /
+  # Media in DigitalOcean Spaces (S3-compatible)
+  Storage__Provider: S3
+  Storage__S3__Endpoint: ${SPACES_ENDPOINT:?set SPACES_ENDPOINT}
+  Storage__S3__UseTls: ${SPACES_USE_TLS:-true}
+  Storage__S3__Bucket: ${SPACES_MEDIA_BUCKET:?set SPACES_MEDIA_BUCKET}
+  Storage__S3__AccessKey: ${SPACES_ACCESS_KEY:?set SPACES_ACCESS_KEY}
+  Storage__S3__SecretKey: ${SPACES_SECRET_KEY:?set SPACES_SECRET_KEY}
+  Storage__S3__AutoCreateBucket: "false"
+  # Links in emails (supplier invitations, self-service) point at the PWA
+  Notifications__Links__BaseUrl: ${APP_BASE_URL:?set APP_BASE_URL}
+  # Telemetry: leave OTLP_ENDPOINT empty to log to stdout only
+  OpenTelemetry__OtlpEndpoint: ${OTLP_ENDPOINT:-}
+
+services:
+  caddy:
+    image: caddy:2.10
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      MURIMIOS_DOMAIN: ${MURIMIOS_DOMAIN:?set MURIMIOS_DOMAIN}
+      MURIMIOS_TLS: ${MURIMIOS_TLS:?set MURIMIOS_TLS (ACME email, or internal for local runs)}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    logging: *logging
+
+  api:
+    image: ${MURIMIOS_IMAGE_REGISTRY:-ghcr.io/edgias/murimios-api}/api:${MURIMIOS_IMAGE_TAG:?set MURIMIOS_IMAGE_TAG}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      clamav:
+        condition: service_started
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      <<: *app-environment
+      ConnectionStrings__MurimiOS: Host=postgres;Port=5432;Database=murimios;Username=murimios_app;Password=${POSTGRES_APP_PASSWORD:?set POSTGRES_APP_PASSWORD}
+      TenantDatabases__Connections__primary: MurimiOS
+      RabbitMq__AppId: murimios-api
+      Authentication__Authority: ${AUTH_AUTHORITY:?set AUTH_AUTHORITY}
+      Authentication__Audience: ${AUTH_AUDIENCE:-murimios-api}
+      Authentication__RequireHttpsMetadata: "true"
+      Cors__Origins__0: ${CORS_ORIGIN:?set CORS_ORIGIN}
+      ComplianceAuditPacks__SigningKeyBase64: ${COMPLIANCE_SIGNING_KEY_BASE64:?set COMPLIANCE_SIGNING_KEY_BASE64}
+      ComplianceAuditPacks__SigningKeyId: ${COMPLIANCE_SIGNING_KEY_ID:?set COMPLIANCE_SIGNING_KEY_ID}
+      MediaScanning__Provider: ClamAv
+      MediaScanning__ClamAv__Host: clamav
+      MediaScanning__ClamAv__Port: "3310"
+    volumes:
+      - keys:/var/lib/murimios/keys
+      - api-media-staging:/var/lib/murimios/media-staging
+    logging: *logging
+
+  worker:
+    image: ${MURIMIOS_IMAGE_REGISTRY:-ghcr.io/edgias/murimios-api}/worker:${MURIMIOS_IMAGE_TAG:?set MURIMIOS_IMAGE_TAG}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: worker
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      <<: *app-environment
+      ConnectionStrings__MurimiOSWorker: Host=postgres;Port=5432;Database=murimios;Username=murimios_app;Password=${POSTGRES_APP_PASSWORD:?set POSTGRES_APP_PASSWORD}
+      TenantDatabases__Connections__primary: MurimiOSWorker
+      Messaging__Publisher: RabbitMq
+      RabbitMq__AppId: murimios-worker
+      TenantMigrationExecution__ArtifactRoot: /var/lib/murimios/tenant-migrations
+      # Email: the Worker refuses to start outside Development without host, from address and TLS.
+      Notifications__Email__Provider: Smtp
+      Notifications__Email__Smtp__Host: ${SMTP_HOST:?set SMTP_HOST}
+      Notifications__Email__Smtp__Port: ${SMTP_PORT:-587}
+      Notifications__Email__Smtp__Security: ${SMTP_SECURITY:-StartTls}
+      Notifications__Email__Smtp__UserName: ${SMTP_USERNAME:-}
+      Notifications__Email__Smtp__Password: ${SMTP_PASSWORD:-}
+      Notifications__Email__Smtp__FromAddress: ${SMTP_FROM_ADDRESS:?set SMTP_FROM_ADDRESS}
+      Notifications__Email__Smtp__FromName: ${SMTP_FROM_NAME:-MurimiOS}
+    volumes:
+      # Same key ring as the API: the Worker decrypts payloads and credentials the API protected.
+      - keys:/var/lib/murimios/keys
+      - tenant-migrations:/var/lib/murimios/tenant-migrations
+      - worker-media-staging:/var/lib/murimios/media-staging
+    logging: *logging
+
+  migrate:
+    image: ${MURIMIOS_IMAGE_REGISTRY:-ghcr.io/edgias/murimios-api}/migrator:${MURIMIOS_IMAGE_TAG:?set MURIMIOS_IMAGE_TAG}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: migrator
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # Migrations run as the owner role; the API and Worker never hold this password.
+      MIGRATION_CONNECTION: Host=postgres;Port=5432;Database=murimios;Username=murimios;Password=${POSTGRES_OWNER_PASSWORD:?set POSTGRES_OWNER_PASSWORD};Command Timeout=600
+    logging: *logging
+
+  postgres:
+    image: postgis/postgis:17-3.5
+    restart: unless-stopped
+    shm_size: 256mb
+    environment:
+      POSTGRES_DB: murimios
+      POSTGRES_USER: murimios
+      POSTGRES_PASSWORD: ${POSTGRES_OWNER_PASSWORD:?set POSTGRES_OWNER_PASSWORD}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?set POSTGRES_APP_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U murimios -d murimios"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      # First start of an empty volume only: restricted role, schemas and grants, then the real password.
+      - ../docker/postgres/init/10-app-role.sql:/docker-entrypoint-initdb.d/10-app-role.sql:ro
+      - ./postgres/init/20-app-role-password.sh:/docker-entrypoint-initdb.d/20-app-role-password.sh:ro
+    logging: *logging
+
+  rabbitmq:
+    image: rabbitmq:4.1
+    restart: unless-stopped
+    hostname: murimios-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?set RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?set RABBITMQ_PASSWORD}
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    logging: *logging
+
+  clamav:
+    image: clamav/clamav:1.4
+    restart: unless-stopped
+    # The image's own health check (clamdcheck.sh) applies; signatures load in 1 to 5 minutes.
+    volumes:
+      - clamav-db:/var/lib/clamav
+    logging: *logging
+
+  # Backup and restore are not started by `up`; they run on demand (see docs/deployment.md).
+  #   docker compose --profile ops run --rm backup              (the backup timer runs this)
+  #   scripts/restore.sh <archive|latest> <private key file>    (stops API/Worker around restore)
+  backup: &backup
+    profiles: ["ops"]
+    image: ${MURIMIOS_IMAGE_REGISTRY:-ghcr.io/edgias/murimios-api}/backup:${MURIMIOS_IMAGE_TAG:?set MURIMIOS_IMAGE_TAG}
+    build:
+      context: ./backup
+    restart: "no"
+    command: ["backup"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment: &backup-environment
+      PGHOST: postgres
+      PGDATABASE: murimios
+      PGUSER: murimios
+      PGPASSWORD: ${POSTGRES_OWNER_PASSWORD:?set POSTGRES_OWNER_PASSWORD}
+      BACKUP_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:?set BACKUP_S3_ENDPOINT}
+      BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:?set BACKUP_S3_BUCKET}
+      BACKUP_S3_ACCESS_KEY: ${BACKUP_S3_ACCESS_KEY:?set BACKUP_S3_ACCESS_KEY}
+      BACKUP_S3_SECRET_KEY: ${BACKUP_S3_SECRET_KEY:?set BACKUP_S3_SECRET_KEY}
+      BACKUP_S3_PROVIDER: ${BACKUP_S3_PROVIDER:-DigitalOcean}
+      BACKUP_PREFIX: ${BACKUP_PREFIX:-murimios}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-35}
+      BACKUP_GPG_PUBLIC_KEY_FILE: /run/murimios/backup-public.asc
+    volumes:
+      - keys:/backup-source/keys:ro
+      - ./backup-public.asc:/run/murimios/backup-public.asc:ro
+    logging: *logging
+
+  restore:
+    <<: *backup
+    command: ["list"]
+    environment:
+      <<: *backup-environment
+      BACKUP_GPG_PRIVATE_KEY_FILE: /run/murimios/backup-private.asc
+    volumes:
+      - keys:/backup-source/keys
+      - ${RESTORE_PRIVATE_KEY_FILE:-/dev/null}:/run/murimios/backup-private.asc:ro
+
+volumes:
+  caddy-data:
+  caddy-config:
+  postgres-data:
+  rabbitmq-data:
+  clamav-db:
+  keys:
+  tenant-migrations:
+  api-media-staging:
+  worker-media-staging:

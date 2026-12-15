@@ -384,15 +384,16 @@
     {
       "id": "D023",
       "title": "Enterprise provisioning, residency and disaster recovery",
-      "state": "planned",
+      "state": "partial_unverified",
       "depends_on": [
         "D022"
       ],
       "code_paths": [
         "docs/tenant-database-routing-and-migration.md",
+        "docs/deployment.md",
         "docs/agri-platform-development-plan.md"
       ],
-      "next_action": "External database provisioning, managed artifact transport, replication, source-retention purge, second-region failover and PITR/restore/RPO/RTO drills remain."
+      "next_action": "Task 22 gives one droplet with 6-hourly encrypted backups and a locally executed restore drill (docs/deployment.md); that topology provides no failover, no second region and no PITR (recovery point = backup interval). External database provisioning, managed artifact transport, replication, source-retention purge, second-region failover and PITR remain."
     },
     {
       "id": "D024",
@@ -422,7 +423,7 @@
     {
       "id": "D026",
       "title": "CI, infrastructure and release security",
-      "state": "planned",
+      "state": "partial_unverified",
       "depends_on": [
         "D001",
         "D013"
@@ -430,9 +431,12 @@
       "code_paths": [
         ".github/workflows/ci.yml",
         "compose.dev.yaml",
+        ".github/workflows/release.yml",
+        "deploy/compose.prod.yaml",
+        "docs/deployment.md",
         "docs/requirements/agri-platform-engineering-plan.md"
       ],
-      "next_action": "CI exists (.github/workflows/ci.yml: build, default tests, migrations, model-drift check and database-backed tests). Still open: CD, IaC, migration rollout/recovery, dependency/secret review, penetration/load validation, edge WAF and runtime/key/observability policies."
+      "next_action": "CI exists (.github/workflows/ci.yml). CD exists (task 22): .github/workflows/release.yml builds non-root images to GHCR with SBOM/provenance and deploys over SSH after manual approval, with migrations gating the release and automatic rollback on failed health; deploy/ holds the production compose, Caddy TLS, droplet hardening, encrypted backups and restore (docs/deployment.md). Failover and a second region are not provided by this topology. Still open: first run against a real droplet, dependency/secret review, penetration/load validation, edge WAF, alerting and encrypting the key ring at rest."
     },
     {
       "id": "D027",
