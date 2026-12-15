@@ -1,5 +1,5 @@
 using EdgIQ.MurimiOS.Infrastructure.BackgroundJobs.Messaging;
-using EdgIQ.MurimiOS.Domain.OutboxMessage;
+using EdgIQ.MurimiOS.Infrastructure.Data.Enterprise;
 using Microsoft.Extensions.Options;
 
 namespace EdgIQ.MurimiOS.Worker;
@@ -8,6 +8,7 @@ using OutboxDispatcher = global::EdgIQ.MurimiOS.Infrastructure.BackgroundJobs.Me
 
 public sealed class OutboxWorker(
     OutboxDispatcher dispatcher,
+    TenantDatabaseStores<IOutboxStore> stores,
     IOptions<OutboxDispatcherOptions> options,
     ILogger<OutboxWorker> logger) : BackgroundService
 {
@@ -16,14 +17,20 @@ public sealed class OutboxWorker(
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         TimeSpan idleDelay = TimeSpan.FromMilliseconds(options.Value.PollMilliseconds);
-        logger.LogInformation("Outbox worker {WorkerId} started.", workerId);
+        logger.LogInformation("Outbox worker {WorkerId} started for {DatabaseCount} tenant database(s).",
+            workerId, stores.DatabaseKeys.Count);
 
         while (!stoppingToken.IsCancellationRequested)
         {
             try
             {
-                int claimed = await dispatcher.DispatchBatchAsync(workerId, stoppingToken);
-                if (claimed == 0)
+                TenantDatabaseCycleResult cycle = await stores.ForEachDatabaseAsync(
+                    "outbox",
+                    (_, store, cancellationToken) => dispatcher.DispatchBatchAsync(store, workerId, cancellationToken),
+                    idleDelay,
+                    logger,
+                    stoppingToken);
+                if (cycle.Processed == 0)
                     await Task.Delay(idleDelay, stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)

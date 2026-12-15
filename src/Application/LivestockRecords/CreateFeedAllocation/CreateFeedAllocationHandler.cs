@@ -36,7 +36,7 @@ public sealed class CreateFeedAllocationHandler(IPlatformDbContext db, IOrganisa
         if (farmId is null || !await scope.CanAccessFarmAsync(farmId.Value, cancellationToken)) return UseCaseResults.NotFound();
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         string lockKey = $"feed-batch:{request.FeedBatchId:N}";
-        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({lockKey}, 0));", cancellationToken);
+        await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({lockKey}, 0));", cancellationToken);
         LivestockFeedBatch? batch = await db.LivestockFeedBatches.SingleOrDefaultAsync(x => x.Id == request.FeedBatchId && x.FarmId == farmId, cancellationToken);
         if (batch is null) return UseCaseResults.NotFound();
         if (batch.ExpiresOn is { } expiry && DateOnly.FromDateTime(request.OccurredAt.UtcDateTime) > expiry)

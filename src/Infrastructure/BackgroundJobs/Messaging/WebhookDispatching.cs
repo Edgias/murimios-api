@@ -41,9 +41,13 @@ public sealed class PostgresWebhookStore(string connectionString) : IWebhookStor
 public sealed class WebhookDispatcher(IWebhookStore store, HttpClient http, WebhookDispatcherOptions options,
     TimeProvider clock, ILogger<WebhookDispatcher> logger)
 {
-    public async Task<int> DispatchBatchAsync(Guid workerId, CancellationToken ct)
+    public Task<int> DispatchBatchAsync(Guid workerId, CancellationToken ct) => DispatchBatchAsync(store, workerId, ct);
+
+    /// <summary>Claims and delivers one batch from the given database's webhook store.</summary>
+    public async Task<int> DispatchBatchAsync(IWebhookStore databaseStore, Guid workerId, CancellationToken ct)
     {
-        options.Validate(); IReadOnlyList<WebhookEnvelope> rows = await store.ClaimAsync(workerId, options.BatchSize, TimeSpan.FromSeconds(options.LockSeconds), clock.GetUtcNow(), ct);
+        ArgumentNullException.ThrowIfNull(databaseStore);
+        options.Validate(); IReadOnlyList<WebhookEnvelope> rows = await databaseStore.ClaimAsync(workerId, options.BatchSize, TimeSpan.FromSeconds(options.LockSeconds), clock.GetUtcNow(), ct);
         foreach (WebhookEnvelope row in rows)
         {
             DateTimeOffset now = clock.GetUtcNow(); string timestamp = now.ToUnixTimeSeconds().ToString(); string signature = Sign(row.SigningKeyHash, timestamp, row.Payload);
@@ -52,11 +56,11 @@ public sealed class WebhookDispatcher(IWebhookStore store, HttpClient http, Webh
                 using var request = new HttpRequestMessage(HttpMethod.Post, row.Endpoint) { Content = new StringContent(row.Payload, Encoding.UTF8, "application/json") };
                 request.Headers.Add("X-MurimiOS-Delivery", row.Id.ToString()); request.Headers.Add("X-MurimiOS-Event", row.EventType); request.Headers.Add("X-MurimiOS-Timestamp", timestamp); request.Headers.Add("X-MurimiOS-Signature", $"v1={signature}"); request.Headers.UserAgent.Add(new ProductInfoHeaderValue("MurimiOS-Webhooks", "1.0"));
                 using HttpResponseMessage response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct); string? excerpt = await ExcerptAsync(response, ct);
-                if (response.IsSuccessStatusCode) await store.MarkDeliveredAsync(row.Id, row.LeaseId, clock.GetUtcNow(), (int)response.StatusCode, excerpt, ct);
-                else await store.MarkFailedAsync(row.Id, row.LeaseId, clock.GetUtcNow(), clock.GetUtcNow().Add(Retry(row.Attempt)), (int)response.StatusCode, $"Webhook returned HTTP {(int)response.StatusCode}.", excerpt, ct);
+                if (response.IsSuccessStatusCode) await databaseStore.MarkDeliveredAsync(row.Id, row.LeaseId, clock.GetUtcNow(), (int)response.StatusCode, excerpt, ct);
+                else await databaseStore.MarkFailedAsync(row.Id, row.LeaseId, clock.GetUtcNow(), clock.GetUtcNow().Add(Retry(row.Attempt)), (int)response.StatusCode, $"Webhook returned HTTP {(int)response.StatusCode}.", excerpt, ct);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-            catch (Exception e) { DateTimeOffset failed = clock.GetUtcNow(); await store.MarkFailedAsync(row.Id, row.LeaseId, failed, failed.Add(Retry(row.Attempt)), null, e.Message[..Math.Min(e.Message.Length, 2000)], null, ct); logger.LogWarning(e, "Webhook delivery {DeliveryId} failed.", row.Id); }
+            catch (Exception e) { DateTimeOffset failed = clock.GetUtcNow(); await databaseStore.MarkFailedAsync(row.Id, row.LeaseId, failed, failed.Add(Retry(row.Attempt)), null, e.Message[..Math.Min(e.Message.Length, 2000)], null, ct); logger.LogWarning(e, "Webhook delivery {DeliveryId} failed.", row.Id); }
         }
         return rows.Count;
     }

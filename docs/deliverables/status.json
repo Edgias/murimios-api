@@ -19,7 +19,6 @@
   ],
   "recommended_resume_order": [
     "D001",
-    "D031",
     "D022",
     "D013",
     "D014",
@@ -371,10 +370,13 @@
       "code_paths": [
         "src/Worker/Program.cs",
         "src/Worker/TenantMigrationWorker.cs",
+        "src/Worker/OutboxWorker.cs",
+        "src/Worker/WebhookWorker.cs",
         "src/Infrastructure/Data/Enterprise",
+        "tests/API.FunctionalTests/WorkerDatabaseRoutingIntegrationTests.cs",
         "docs/tenant-database-routing-and-migration.md"
       ],
-      "next_action": "Audit every worker/store across primary and dedicated databases, then implement discovery/routing/leases and cross-database tests. API tenant migration alone does not prove background coverage."
+      "next_action": "Outbox and webhook workers now poll every configured database key through TenantDatabaseStores<T>, proved by an opt-in two-database test (task 06). Route provider ingestion, MQTT subscriptions, analytics maintenance and connected-data lifecycle the same way and add their cross-database tests (task 07)."
     },
     {
       "id": "D023",
@@ -423,10 +425,11 @@
         "D013"
       ],
       "code_paths": [
+        ".github/workflows/ci.yml",
         "compose.dev.yaml",
         "docs/requirements/agri-platform-engineering-plan.md"
       ],
-      "next_action": "Add production CI/CD/IaC, migration rollout/recovery, dependency/secret review, penetration/load validation, edge WAF and runtime/key/observability policies."
+      "next_action": "CI exists (.github/workflows/ci.yml: build, default tests, migrations, model-drift check and database-backed tests). Still open: CD, IaC, migration rollout/recovery, dependency/secret review, penetration/load validation, edge WAF and runtime/key/observability policies."
     },
     {
       "id": "D027",
@@ -489,7 +492,7 @@
     {
       "id": "D031",
       "title": "Historical shared-suite analytics isolation",
-      "state": "pending_reproduction",
+      "state": "resolved",
       "depends_on": [
         "D001"
       ],
@@ -497,7 +500,7 @@
         "tests/API.FunctionalTests/AnalyticsEndToEndTests.cs",
         "src/Infrastructure/BackgroundJobs/Analytics"
       ],
-      "next_action": "Reproduce historical global-maintenance processed-job count of three versus expected one using fresh isolated databases; review suite-level state and worker discovery before acceptance."
+      "next_action": "None. Resolved December 2026 (task 04). Root cause: the tests asserted on global counts from analytics maintenance functions that sweep every tenant by design; recurring schedules and retention policies from earlier runs come due again a day later. Tests now drain the backlog and assert on their own tenant's rows. The full opt-in suite passed four consecutive times against one database with a simulated day between runs."
     },
     {
       "id": "D032",

@@ -87,11 +87,16 @@ public sealed class OutboxDispatcher(
     ILogger<OutboxDispatcher> logger,
     IReadOnlyList<IOutboxMessageHandler>? handlers = null)
 {
-    public async Task<int> DispatchBatchAsync(Guid workerId, CancellationToken cancellationToken)
+    public Task<int> DispatchBatchAsync(Guid workerId, CancellationToken cancellationToken)
+        => DispatchBatchAsync(store, workerId, cancellationToken);
+
+    /// <summary>Claims and publishes one batch from the given database's outbox store.</summary>
+    public async Task<int> DispatchBatchAsync(IOutboxStore databaseStore, Guid workerId, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(databaseStore);
         options.Validate();
         DateTimeOffset now = timeProvider.GetUtcNow();
-        IReadOnlyList<OutboxEnvelope> messages = await store.ClaimAsync(
+        IReadOnlyList<OutboxEnvelope> messages = await databaseStore.ClaimAsync(
             workerId,
             options.BatchSize,
             TimeSpan.FromSeconds(options.LockSeconds),
@@ -114,7 +119,7 @@ public sealed class OutboxDispatcher(
                 else
                     await handler.HandleAsync(message, new OutboxHandlingContext(options.MaximumAttempts,
                         timeProvider.GetUtcNow().Add(RetryDelay(message.Attempt))), cancellationToken);
-                bool completed = await store.MarkProcessedAsync(
+                bool completed = await databaseStore.MarkProcessedAsync(
                     message.Id, message.LockId, timeProvider.GetUtcNow(), cancellationToken);
                 if (!completed)
                     logger.LogWarning("Outbox lock was lost before completion for message {MessageId}.", message.Id);
@@ -139,7 +144,7 @@ public sealed class OutboxDispatcher(
                     new KeyValuePair<string, object?>("message.type", message.Type));
                 TimeSpan delay = RetryDelay(message.Attempt);
                 DateTimeOffset failedAt = timeProvider.GetUtcNow();
-                await store.MarkFailedAsync(
+                await databaseStore.MarkFailedAsync(
                     message.Id,
                     message.LockId,
                     exception.ToString(),

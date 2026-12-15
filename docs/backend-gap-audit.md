@@ -22,9 +22,9 @@ Code presence is not production acceptance; tests were not rerun for this move.
 | Livestock | Registry, treatments/withdrawals, reproduction, milk/grazing/rations, DLWG/FCR and initial ScotEID/ICAR ADE adapters. | Further jurisdiction/provider certification; FCR uses allocated feed rather than measured consumption. |
 | Imports | GeoJSON/KML/Polygon Shapefile/ISOXML boundaries and seven CSV targets with preview/checkpoint/error handling. Shapefiles are reprojected to WGS84 from their `.prj` WKT (ProjNet; projected and geographic systems), the source CRS is recorded on the job, a missing `.prj` gives a `crs_assumed_wgs84` warning and a bad or unsupported one fails the job. `.dbf` attributes (code page from `.cpg` or the language driver) become feature properties; preview lists columns with samples and apply maps columns to field name and a new field external reference (task 12). | Datum shifts are applied only when the `.prj` carries TOWGS84 parameters; other datums import with a `datum_shift_not_applied` warning (no grid files). Full ISOXML machinery/task interpretation. |
 | Public integrations | Scoped/rotatable public API credentials, selected read resources, signed webhooks/replay and protected credentials. | Public API is selected farm/harvest/trace/analytics reads, not every module/write workflow. |
-| Enterprise | Delegated approvals, legal companies/eliminations, placement, routed API databases and executable tenant migration. | Complete cross-database worker discovery; provision databases externally; regional replication/failover and DR infrastructure are absent. |
+| Enterprise | Delegated approvals, legal companies/eliminations, placement, routed API databases and executable tenant migration. | Outbox and webhook workers poll every configured database (task 06); route ingestion, MQTT, analytics and lifecycle workers the same way (task 07); provision databases externally; regional replication/failover and DR infrastructure are absent. |
 | SaaS/identity | Provider-neutral accounts/plans/entitlements/usage/billing records, quotas, session/device/recovery/MFA controls. | Select production OIDC and recovery adapter, payment processor, renewal/dunning, credential delivery and commercial acceptance. |
-| Operations | Compose development services, health/telemetry code and deterministic seeding. | Production CI/CD/IaC, supported-market deployment, WAF/security review, PITR/restore, RPO/RTO/failover drills and monitoring. |
+| Operations | Compose development services, health/telemetry code, deterministic seeding and GitHub Actions CI (build, default tests, migrations, model-drift check and database-backed tests on PostgreSQL/PostGIS). | CD, IaC, release security, supported-market deployment, WAF/security review, PITR/restore, RPO/RTO/failover drills and monitoring. |
 | PWA | Angular shell, selected farm/crop/livestock workflows, offline command/media repository, sync and two shell tests. | Full module workflows, production identity, conflict inbox, maps/dashboards, storage/update UX and physical-device offline-week acceptance. Backend-first sequencing remains in effect. |
 | Landing page/AI/ADRs | Original requirements are retained. No landing-page source existed. | Landing page is unimplemented; planned AI-assisted extraction/drafting/copilot remain unaccepted future work. The original ADR backlog is written in [docs/adr](adr/README.md). |
 
@@ -34,9 +34,13 @@ Code presence is not production acceptance; tests were not rerun for this move.
   slices, `MurimiOSDbContext`, legacy-only Domain aggregates and MediatR were
   deleted. The MediatR registration gap and the equipment/category naming
   collision no longer exist.
-- The historical shared database sweep observed an analytics global-maintenance
-  assertion expecting one processed job but seeing three retained due jobs. This
-  requires fresh isolated reproduction and suite-level isolation work.
+- Resolved December 2026 (task 04): the historical "expected one processed job,
+  saw three" analytics failure came from tests asserting on the global return
+  values of the analytics maintenance functions. Those functions sweep every
+  tenant by design, and daily schedules and retention policies left by earlier
+  runs against the same database come due again a day later. The tests now drain
+  the global backlog as the worker does and assert only on their own tenant's
+  rows. The maintenance store was correct and is unchanged.
 - Some existing Infrastructure tests are in-memory or adapter tests; their project
   name does not establish real PostgreSQL coverage. Opt-in checks must be enabled.
 
