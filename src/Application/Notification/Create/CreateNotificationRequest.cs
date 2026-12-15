@@ -16,4 +16,5 @@ public sealed record CreateNotificationRequest(
     NotificationSeverity Severity,
     string? ResourceType,
     Guid? ResourceId,
-    string? ActionUrl);
+    string? ActionUrl,
+    bool? SendEmail = null);

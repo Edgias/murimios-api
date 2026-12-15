@@ -14,7 +14,7 @@ internal static class CreateEndpoint
 {
     internal static void Map(IEndpointRouteBuilder api)
     {
-        api.MapPost("/notifications", async Task<IResult> (CreateNotificationRequest request, EdgIQ.Dispatcher.ISender sender, CancellationToken cancellationToken) => (await sender.Send(new global::EdgIQ.MurimiOS.Application.Notification.Create.CreateCommand(new global::EdgIQ.MurimiOS.Application.Notification.Create.CreateNotificationRequest(request.RecipientMembershipId, request.Category, request.Title, request.Body, request.Severity, request.ResourceType, request.ResourceId, request.ActionUrl)), cancellationToken)).ToHttpResult())
+        api.MapPost("/notifications", async Task<IResult> (CreateNotificationRequest request, EdgIQ.Dispatcher.ISender sender, CancellationToken cancellationToken) => (await sender.Send(new global::EdgIQ.MurimiOS.Application.Notification.Create.CreateCommand(new global::EdgIQ.MurimiOS.Application.Notification.Create.CreateNotificationRequest(request.RecipientMembershipId, request.Category, request.Title, request.Body, request.Severity, request.ResourceType, request.ResourceId, request.ActionUrl, request.SendEmail)), cancellationToken)).ToHttpResult())
             .WithTags("Notifications")
             .RequireAuthorization(PlatformPermissions.NotificationsManage);
 

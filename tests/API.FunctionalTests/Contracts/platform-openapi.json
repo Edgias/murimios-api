@@ -3276,6 +3276,10 @@
             "nullable": true,
             "type": "string"
           },
+          "sendEmail": {
+            "nullable": true,
+            "type": "boolean"
+          },
           "severity": {
             "$ref": "#/components/schemas/NotificationSeverity"
           },
@@ -4217,6 +4221,10 @@
             "format": "uuid",
             "nullable": true,
             "type": "string"
+          },
+          "sendEmail": {
+            "nullable": true,
+            "type": "boolean"
           },
           "supplierName": {
             "nullable": true,
@@ -5725,6 +5733,10 @@
           "expiresAt": {
             "format": "date-time",
             "type": "string"
+          },
+          "sendEmail": {
+            "nullable": true,
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -5978,6 +5990,16 @@
         "type": "integer"
       },
       "MilkSession": {
+        "enum": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "format": "int32",
+        "type": "integer"
+      },
+      "NotificationDeliveryStatus": {
         "enum": [
           1,
           2,
@@ -16891,6 +16913,35 @@
         },
         "tags": [
           "Livestock"
+        ]
+      }
+    },
+    "/api/v1/notification-deliveries": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "$ref": "#/components/schemas/NotificationDeliveryStatus"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Notifications"
         ]
       }
     },

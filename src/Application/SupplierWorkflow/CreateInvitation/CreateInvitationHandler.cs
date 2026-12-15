@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using EdgIQ.MurimiOS.Application.Common.Abstractions;
+using EdgIQ.MurimiOS.Application.Common.Notifications;
 using EdgIQ.MurimiOS.Domain.AuditEvent;
 using EdgIQ.MurimiOS.Domain.SupplierInvitation;
 using EdgIQ.MurimiOS.Domain.OutboxMessage;
@@ -16,20 +17,33 @@ using AuditEvent = global::EdgIQ.MurimiOS.Domain.AuditEvent.AuditEvent;
 using OutboxMessage = global::EdgIQ.MurimiOS.Domain.OutboxMessage.OutboxMessage;
 using SupplierInvitation = global::EdgIQ.MurimiOS.Domain.SupplierInvitation.SupplierInvitation;
 
-public sealed class CreateInvitationHandler(IPlatformDbContext db, ITenantContext tenant, IRequestActorContext actor, UseCaseContext context) : IRequestHandler<CreateInvitationCommand, UseCaseResult>
+public sealed class CreateInvitationHandler(IPlatformDbContext db, ITenantContext tenant, IRequestActorContext actor, UseCaseContext context,
+    INotificationPayloadProtector protector, IOptions<NotificationLinkOptions> links) : IRequestHandler<CreateInvitationCommand, UseCaseResult>
 {
-    public Task<UseCaseResult> Handle(CreateInvitationCommand message, CancellationToken cancellationToken) => CreateInvitationAsync(message.request, db, tenant, actor, context, cancellationToken);
+    public Task<UseCaseResult> Handle(CreateInvitationCommand message, CancellationToken cancellationToken) => CreateInvitationAsync(message.request, db, tenant, actor, context, protector, links.Value, cancellationToken);
 
     private static async Task<UseCaseResult> CreateInvitationAsync(CreateSupplierInvitationRequest request, IPlatformDbContext db,
-        ITenantContext tenant, IRequestActorContext actor, UseCaseContext context, CancellationToken ct)
+        ITenantContext tenant, IRequestActorContext actor, UseCaseContext context, INotificationPayloadProtector protector,
+        NotificationLinkOptions links, CancellationToken ct)
     {
         if (request.ExpiresAt <= DateTimeOffset.UtcNow) return Bad("expiry_invalid", "Invitation expiry must be in the future.");
+        if (request.SendEmail == true && !links.IsConfigured)
+            return UseCaseResults.Conflict(new { code = "notification_links_not_configured", message = "Email delivery needs Notifications:Links:BaseUrl to be configured." });
         string rawToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
         try
         {
             var invitation = new SupplierInvitation(Id(request.Id), request.SupplierName, request.Email, Hash(rawToken),
                 request.ExpiresAt, actor.Subject, DateTimeOffset.UtcNow);
             db.SupplierInvitations.Add(invitation); AddRecords(db, tenant, actor, "Invited", invitation.Id, invitation, context);
+            if (request.SendEmail == true)
+                NotificationDeliveryRequests.Enqueue(db, protector, tenant.TenantId, new NotificationDeliveryRequest(
+                    NotificationChannels.Email, NotificationCategories.SupplierInvitation, NotificationTemplateKeys.SupplierInvitation, invitation.Email,
+                    new Dictionary<string, string>
+                    {
+                        ["supplierName"] = invitation.SupplierName,
+                        ["actionUrl"] = links.Build(links.SupplierInvitationPath, rawToken),
+                        ["expiresAt"] = invitation.ExpiresAt.UtcDateTime.ToString("yyyy-MM-dd HH:mm 'UTC'", System.Globalization.CultureInfo.InvariantCulture)
+                    }, ["actionUrl"], SubjectType: "SupplierInvitation", SubjectId: invitation.Id), DateTimeOffset.UtcNow);
             await db.SaveChangesAsync(ct);
             return UseCaseResults.Created($"/api/v1/supplier-portal/invitations/{invitation.Id}", new { invitation, token = rawToken });
         }

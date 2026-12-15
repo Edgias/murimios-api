@@ -44,6 +44,21 @@ public interface IIntegrationEventPublisher
     Task PublishAsync(OutboxEnvelope message, CancellationToken cancellationToken);
 }
 
+/// <summary>Retry context for a message processed in-process instead of being published.</summary>
+public sealed record OutboxHandlingContext(int MaximumAttempts, DateTimeOffset RetryAt);
+
+/// <summary>
+/// Processes internal outbox commands, such as notification deliveries, in the worker instead of
+/// publishing them to the broker. A thrown exception goes through the normal outbox retry, backoff
+/// and dead-letter path.
+/// </summary>
+public interface IOutboxMessageHandler
+{
+    bool CanHandle(string messageType);
+
+    Task HandleAsync(OutboxEnvelope message, OutboxHandlingContext context, CancellationToken cancellationToken);
+}
+
 public sealed class OutboxDispatcherOptions
 {
     public int BatchSize { get; set; } = 50;
@@ -69,7 +84,8 @@ public sealed class OutboxDispatcher(
     IIntegrationEventPublisher publisher,
     OutboxDispatcherOptions options,
     TimeProvider timeProvider,
-    ILogger<OutboxDispatcher> logger)
+    ILogger<OutboxDispatcher> logger,
+    IReadOnlyList<IOutboxMessageHandler>? handlers = null)
 {
     public Task<int> DispatchBatchAsync(Guid workerId, CancellationToken cancellationToken)
         => DispatchBatchAsync(store, workerId, cancellationToken);
@@ -97,7 +113,12 @@ public sealed class OutboxDispatcher(
             activity?.SetTag("outbox.attempt", message.Attempt);
             try
             {
-                await publisher.PublishAsync(message, cancellationToken);
+                IOutboxMessageHandler? handler = handlers?.FirstOrDefault(x => x.CanHandle(message.Type));
+                if (handler is null)
+                    await publisher.PublishAsync(message, cancellationToken);
+                else
+                    await handler.HandleAsync(message, new OutboxHandlingContext(options.MaximumAttempts,
+                        timeProvider.GetUtcNow().Add(RetryDelay(message.Attempt))), cancellationToken);
                 bool completed = await databaseStore.MarkProcessedAsync(
                     message.Id, message.LockId, timeProvider.GetUtcNow(), cancellationToken);
                 if (!completed)

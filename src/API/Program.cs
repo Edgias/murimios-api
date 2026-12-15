@@ -72,6 +72,7 @@ builder.Services.AddScoped<OrganisationScopeAccess>();
 builder.Services.AddScoped<IOrganisationScopeAccess>(services => services.GetRequiredService<OrganisationScopeAccess>());
 builder.Services.AddScoped<IMutableTenantContext>(services => services.GetRequiredService<HttpTenantContext>());
 builder.Services.AddSingleton<IIntegrationCredentialProtector>(services => services.GetRequiredService<IntegrationCredentialProtector>());
+builder.Services.AddNotificationDeliveryRequests(builder.Configuration);
 builder.Services.AddTransient<IIcarAdeExchangeAdapter>(services => services.GetRequiredService<IcarAdeExchangeAdapter>());
 builder.Services.AddTransient<IScotEidMovementAdapter>(services => services.GetRequiredService<ScotEidMovementAdapter>());
 builder.Services.AddScoped<IComplianceAuditPackGenerator>(services => services.GetRequiredService<ComplianceAuditPackGenerator>());

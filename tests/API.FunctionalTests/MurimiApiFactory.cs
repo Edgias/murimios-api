@@ -26,6 +26,7 @@ public sealed class MurimiApiFactory : WebApplicationFactory<Program>
                 ["Storage:MediaRoot"] = Path.Combine(Path.GetTempPath(), "murimios-integration-media"),
                 ["Storage:DataProtectionKeyRoot"] = Path.Combine(Path.GetTempPath(), "murimios-integration-keys"),
                 ["MediaScanning:Provider"] = "Development",
+                ["Notifications:Links:BaseUrl"] = "https://app.murimios.test",
                 ["OpenTelemetry:OtlpEndpoint"] = string.Empty
             }));
     }
