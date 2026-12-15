@@ -1,0 +1,135 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+
+jobs:
+  build-test:
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('global.json', '**/*.csproj', '**/Directory.Build.props', '.config/dotnet-tools.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Restore
+        run: dotnet restore MurimiOS.sln
+
+      - name: Build
+        run: dotnet build MurimiOS.sln --no-restore -warnaserror:NU1903,NU1902
+
+      - name: Test
+        run: >
+          dotnet test MurimiOS.sln --no-build
+          --logger trx --results-directory TestResults
+
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-build-test
+          path: TestResults
+          if-no-files-found: ignore
+
+  database:
+    name: Database tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgis/postgis:17-3.5
+        env:
+          POSTGRES_DB: murimios
+          POSTGRES_USER: murimios
+          POSTGRES_PASSWORD: murimios-dev
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U murimios -d murimios"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      ASPNETCORE_ENVIRONMENT: Development
+      PGHOST: localhost
+      PGPORT: "5432"
+      PGUSER: murimios
+      PGPASSWORD: murimios-dev
+      # Migration owner, used by dotnet ef.
+      MURIMIOS_DB: Host=localhost;Port=5432;Database=murimios;Username=murimios;Password=murimios-dev
+      # Restricted runtime role, used by the tests so row-level security applies.
+      MURIMIOS_TEST_CONNECTION: Host=localhost;Port=5432;Database=murimios;Username=murimios_app;Password=murimios-app-dev;Include Error Detail=true
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('global.json', '**/*.csproj', '**/Directory.Build.props', '.config/dotnet-tools.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Restore
+        run: |
+          dotnet tool restore
+          dotnet restore MurimiOS.sln
+
+      - name: Build
+        run: dotnet build MurimiOS.sln --no-restore -warnaserror:NU1903,NU1902
+
+      - name: Create runtime role
+        run: psql -d murimios -v ON_ERROR_STOP=1 -f docker/postgres/init/10-app-role.sql
+
+      - name: Apply migrations
+        run: >
+          dotnet ef database update --no-build
+          --project src/Infrastructure --startup-project src/API --context PlatformDbContext
+
+      - name: Check for un-migrated model changes
+        run: >
+          dotnet ef migrations has-pending-model-changes --no-build
+          --project src/Infrastructure --startup-project src/API --context PlatformDbContext
+
+      - name: Database-backed functional tests
+        env:
+          MURIMIOS_RUN_INTEGRATION_TESTS: "1"
+        run: >
+          dotnet test tests/API.FunctionalTests --no-build
+          --filter "FullyQualifiedName!~ApiLoadTests"
+          --logger trx --results-directory TestResults
+
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-database
+          path: TestResults
+          if-no-files-found: ignore

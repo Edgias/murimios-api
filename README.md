@@ -141,6 +141,15 @@ dotnet test tests/API.FunctionalTests --filter "FullyQualifiedName~ApiLoadTests"
 
 Set `MURIMIOS_TEST_CONNECTION` to use a dedicated migrated test database. The bounded load smoke issues 200 authenticated requests at 20-way concurrency and enforces a 2-second p95 ceiling.
 
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every push to `master`, every pull request and on manual dispatch. It has two jobs:
+
+- **Build and test**: restores, builds `MurimiOS.sln` with NuGet vulnerability warnings `NU1902` and `NU1903` treated as errors, and runs the default test run, which includes the OpenAPI contract baseline check.
+- **Database tests**: starts a `postgis/postgis:17-3.5` service container, applies `docker/postgres/init/10-app-role.sql`, runs `dotnet ef database update`, fails if `dotnet ef migrations has-pending-model-changes` finds an un-migrated model change, then runs `tests/API.FunctionalTests` as `murimios_app` with `MURIMIOS_RUN_INTEGRATION_TESTS=1` (the load test is excluded).
+
+NuGet packages are cached on the project files. When a test step fails, the `.trx` results are uploaded as a workflow artifact. CI does not deploy, publish containers or use secrets; CD, infrastructure code and release security are still open (status D026).
+
 ## API surface
 
 All current application routes are under `/api/v1`:
