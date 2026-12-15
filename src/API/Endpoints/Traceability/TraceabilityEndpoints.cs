@@ -29,6 +29,7 @@ public static class TraceabilityEndpoints
         global::EdgIQ.MurimiOS.API.Endpoints.Traceability.GetMassBalance.GetMassBalanceEndpoint.Map(trace);
         global::EdgIQ.MurimiOS.API.Endpoints.Traceability.CreateQualityAssessment.CreateQualityAssessmentEndpoint.Map(trace);
         global::EdgIQ.MurimiOS.API.Endpoints.Traceability.ListQualityAssessments.ListQualityAssessmentsEndpoint.Map(trace);
+        global::EdgIQ.MurimiOS.API.Endpoints.Traceability.ExportFsma204Spreadsheet.ExportFsma204SpreadsheetEndpoint.Map(trace);
 
         RouteGroupBuilder deliveries = api.MapGroup("/deliveries").WithTags("Traceability");
         global::EdgIQ.MurimiOS.API.Endpoints.Traceability.ListDeliveries.ListDeliveriesEndpoint.Map(deliveries);

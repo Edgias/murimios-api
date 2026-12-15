@@ -1,4 +1,5 @@
 using EdgIQ.MurimiOS.Application.Common.Abstractions;
+using EdgIQ.MurimiOS.Application.Common.Traceability.Fsma204;
 using System.Text.Json;
 using EdgIQ.MurimiOS.Domain.ComplianceStandardVersion;
 using EdgIQ.MurimiOS.Domain.ComplianceAssessment;
@@ -24,6 +25,7 @@ using EudrRiskConclusion = global::EdgIQ.MurimiOS.Domain.EudrDueDiligenceCase.Eu
 using EudrRiskDecision = global::EdgIQ.MurimiOS.Domain.EudrDueDiligenceCase.EudrRiskDecision;
 using EudrScreeningResult = global::EdgIQ.MurimiOS.Domain.EudrDueDiligenceCase.EudrScreeningResult;
 using TraceObjectType = global::EdgIQ.MurimiOS.Domain.TraceEvent.TraceObjectType;
+using TraceObjectRole = global::EdgIQ.MurimiOS.Domain.TraceEvent.TraceObjectRole;
 
 public sealed class ComplianceEvaluationEngine(IPlatformDbContext db)
 {
@@ -44,6 +46,12 @@ public sealed class ComplianceEvaluationEngine(IPlatformDbContext db)
             "eudr.risk.negligible" => await EudrRiskAsync(assessment, cancellationToken),
             "eudr.statement.assembled" => await EudrStatementAsync(assessment, cancellationToken),
             "eudr.submission.recorded" => await EudrSubmissionAsync(assessment, cancellationToken),
+            "fsma204.harvesting.kdes" => await Fsma204KdesAsync(assessment, Fsma204CriticalTrackingEvent.Harvesting, cancellationToken),
+            "fsma204.initial_packing.kdes" => await Fsma204KdesAsync(assessment, Fsma204CriticalTrackingEvent.InitialPacking, cancellationToken),
+            "fsma204.shipping.kdes" => await Fsma204KdesAsync(assessment, Fsma204CriticalTrackingEvent.Shipping, cancellationToken),
+            "fsma204.receiving.kdes" => await Fsma204KdesAsync(assessment, Fsma204CriticalTrackingEvent.Receiving, cancellationToken),
+            "fsma204.transformation.kdes" => await Fsma204KdesAsync(assessment, Fsma204CriticalTrackingEvent.Transformation, cancellationToken),
+            "fsma204.lot_codes" => await Fsma204LotCodesAsync(assessment.FarmId, cancellationToken),
             _ => throw new InvalidOperationException($"Unsupported compliance evaluator '{control.EvaluatorKey}'.")
         };
     }
@@ -151,6 +159,69 @@ public sealed class ComplianceEvaluationEngine(IPlatformDbContext db)
         return Binary(@case.Status == EudrCaseStatus.Submitted && @case.SubmissionReference != null,
             "recorded EUDR submission", new { caseId = @case.Id, @case.Status, @case.SubmissionReference, @case.SubmittedAt });
     }
+
+    private async Task<AutomatedComplianceResult> Fsma204KdesAsync(ComplianceAssessment assessment,
+        Fsma204CriticalTrackingEvent cte, CancellationToken ct)
+    {
+        (DateOnly? from, DateOnly? to) = Fsma204Window(assessment.ScopeJson);
+        Fsma204Record[] records = (await new Fsma204RecordBuilder(db).BuildAsync([assessment.FarmId], from, to, ct))
+            .Where(x => x.Event == cte).ToArray();
+        string label = Fsma204KeyDataElements.Label(cte);
+        IReadOnlyList<string> offSystem = Fsma204KeyDataElements.OffSystem(cte);
+        if (records.Length == 0)
+            return NotApplicable($"No {label.ToLowerInvariant()} events are recorded in assessment scope.", new { cte = label, from, to, records = 0, offSystem });
+        Fsma204Record[] incomplete = records.Where(x => x.MissingElements.Count > 0).ToArray();
+        object snapshot = new
+        {
+            cte = label, rule = Fsma204KeyDataElements.RuleVersion, from, to, records = records.Length, incomplete = incomplete.Length,
+            missing = incomplete.Take(10).Select(x => new { lot = x.LotReference, x.EventId, date = x.EventDate, elements = x.MissingElements }),
+            offSystem
+        };
+        if (incomplete.Length == 0)
+            return new AutomatedComplianceResult(ComplianceEvaluationResult.Conformant, 100,
+                $"All {records.Length} {label.ToLowerInvariant()} records carry the Key Data Elements MurimiOS holds. Keep {string.Join(", ", offSystem)} off-system.",
+                JsonSerializer.Serialize(snapshot), []);
+        string detail = string.Join("; ", incomplete.Select(x => $"{x.LotReference} ({x.EventDate:yyyy-MM-dd}): {string.Join(", ", x.MissingElements)}"));
+        decimal score = decimal.Round(100m * (records.Length - incomplete.Length) / records.Length, 2);
+        return new AutomatedComplianceResult(ComplianceEvaluationResult.NonConformant, score,
+            Truncate($"{incomplete.Length} of {records.Length} {label.ToLowerInvariant()} records are missing Key Data Elements. {detail}", 4_000),
+            JsonSerializer.Serialize(snapshot), []);
+    }
+
+    private async Task<AutomatedComplianceResult> Fsma204LotCodesAsync(Guid farmId, CancellationToken ct)
+    {
+        var lots = await db.StorageLots.AsNoTracking().Where(x => x.FarmId == farmId).Select(x => new { x.Id, x.LotCode }).ToArrayAsync(ct);
+        if (lots.Length == 0) return NotApplicable("No packed or transformed lots carry a traceability lot code yet.", new { storageLots = 0 });
+        string[] codes = lots.Select(x => x.LotCode).ToArray();
+        Guid[] ids = lots.Select(x => x.Id).ToArray();
+        // A harvest lot code equal to a packed lot code makes the TLC ambiguous in a records request.
+        string[] collisions = await db.HarvestLots.AsNoTracking().Where(x => codes.Contains(x.LotCode)).Select(x => x.LotCode).Distinct().ToArrayAsync(ct);
+        Guid[] sourced = await (from item in db.TraceEventObjects.AsNoTracking()
+            join traceEvent in db.TraceEvents.AsNoTracking() on item.EventId equals traceEvent.Id
+            where item.ObjectType == TraceObjectType.StorageLot && item.Role == TraceObjectRole.Output
+                && ids.Contains(item.ObjectId) && traceEvent.SourceType == "Transformation"
+            select item.ObjectId).Distinct().ToArrayAsync(ct);
+        string[] withoutSource = lots.Where(x => !sourced.Contains(x.Id)).Select(x => x.LotCode).ToArray();
+        bool pass = collisions.Length == 0 && withoutSource.Length == 0;
+        return new AutomatedComplianceResult(pass ? ComplianceEvaluationResult.Conformant : ComplianceEvaluationResult.NonConformant,
+            pass ? 100 : 0,
+            pass ? $"All {lots.Length} traceability lot codes are unique and linked to the packing or transformation event that assigned them."
+                : Truncate($"Traceability lot codes need attention. Codes also used by a harvest lot: {List(collisions)}. Codes with no assigning packing or transformation event: {List(withoutSource)}.", 4_000),
+            JsonSerializer.Serialize(new { storageLots = lots.Length, collisions = collisions.Take(50), withoutSource = withoutSource.Take(50) }), []);
+    }
+
+    private static (DateOnly? From, DateOnly? To) Fsma204Window(string? scopeJson)
+    {
+        if (string.IsNullOrWhiteSpace(scopeJson)) return (null, null);
+        using JsonDocument scope = JsonDocument.Parse(scopeJson);
+        return (Date(scope.RootElement, "fsma204From"), Date(scope.RootElement, "fsma204To"));
+        static DateOnly? Date(JsonElement root, string name) => root.ValueKind == JsonValueKind.Object
+            && root.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.String
+            && DateOnly.TryParse(value.GetString(), System.Globalization.CultureInfo.InvariantCulture, out DateOnly parsed) ? parsed : null;
+    }
+
+    private static string List(string[] values) => values.Length == 0 ? "none" : string.Join(", ", values);
+    private static string Truncate(string value, int maximum) => value.Length <= maximum ? value : value[..(maximum - 3)] + "...";
 
     private async Task<EudrDueDiligenceCase?> CaseAsync(ComplianceAssessment assessment, CancellationToken ct)
     {

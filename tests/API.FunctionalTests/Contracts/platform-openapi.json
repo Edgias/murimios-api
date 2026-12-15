@@ -20439,6 +20439,51 @@
         ]
       }
     },
+    "/api/v1/traceability/fsma-204/sortable-spreadsheet": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "product",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "farmId",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Traceability"
+        ]
+      }
+    },
     "/api/v1/traceability/objects/{objectType}/{objectId}/lineage": {
       "get": {
         "parameters": [

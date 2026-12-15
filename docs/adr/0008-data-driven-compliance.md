@@ -24,7 +24,8 @@ registered evaluators.
 - **Packs ship curated content.** `ComplianceStandardPackCatalog` holds
   built-in packs, each with a manifest SHA-256: GLOBALG.A.P. IFA v6 Smart
   (fruit and vegetables), Codex HACCP (CXC 1-1969, 2022), ISO 9001:2015 with
-  Amendment 1:2024, and EUDR (Regulation 2023/1115). Installing a pack creates
+  Amendment 1:2024, EUDR (Regulation 2023/1115), and since task 23 the FDA Food
+  Traceability Rule (FSMA 204, 21 CFR 1 subpart S) and USDA Harmonized GAP 3.1. Installing a pack creates
   the standard rows in the tenant; reinstalling the same manifest is a no-op,
   so a changed pack arrives as a new version beside the old one.
 - **Tenants can author their own standards** through the create, add-control and
@@ -34,7 +35,9 @@ registered evaluators.
   over operational data: `farm.fields.boundaries`, `crop.operations.records`,
   `inputs.traceability`, `harvest.traceability`, `evidence.minimum`,
   `quality.objectives`, `corrective.actions.controlled` and five `eudr.*`
-  checks. Several standards reuse the same evaluator with different evidence
+  checks, plus six `fsma204.*` checks that read one shared Key Data Element
+  builder (`src/Application/Common/Traceability/Fsma204`), which the FSMA 204
+  sortable spreadsheet export also uses. Several standards reuse the same evaluator with different evidence
   rules. An unknown key fails loudly.
 - **Outcomes are records.** Assessments store per-control evaluations, findings,
   corrective actions and waivers. Audit packs are generated, signed and
@@ -57,7 +60,7 @@ registered evaluators.
 ## Evidence in code
 
 - `src/Domain/ComplianceStandardVersion/ComplianceStandardVersion.cs`, `src/Domain/ComplianceStandardVersion/ComplianceStandardStatus.cs`, `src/Domain/ComplianceStandardVersion/ComplianceControlPoint.cs`, `src/Domain/ComplianceStandardVersion/ComplianceEvidenceRequirement.cs`
-- `src/Application/Common/Compliance/ComplianceStandardPackCatalog.cs` - the four built-in packs.
+- `src/Application/Common/Compliance/ComplianceStandardPackCatalog.cs` - the six built-in packs.
 - `src/Application/Common/Compliance/ComplianceStandardPack.cs` - manifest hash.
 - `src/Application/Common/Compliance/ComplianceStandardPackInstaller.cs` - idempotent install by pack key and manifest hash.
 - `src/Application/Common/Compliance/ComplianceEvaluationEngine.cs` - evaluator keys.
