@@ -28,11 +28,13 @@ public sealed class InstallStandardPackHandler(ComplianceStandardPackCatalog cat
         ComplianceStandardPack? pack = catalog.Find(packKey);
         if (pack is null) return UseCaseResults.NotFound();
         DateTimeOffset now = DateTimeOffset.UtcNow;
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
         (ComplianceStandardVersion standard, bool created) = await installer.InstallAsync(pack, actor.Subject, now, ct);
         if (!created) return UseCaseResults.Ok(new { standard, created = false, pack.Notice });
         AddRecords(db, tenant, actor, "Installed", nameof(ComplianceStandardVersion), standard.Id, null,
             "ComplianceStandardPackInstalled", new { standard.Id, pack.Key, pack.VersionLabel, pack.ManifestSha256, pack.SourceUri }, context);
         await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
         return UseCaseResults.Created($"/api/v1/compliance/standards/{standard.Id}", new { standard, created = true, pack.Notice });
     }
 

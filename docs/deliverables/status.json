@@ -271,9 +271,12 @@
         "src/Application/Compliance",
         "src/Application/ComplianceAuditPack",
         "src/Application/Eudr",
-        "src/Infrastructure/Storage/Compliance"
+        "src/Application/Common/Traceability/Fsma204",
+        "src/Application/Traceability/ExportFsma204Spreadsheet",
+        "src/Infrastructure/Storage/Compliance",
+        "docs/compliance/fsma-204-kde-mapping.md"
       ],
-      "next_action": "Readiness mappings/internal DDS workflow need qualified supported-market legal/specialist review and external interchange certification."
+      "next_action": "Readiness mappings/internal DDS workflow need qualified supported-market legal/specialist review and external interchange certification. US FSMA 204 and USDA Harmonized GAP packs and the FSMA 204 sortable spreadsheet export exist (task 23, December 2026); the FSMA 204 Key Data Elements with no home yet need a migration task (see docs/compliance/fsma-204-kde-mapping.md)."
     },
     {
       "id": "D016",
