@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using EdgIQ.MurimiOS.Domain.EquipmentAsset;
 using EdgIQ.MurimiOS.Domain.ConnectedDevice;
 using EdgIQ.MurimiOS.Domain.SensorReading;
@@ -104,9 +105,12 @@ public sealed class ConnectedDataLifecycleIntegrationTests
             nextRunAt = DateTimeOffset.UtcNow.AddMinutes(-1)
         });
         Assert.Equal(HttpStatusCode.Created, policy.StatusCode);
+        Guid policyId = (await policy.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
 
         var analytics = new PostgresAnalyticsMaintenanceStore(MurimiApiFactory.ConnectionString);
-        Assert.True(await analytics.RunDueRetentionAsync(DateTimeOffset.UtcNow, 10, default) >= 1);
+        await AnalyticsEndToEndTests.DrainAsync(() => analytics.RunDueRetentionAsync(DateTimeOffset.UtcNow, 100, default));
+        Assert.Equal(1, await AnalyticsEndToEndTests.CountForTenantAsync(tenantId,
+            "select count(*) from analytics.retention_runs where policy_id=@id", policyId));
         await using (PlatformDbContext db = CreateDb(tenantId))
         {
             DerivedMediaAsset asset = await db.DerivedMediaAssets.SingleAsync(x => x.Id == assetId);

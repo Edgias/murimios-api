@@ -34,9 +34,13 @@ Code presence is not production acceptance; tests were not rerun for this move.
   slices, `MurimiOSDbContext`, legacy-only Domain aggregates and MediatR were
   deleted. The MediatR registration gap and the equipment/category naming
   collision no longer exist.
-- The historical shared database sweep observed an analytics global-maintenance
-  assertion expecting one processed job but seeing three retained due jobs. This
-  requires fresh isolated reproduction and suite-level isolation work.
+- Resolved December 2026 (task 04): the historical "expected one processed job,
+  saw three" analytics failure came from tests asserting on the global return
+  values of the analytics maintenance functions. Those functions sweep every
+  tenant by design, and daily schedules and retention policies left by earlier
+  runs against the same database come due again a day later. The tests now drain
+  the global backlog as the worker does and assert only on their own tenant's
+  rows. The maintenance store was correct and is unchanged.
 - Some existing Infrastructure tests are in-memory or adapter tests; their project
   name does not establish real PostgreSQL coverage. Opt-in checks must be enabled.
 
