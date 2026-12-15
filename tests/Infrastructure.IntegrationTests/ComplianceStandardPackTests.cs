@@ -45,7 +45,7 @@ public sealed class ComplianceStandardPackTests
     public void Catalog_contains_provenance_locked_initial_standard_set()
     {
         var catalog = new ComplianceStandardPackCatalog();
-        Assert.Equal(4, catalog.Packs.Count);
+        Assert.Equal(6, catalog.Packs.Count);
         Assert.All(catalog.Packs, pack =>
         {
             Assert.Equal(64, pack.ManifestSha256.Length);
@@ -61,7 +61,7 @@ public sealed class ComplianceStandardPackTests
         Guid tenantId = Guid.NewGuid();
         await using PlatformDbContext db = Database(tenantId);
         ComplianceStandardPack pack = new ComplianceStandardPackCatalog().Find("codex-haccp-cxc1-2022")!;
-        var installer = new ComplianceStandardPackInstaller(db);
+        var installer = new ComplianceStandardPackInstaller(db, new TestTenantContext(tenantId));
 
         var first = await installer.InstallAsync(pack, "test", DateTimeOffset.UtcNow, default);
         await db.SaveChangesAsync();
@@ -72,6 +72,19 @@ public sealed class ComplianceStandardPackTests
         Assert.Equal(ComplianceStandardStatus.Published, first.Standard.Status);
         Assert.Equal(pack.ManifestSha256, first.Standard.ManifestSha256);
         Assert.Equal(pack.Controls.Count, await db.ComplianceControlPoints.CountAsync());
+    }
+
+    [Fact]
+    public async Task Installed_identifiers_are_stable_per_tenant_and_distinct_across_tenants()
+    {
+        ComplianceStandardPack pack = new ComplianceStandardPackCatalog().Find("codex-haccp-cxc1-2022")!;
+        Guid tenantA = Guid.NewGuid(), tenantB = Guid.NewGuid();
+        await using PlatformDbContext a1 = Database(tenantA), a2 = Database(tenantA), b = Database(tenantB);
+        Guid first = (await new ComplianceStandardPackInstaller(a1, new TestTenantContext(tenantA)).InstallAsync(pack, "test", DateTimeOffset.UtcNow, default)).Standard.Id;
+        Guid again = (await new ComplianceStandardPackInstaller(a2, new TestTenantContext(tenantA)).InstallAsync(pack, "test", DateTimeOffset.UtcNow, default)).Standard.Id;
+        Guid other = (await new ComplianceStandardPackInstaller(b, new TestTenantContext(tenantB)).InstallAsync(pack, "test", DateTimeOffset.UtcNow, default)).Standard.Id;
+        Assert.Equal(first, again);
+        Assert.NotEqual(first, other);
     }
 
     [Fact]

@@ -47,19 +47,57 @@ public sealed class ComplianceStandardPackCatalog
             C("EUDR-DEF-02", "Plots have deforestation screening", "Verify every plot has post-cutoff screening evidence.", 25, true, "eudr.screening.complete"),
             C("EUDR-RISK-03", "Risk conclusion is negligible", "Verify a current legality-backed negligible or mitigated-to-negligible risk decision.", 25, true, "eudr.risk.negligible"),
             C("EUDR-DDS-04", "Due-diligence statement is assembled", "Verify a versioned, hashed DDS payload exists.", 20, true, "eudr.statement.assembled"),
-            C("EUDR-SUB-05", "Submission is recorded", "Verify submission reference and time when the scoped case has reached submission.", 10, false, "eudr.submission.recorded", ComplianceControlApplicability.Conditional))
+            C("EUDR-SUB-05", "Submission is recorded", "Verify submission reference and time when the scoped case has reached submission.", 10, false, "eudr.submission.recorded", ComplianceControlApplicability.Conditional)),
+
+        // FDA Food Traceability Rule, 21 CFR part 1 subpart S (final rule 87 FR 70910, 21 November 2022).
+        // Compliance date moved from 20 January 2026 to 20 July 2028 (final rule FR Doc. 2025-14967, 7 August 2025).
+        // Key Data Element mapping and gaps: docs/compliance/fsma-204-kde-mapping.md.
+        Pack("fda-fsma-204-food-traceability-2022", "FDA-FSMA-204", "FDA Food Traceability Rule (FSMA 204) readiness", "U.S. FDA",
+            "21 CFR 1 subpart S (2022)", 1, 90, new DateOnly(2023, 1, 20), "US",
+            "https://www.fda.gov/food/food-safety-modernization-act-fsma/fsma-final-rule-requirements-additional-traceability-records-certain-foods",
+            Notice + " Covers foods on the FDA Food Traceability List; compliance date 20 July 2028.",
+            E("FSMA-PLAN-01", "Traceability plan is maintained", "Verify a written traceability plan (21 CFR 1.1315): record procedures, Food Traceability List foods handled, lot code assignment, point of contact and, for farms growing or raising FTL foods, a farm map.", 15, true, "evidence.minimum", "FSMA-PLAN", "Traceability plan", 1, 365),
+            C("FSMA-HAR-02", "Harvesting KDEs are recorded", "Verify every harvest lot records commodity, variety, quantity and unit, farm location, field name, harvest date and, once the lot leaves, the immediate subsequent recipient and reference document (21 CFR 1.1325(a)).", 15, true, "fsma204.harvesting.kdes", ComplianceControlApplicability.Conditional),
+            E("FSMA-COOL-03", "Cooling KDEs are recorded", "Verify cooling records before initial packing carry commodity, variety, quantity and unit, cooling location and date, farm location, recipient and reference document (21 CFR 1.1325(b)). MurimiOS does not record cooling events.", 5, false, "evidence.minimum", "FSMA-COOL", "Cooling records", 1, 365, ComplianceControlApplicability.Conditional),
+            C("FSMA-PACK-04", "Initial packing KDEs are recorded", "Verify every initial packing event assigns a traceability lot code and records the food received, harvest origin, packed product, packing location and date and a reference document (21 CFR 1.1330(a)).", 15, true, "fsma204.initial_packing.kdes", ComplianceControlApplicability.Conditional),
+            C("FSMA-SHIP-05", "Shipping KDEs are recorded", "Verify every shipment of packed food records the lot code, quantity and unit, product, recipient, ship-from location, ship date, lot code source and reference document (21 CFR 1.1340(a)).", 15, true, "fsma204.shipping.kdes", ComplianceControlApplicability.Conditional),
+            C("FSMA-RECV-06", "Receiving KDEs are recorded", "Verify every receipt of packed food records the lot code, quantity and unit, product, previous source, receiving location, receive date, lot code source and reference document (21 CFR 1.1345(a)).", 10, true, "fsma204.receiving.kdes", ComplianceControlApplicability.Conditional),
+            C("FSMA-TRAN-07", "Transformation KDEs are recorded", "Verify every transformation records each input lot, the new lot code, product, quantity and unit, location, completion date and reference document (21 CFR 1.1350(a)).", 10, true, "fsma204.transformation.kdes", ComplianceControlApplicability.Conditional),
+            C("FSMA-TLC-08", "Traceability lot codes are unambiguous", "Verify each packed or transformed lot has a unique traceability lot code tied to the event that assigned it (21 CFR 1.1320).", 10, true, "fsma204.lot_codes", ComplianceControlApplicability.Conditional),
+            E("FSMA-OFF-09", "Off-system KDEs are kept", "Verify records for Key Data Elements MurimiOS does not hold yet: location phone numbers, packaging size and style, and cooling records. See docs/compliance/fsma-204-kde-mapping.md.", 5, false, "evidence.minimum", "FSMA-OFF", "Off-system Key Data Element records", 1, 365)),
+
+        // USDA AMS Harmonized GAP Standard Version 3.1 and Combined Checklist 6.2 (effective 3 July 2025),
+        // General Questions and Field Operations and Harvesting scopes. Post-harvest, warehouse and logo scopes are not mapped.
+        Pack("usda-harmonized-gap-v3-1", "USDA-HGAP", "USDA Harmonized GAP readiness - general, field and harvest", "USDA AMS",
+            "Standard 3.1 / Checklist 6.2", 1, 80, new DateOnly(2025, 7, 3), "US",
+            "https://www.ams.usda.gov/services/auditing/gap-ghp/harmonized", Notice,
+            E("HGAP-G1-01", "Food safety policy and responsibilities are documented", "Verify a written food safety policy and designated responsibilities (G-1).", 10, true, "evidence.minimum", "HGAP-G1", "Food safety policy", 1, 730),
+            E("HGAP-G2-02", "Food safety plan or risk assessment is reviewed", "Verify a food safety plan or risk assessment and its annual review (G-2).", 15, true, "evidence.minimum", "HGAP-G2", "Food safety plan review", 1, 365),
+            E("HGAP-G4-03", "Worker training is recorded", "Verify worker food safety and hygiene training records (G-4, G-10).", 10, false, "evidence.minimum", "HGAP-G4", "Training record", 1, 365),
+            C("HGAP-G6-04", "Harvested product is traceable", "Verify harvest lots can be followed into dispatch records (G-6).", 15, true, "harvest.traceability"),
+            E("HGAP-G7-05", "Recall program and mock recall are documented", "Verify written recall procedures and a mock recall or trace exercise within the last year (G-6.2, G-7).", 10, true, "evidence.minimum", "HGAP-G7", "Mock recall record", 1, 365),
+            C("HGAP-G8-06", "Corrective actions are controlled", "Verify corrective actions for nonconformities are not overdue (G-8).", 10, false, "corrective.actions.controlled"),
+            C("HGAP-G11-07", "Agricultural chemical use is traceable", "Verify input stock and application records (G-11).", 10, true, "inputs.traceability"),
+            C("HGAP-F1-08", "Fields are identified", "Verify production fields have current boundaries for field history and assessment (F-1).", 5, false, "farm.fields.boundaries"),
+            E("HGAP-F4-09", "Agricultural water is managed and tested", "Verify a water management plan and water testing records (F-2 to F-4).", 10, true, "evidence.minimum", "HGAP-F4", "Water test record", 1, 365),
+            C("HGAP-F6-10", "Field operations and soil amendments are recorded", "Verify crop operations, including soil amendment applications, are recorded (F-6).", 5, false, "crop.operations.records"))
     ];
+
+    private const string Notice = "MurimiOS operational readiness mapping; not an official standard text or certification decision.";
 
     private static ComplianceStandardPack Pack(string key, string code, string name, string scheme, string version,
         int revision, decimal minimumScore, DateOnly effective, string? jurisdiction, string source, params StandardPackControl[] controls) =>
-        new(key, code, name, scheme, version, revision, effective, jurisdiction, source,
-            "MurimiOS operational readiness mapping; not an official standard text or certification decision.",
-            new(minimumScore, true), controls);
+        Pack(key, code, name, scheme, version, revision, minimumScore, effective, jurisdiction, source, Notice, controls);
+    private static ComplianceStandardPack Pack(string key, string code, string name, string scheme, string version,
+        int revision, decimal minimumScore, DateOnly effective, string? jurisdiction, string source, string notice,
+        params StandardPackControl[] controls) =>
+        new(key, code, name, scheme, version, revision, effective, jurisdiction, source, notice, new(minimumScore, true), controls);
     private static StandardPackControl C(string code, string title, string description, decimal weight, bool critical,
         string evaluator, ComplianceControlApplicability applicability = ComplianceControlApplicability.Mandatory) =>
         new(code, title, description, applicability, weight, critical, evaluator, []);
     private static StandardPackControl E(string code, string title, string description, decimal weight, bool critical,
-        string evaluator, string requirementCode, string requirementName, int count, int age) =>
-        new(code, title, description, ComplianceControlApplicability.Mandatory, weight, critical, evaluator,
+        string evaluator, string requirementCode, string requirementName, int count, int age,
+        ComplianceControlApplicability applicability = ComplianceControlApplicability.Mandatory) =>
+        new(code, title, description, applicability, weight, critical, evaluator,
             [new(requirementCode, requirementName, ComplianceEvidenceType.Document, true, count, age, "Attach controlled, farm-scoped evidence.")]);
 }
