@@ -12,7 +12,8 @@ internal static class ApplyEndpoint
 {
     internal static void Map(IEndpointRouteBuilder imports)
     {
-        imports.MapPost("/jobs/{jobId:guid}/apply", async Task<IResult> (Guid jobId, ApplyGeospatialImportRequest request, EdgIQ.Dispatcher.ISender sender, CancellationToken cancellationToken) => (await sender.Send(new global::EdgIQ.MurimiOS.Application.GeospatialImport.Apply.ApplyCommand(jobId, new global::EdgIQ.MurimiOS.Application.GeospatialImport.Apply.ApplyGeospatialImportRequest(request.Features.Select(item => new global::EdgIQ.MurimiOS.Application.GeospatialImport.Apply.ApplyGeospatialImportFeature(item.FeatureId, item.ValidFrom, item.FieldId, item.FieldName)).ToArray())), cancellationToken)).ToHttpResult())
+        imports.MapPost("/jobs/{jobId:guid}/apply", async Task<IResult> (Guid jobId, ApplyGeospatialImportRequest request, EdgIQ.Dispatcher.ISender sender, CancellationToken cancellationToken) => (await sender.Send(new global::EdgIQ.MurimiOS.Application.GeospatialImport.Apply.ApplyCommand(jobId, new global::EdgIQ.MurimiOS.Application.GeospatialImport.Apply.ApplyGeospatialImportRequest(request.Features.Select(item => new global::EdgIQ.MurimiOS.Application.GeospatialImport.Apply.ApplyGeospatialImportFeature(item.FeatureId, item.ValidFrom, item.FieldId, item.FieldName)).ToArray(),
+                request.AttributeMapping is null ? null : new global::EdgIQ.MurimiOS.Application.GeospatialImport.Apply.GeospatialAttributeMapping(request.AttributeMapping.FieldName, request.AttributeMapping.ExternalReference))), cancellationToken)).ToHttpResult())
             .RequireAuthorization(PlatformPermissions.ImportsManage);
 
     }

@@ -63,7 +63,8 @@ public sealed class CreateJobHandler(IPlatformDbContext db, IOrganisationScopeAc
         }
         else
         {
-            int warningCount = 0;
+            job.DescribeSource(parsed.SourceCrs, JsonSerializer.Serialize(parsed.FileWarnings, JsonOptions));
+            int warningCount = parsed.FileWarnings.Count;
             int errorCount = 0;
             foreach (ParsedGeospatialFeature parsedFeature in parsed.Features)
             {
@@ -78,7 +79,8 @@ public sealed class CreateJobHandler(IPlatformDbContext db, IOrganisationScopeAc
         }
         AddAudit(db, tenant, actor, now, "Validated", job.Id, farmId, new
         {
-            job.Format, job.FileName, job.Sha256, job.Status, job.FeatureCount, job.ErrorCount, job.WarningCount
+            job.Format, job.FileName, job.Sha256, job.Status, job.FeatureCount, job.ErrorCount, job.WarningCount,
+            job.SourceCrs
         });
         db.OutboxMessages.Add(new OutboxMessage(Guid.NewGuid(), tenant.TenantId, "GeospatialImport.Validated",
             JsonSerializer.Serialize(new { job.Id, job.FarmId, job.Format, job.Status, job.FeatureCount }), now));

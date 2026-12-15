@@ -55,11 +55,24 @@ public sealed class ApplyHandler(IPlatformDbContext db, IOrganisationScopeAccess
         if (accessibleFieldCount != existingFieldIds.Length)
             return Bad("field_scope_invalid", "Every mapped field must belong to the import farm.");
         IReadOnlyDictionary<Guid, GeospatialImportFeature> featuresById = features.ToDictionary(feature => feature.Id);
-        string[] newFieldNames = mappings.Where(mapping => !mapping.FieldId.HasValue)
-            .Select(mapping => string.IsNullOrWhiteSpace(mapping.FieldName)
-                ? featuresById[mapping.FeatureId].SourceName
-                : mapping.FieldName.Trim())
-            .ToArray();
+        IReadOnlyDictionary<Guid, Dictionary<string, string>> attributes = features.ToDictionary(feature => feature.Id,
+            feature => ReadAttributes(feature.PropertiesJson));
+        HashSet<string> columns = attributes.Values.SelectMany(values => values.Keys).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        string? nameColumn = request.AttributeMapping?.FieldName?.Trim();
+        string? referenceColumn = request.AttributeMapping?.ExternalReference?.Trim();
+        foreach (string? column in new[] { nameColumn, referenceColumn })
+            if (!string.IsNullOrEmpty(column) && !columns.Contains(column))
+                return Bad("unknown_attribute", $"The import has no attribute column named '{column}'.");
+        string? AttributeValue(Guid featureId, string? column) =>
+            !string.IsNullOrEmpty(column) && attributes[featureId].TryGetValue(column, out string? value) ? value : null;
+        string NewFieldName(ApplyGeospatialImportFeature mapping) => string.IsNullOrWhiteSpace(mapping.FieldName)
+            ? AttributeValue(mapping.FeatureId, nameColumn) ?? featuresById[mapping.FeatureId].SourceName
+            : mapping.FieldName.Trim();
+        if (mappings.Any(mapping => AttributeValue(mapping.FeatureId, referenceColumn)?.Length > 200))
+            return Bad("external_reference_too_long", "An external reference cannot exceed 200 characters.");
+        string[] newFieldNames = mappings.Where(mapping => !mapping.FieldId.HasValue).Select(NewFieldName).ToArray();
+        if (newFieldNames.Any(name => name.Length > 200))
+            return Bad("field_name_too_long", "A field name cannot exceed 200 characters.");
         if (newFieldNames.Distinct(StringComparer.OrdinalIgnoreCase).Count() != newFieldNames.Length)
             return Bad("duplicate_field_name", "New field names must be unique within the import.");
 
@@ -83,13 +96,14 @@ public sealed class ApplyHandler(IPlatformDbContext db, IOrganisationScopeAccess
             }
             else
             {
-                string name = mapping.FieldName?.Trim() ?? feature.SourceName;
+                string name = NewFieldName(mapping);
                 if (string.IsNullOrWhiteSpace(name)) return Bad("field_name_required", "A new field requires a name.");
                 if (await db.FarmFields.AnyAsync(value => value.FarmId == job.FarmId && value.Name == name, cancellationToken))
                     return UseCaseResults.Conflict(new { code = "field_name_exists", message = $"Field name '{name}' already exists." });
                 field = new FarmField(Guid.NewGuid(), job.FarmId, name);
                 db.FarmFields.Add(field);
             }
+            field.TryAssignExternalReference(AttributeValue(feature.Id, referenceColumn));
             Guid boundaryId = Guid.NewGuid();
             var boundary = new FieldBoundaryVersion(boundaryId, field.Id, (MultiPolygon)feature.Boundary.Copy(),
                 mapping.ValidFrom, $"import-{job.Format.ToString().ToLowerInvariant()}");
@@ -98,7 +112,7 @@ public sealed class ApplyHandler(IPlatformDbContext db, IOrganisationScopeAccess
             string payload = JsonSerializer.Serialize(new
             {
                 ImportJobId = job.Id, FeatureId = feature.Id, FieldId = field.Id, BoundaryVersionId = boundaryId,
-                field.Name, mapping.ValidFrom, job.Format, job.Sha256
+                field.Name, field.ExternalReference, mapping.ValidFrom, job.Format, job.Sha256
             }, JsonOptions);
             db.SyncChanges.Add(new SyncChange(tenant.TenantId, job.FarmId, "FieldBoundaryVersion", boundaryId,
                 "GeoImportApplied", payload, now));
@@ -129,6 +143,25 @@ public sealed class ApplyHandler(IPlatformDbContext db, IOrganisationScopeAccess
         db.AuditEvents.Add(new AuditEvent(Guid.NewGuid(), tenant.TenantId, at, actor.Subject, actor.MembershipId,
             action, typeof(GeospatialImportJob).FullName!, entityId, farmId, null,
             JsonSerializer.Serialize(changes, JsonOptions), System.Diagnostics.Activity.Current?.TraceId.ToString()));
+
+    /// <summary>Scalar source properties as text, keyed case-insensitively. Nested values are ignored.</summary>
+    private static Dictionary<string, string> ReadAttributes(string propertiesJson)
+    {
+        var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        using JsonDocument document = JsonDocument.Parse(propertiesJson);
+        if (document.RootElement.ValueKind != JsonValueKind.Object) return values;
+        foreach (JsonProperty property in document.RootElement.EnumerateObject())
+        {
+            string? text = property.Value.ValueKind switch
+            {
+                JsonValueKind.String => property.Value.GetString()?.Trim(),
+                JsonValueKind.Number or JsonValueKind.True or JsonValueKind.False => property.Value.GetRawText(),
+                _ => null
+            };
+            if (!string.IsNullOrEmpty(text)) values.TryAdd(property.Name, text);
+        }
+        return values;
+    }
 
     private static UseCaseResult Bad(string code, string message) => UseCaseResults.BadRequest(new { code, message });
 

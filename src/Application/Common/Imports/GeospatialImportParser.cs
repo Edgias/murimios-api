@@ -15,7 +15,7 @@ using GeospatialImportFormat = global::EdgIQ.MurimiOS.Domain.GeospatialImportJob
 
 public sealed class GeospatialImportParser
 {
-    public const string Version = "geo-import-v1";
+    public const string Version = "geo-import-v2";
     public const int MaximumFeatures = 5_000;
     public const int MaximumVerticesPerFeature = 100_000;
     private static readonly GeometryFactory Factory = NtsGeometryServices.Instance.CreateGeometryFactory(srid: 4326);
@@ -25,18 +25,20 @@ public sealed class GeospatialImportParser
         if (content.IsEmpty) return Empty("empty_file", "The import file is empty.");
         try
         {
+            var fileWarnings = new List<GeospatialValidationIssue>();
+            string? sourceCrs = null;
             List<ParsedGeospatialFeature> features = format switch
             {
                 GeospatialImportFormat.GeoJson => ParseGeoJson(content.Span),
                 GeospatialImportFormat.Kml => ParseKml(OpenXmlContent(content, ".kml")),
-                GeospatialImportFormat.Shapefile => ParseShapefile(OpenShapeContent(content)),
+                GeospatialImportFormat.Shapefile => ParseShapefile(OpenShapeArchive(content), fileWarnings, out sourceCrs),
                 GeospatialImportFormat.IsoXml => ParseIsoXml(OpenXmlContent(content, "taskdata.xml")),
                 _ => throw new GeospatialParseException("unsupported_format", "The requested geospatial format is not supported.")
             };
             if (features.Count > MaximumFeatures)
                 return Empty("too_many_features", $"An import cannot contain more than {MaximumFeatures} features.");
             Validate(features);
-            return new GeospatialParseResult(features, []);
+            return new GeospatialParseResult(features, []) { SourceCrs = sourceCrs, FileWarnings = fileWarnings };
         }
         catch (GeospatialParseException exception)
         {
@@ -155,8 +157,27 @@ public sealed class GeospatialImportParser
         return CreateRing(coordinates);
     }
 
-    private static List<ParsedGeospatialFeature> ParseShapefile(byte[] bytes)
+    private static List<ParsedGeospatialFeature> ParseShapefile(ShapefileArchive archive,
+        List<GeospatialValidationIssue> fileWarnings, out string? sourceCrs)
     {
+        byte[] bytes = archive.Shp;
+        ShapefileCoordinateSystem? crs = null;
+        if (archive.Prj is null)
+        {
+            sourceCrs = null;
+            fileWarnings.Add(new("crs_assumed_wgs84", "warning",
+                "The Shapefile has no .prj file, so its coordinates are assumed to be WGS84 longitude and latitude."));
+        }
+        else
+        {
+            crs = ShapefileCoordinateSystem.Parse(archive.Prj);
+            sourceCrs = crs.Name;
+            if (crs.DatumShiftMissing)
+                fileWarnings.Add(new("datum_shift_not_applied", "warning",
+                    $"The datum of '{crs.Name}' has no published shift to WGS84 in the .prj file, so none was applied. Boundaries may be offset by up to a few hundred metres."));
+        }
+        DbaseTable? attributes = archive.Dbf is null ? null : DbaseTable.Read(archive.Dbf, archive.Cpg, MaximumFeatures);
+
         if (bytes.Length < 100 || BinaryPrimitives.ReadInt32BigEndian(bytes.AsSpan(0, 4)) != 9994)
             throw new GeospatialParseException("invalid_shapefile", "The .shp header is missing or invalid.");
         int fileShapeType = BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(32, 4));
@@ -164,8 +185,10 @@ public sealed class GeospatialImportParser
             throw new GeospatialParseException("unsupported_shape_type", "Only Polygon shapefiles are supported.");
         var results = new List<ParsedGeospatialFeature>();
         int offset = 100;
+        int recordIndex = -1;
         while (offset + 8 <= bytes.Length)
         {
+            recordIndex++;
             int contentBytes = checked(BinaryPrimitives.ReadInt32BigEndian(bytes.AsSpan(offset + 4, 4)) * 2);
             offset += 8;
             if (contentBytes < 4 || offset + contentBytes > bytes.Length)
@@ -174,6 +197,10 @@ public sealed class GeospatialImportParser
             offset += contentBytes;
             int shapeType = BinaryPrimitives.ReadInt32LittleEndian(record[..4]);
             if (shapeType == 0) continue;
+            DbaseRecord? attributeRecord = attributes is null ? null
+                : recordIndex < attributes.Records.Count ? attributes.Records[recordIndex]
+                : throw new GeospatialParseException("dbf_record_mismatch", "The .dbf file has fewer records than the .shp file.");
+            if (attributeRecord is { IsDeleted: true }) continue;
             if (shapeType is not (5 or 15 or 25) || record.Length < 44)
                 throw new GeospatialParseException("unsupported_shape_type", "The shapefile contains a non-polygon record.");
             int partCount = BinaryPrimitives.ReadInt32LittleEndian(record.Slice(36, 4));
@@ -195,17 +222,39 @@ public sealed class GeospatialImportParser
                 for (int point = start; point < end; point++)
                 {
                     int position = pointsOffset + point * 16;
-                    coordinates.Add(new Coordinate(
-                        BitConverter.Int64BitsToDouble(BinaryPrimitives.ReadInt64LittleEndian(record.Slice(position, 8))),
-                        BitConverter.Int64BitsToDouble(BinaryPrimitives.ReadInt64LittleEndian(record.Slice(position + 8, 8)))));
+                    double x = BitConverter.Int64BitsToDouble(BinaryPrimitives.ReadInt64LittleEndian(record.Slice(position, 8)));
+                    double y = BitConverter.Int64BitsToDouble(BinaryPrimitives.ReadInt64LittleEndian(record.Slice(position + 8, 8)));
+                    coordinates.Add(crs is null ? new Coordinate(x, y) : crs.ToWgs84(x, y));
                 }
                 rings.Add(CreateRing(coordinates));
             }
             MultiPolygon boundary = BuildShapePolygons(rings);
             int ordinal = results.Count + 1;
-            results.Add(new ParsedGeospatialFeature(ordinal, $"Shape {ordinal}", boundary, "{}"));
+            string properties = attributeRecord is null ? "{}" : ToJsonObject(attributeRecord.Values);
+            string? name = attributeRecord?.Values.FirstOrDefault(value =>
+                    (value.Key.Equals("name", StringComparison.OrdinalIgnoreCase) || value.Key.Equals("field_name", StringComparison.OrdinalIgnoreCase))
+                    && value.Value is string { Length: > 0 }).Value as string;
+            results.Add(new ParsedGeospatialFeature(ordinal, name ?? $"Shape {ordinal}", boundary, properties));
         }
+        if (attributes is not null && attributes.Records.Count != recordIndex + 1)
+            throw new GeospatialParseException("dbf_record_mismatch", "The .dbf file and the .shp file have different record counts.");
         return results;
+    }
+
+    private static string ToJsonObject(IReadOnlyList<KeyValuePair<string, object?>> values)
+    {
+        var properties = new System.Text.Json.Nodes.JsonObject();
+        foreach ((string key, object? value) in values)
+            properties[key] = value switch
+            {
+                null => null,
+                string text => System.Text.Json.Nodes.JsonValue.Create(text),
+                long integer => System.Text.Json.Nodes.JsonValue.Create(integer),
+                double number => System.Text.Json.Nodes.JsonValue.Create(number),
+                bool flag => System.Text.Json.Nodes.JsonValue.Create(flag),
+                _ => System.Text.Json.Nodes.JsonValue.Create(Convert.ToString(value, CultureInfo.InvariantCulture))
+            };
+        return properties.ToJsonString();
     }
 
     private static MultiPolygon BuildShapePolygons(List<LinearRing> rings)
@@ -306,23 +355,52 @@ public sealed class GeospatialImportParser
         return ReadEntry(entry);
     }
 
-    private static byte[] OpenShapeContent(ReadOnlyMemory<byte> content)
+    private static ShapefileArchive OpenShapeArchive(ReadOnlyMemory<byte> content)
     {
-        if (!IsZip(content.Span)) return content.ToArray();
+        if (!IsZip(content.Span)) return new ShapefileArchive(content.ToArray(), null, null, null);
         using var archive = new ZipArchive(new MemoryStream(content.ToArray()), ZipArchiveMode.Read);
-        ZipArchiveEntry? entry = archive.Entries.FirstOrDefault(item => item.FullName.EndsWith(".shp", StringComparison.OrdinalIgnoreCase));
+        ZipArchiveEntry? entry = archive.Entries.FirstOrDefault(item => item.FullName.EndsWith(".shp", StringComparison.OrdinalIgnoreCase)
+            && !IsResourceForkEntry(item.FullName))
+            ?? archive.Entries.FirstOrDefault(item => item.FullName.EndsWith(".shp", StringComparison.OrdinalIgnoreCase));
         if (entry is null) throw new GeospatialParseException("missing_shp", "The archive does not contain a .shp file.");
-        return ReadEntry(entry);
+        string stem = entry.FullName[..^4];
+        ZipArchiveEntry? Sidecar(string extension) => archive.Entries.FirstOrDefault(item =>
+            item.FullName.Equals(stem + extension, StringComparison.OrdinalIgnoreCase));
+        byte[] shp = ReadEntry(entry, MaximumArchiveEntryBytes);
+        byte[]? prj = Sidecar(".prj") is { } prjEntry ? ReadEntry(prjEntry, ShapefileCoordinateSystem.MaximumPrjBytes) : null;
+        byte[]? dbf = Sidecar(".dbf") is { } dbfEntry ? ReadEntry(dbfEntry, MaximumArchiveEntryBytes) : null;
+        byte[]? cpg = Sidecar(".cpg") is { } cpgEntry ? ReadEntry(cpgEntry, MaximumCpgBytes) : null;
+        return new ShapefileArchive(shp, prj, dbf, cpg);
     }
 
-    private static byte[] ReadEntry(ZipArchiveEntry entry)
+    private static bool IsResourceForkEntry(string name) =>
+        name.StartsWith("__MACOSX/", StringComparison.OrdinalIgnoreCase) || Path.GetFileName(name).StartsWith("._", StringComparison.Ordinal);
+
+    private const long MaximumArchiveEntryBytes = 52_428_800;
+    private const long MaximumCpgBytes = 1_024;
+
+    private static byte[] ReadEntry(ZipArchiveEntry entry) => ReadEntry(entry, MaximumArchiveEntryBytes);
+
+    private static byte[] ReadEntry(ZipArchiveEntry entry, long maximumBytes)
     {
-        if (entry.Length > 52_428_800) throw new GeospatialParseException("archive_entry_too_large", "An archived import entry exceeds 50 MiB.");
+        string limit = maximumBytes >= 1_048_576 ? $"{maximumBytes / 1_048_576} MiB" : $"{maximumBytes / 1_024} KiB";
+        if (entry.Length > maximumBytes)
+            throw new GeospatialParseException("archive_entry_too_large", $"The archived entry '{Path.GetFileName(entry.FullName)}' exceeds {limit}.");
         using Stream source = entry.Open();
         using var destination = new MemoryStream();
-        source.CopyTo(destination);
+        byte[] buffer = new byte[81_920];
+        int read;
+        // The declared size can lie, so the decompressed bytes are counted as well.
+        while ((read = source.Read(buffer, 0, buffer.Length)) > 0)
+        {
+            if (destination.Length + read > maximumBytes)
+                throw new GeospatialParseException("archive_entry_too_large", $"The archived entry '{Path.GetFileName(entry.FullName)}' exceeds {limit}.");
+            destination.Write(buffer, 0, read);
+        }
         return destination.ToArray();
     }
+
+    private sealed record ShapefileArchive(byte[] Shp, byte[]? Prj, byte[]? Dbf, byte[]? Cpg);
 
     private static XDocument LoadXml(byte[] xml)
     {

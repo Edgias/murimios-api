@@ -17,6 +17,8 @@ internal static class FarmFieldConfiguration
 
         field.Property(x => x.Name).HasMaxLength(200);
 
+        field.Property(x => x.ExternalReference).HasMaxLength(200);
+
         field.HasIndex(x => new { x.TenantId, x.FarmId, x.Name }).IsUnique();
 
         field.HasOne<Farm>()
