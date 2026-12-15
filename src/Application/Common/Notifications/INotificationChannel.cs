@@ -52,10 +52,14 @@ public static class NotificationTemplateKeys
     public const string SupplierInvitation = "supplier-invitation";
     public const string SupplierSelfServiceClaim = "supplier-self-service-claim";
     public const string SupplierSelfServiceDetach = "supplier-self-service-detach";
+    public const string AccountEmailConfirmation = "account-email-confirmation";
+    public const string AccountPasswordReset = "account-password-reset";
+    public const string AccountInvitation = "account-invitation";
 }
 
 public static class NotificationCategories
 {
     public const string SupplierInvitation = "supplier.invitation";
     public const string SupplierSelfService = "supplier.self-service";
+    public const string AccountSecurity = "account.security";
 }

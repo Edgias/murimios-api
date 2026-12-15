@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using EdgIQ.MurimiOS.API.Infrastructure.Access;
 using EdgIQ.MurimiOS.Application.Common.Abstractions;
+using EdgIQ.MurimiOS.Application.Common.Authentication;
 using EdgIQ.MurimiOS.Domain.TenantMembership;
 
 using Microsoft.EntityFrameworkCore;
@@ -52,6 +53,11 @@ public sealed class TenantResolutionMiddleware(RequestDelegate next)
             await ProblemAsync(context, StatusCodes.Status400BadRequest, "tenant_required", "Tenant context required", "Select a tenant using an authenticated tenant_id claim or X-Tenant-Id header.");
             return;
         }
+        if (AccountTenant.IsReserved(tenantId))
+        {
+            await ProblemAsync(context, StatusCodes.Status403Forbidden, "tenant_reserved", "Tenant selection rejected", "This tenant id is reserved for account records.");
+            return;
+        }
 
         string? subject = context.User.FindFirst("sub")?.Value
             ?? context.User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -78,6 +84,12 @@ public sealed class TenantResolutionMiddleware(RequestDelegate next)
             if (developmentBootstrap)
             {
                 actorContext.Resolve(subject, null, TenantRole.Owner, null, PlatformPermissions.All);
+            }
+            else if (IsAccountPlatformOperator(context.User))
+            {
+                // A MurimiOS platform operator may run the SaaS control plane for a tenant it is not a member of
+                // (provisioning, plans, subscriptions); nothing else. Writes still need MFA.
+                actorContext.Resolve(subject, null, TenantRole.Viewer, null, [PlatformPermissions.SaasManage]);
             }
             else
             {
@@ -112,6 +124,10 @@ public sealed class TenantResolutionMiddleware(RequestDelegate next)
         await next(context);
     }
 
+    private static bool IsAccountPlatformOperator(ClaimsPrincipal user) =>
+        user.HasClaim(AccountClaimTypes.AuthenticationMethod, AccountClaimTypes.PasswordMethod)
+        && user.HasClaim(AccountClaimTypes.PlatformOperator, "true");
+
     private static void AddClaimIfMissing(ClaimsIdentity identity, string type, string value)
     {
         if (!identity.HasClaim(type, value)) identity.AddClaim(new Claim(type, value));
@@ -132,5 +148,7 @@ public sealed class TenantResolutionMiddleware(RequestDelegate next)
         path.StartsWithSegments("/health")
         || path.StartsWithSegments("/swagger")
         || path.StartsWithSegments("/openapi")
-        || path.StartsWithSegments("/api/public/v1");
+        || path.StartsWithSegments("/api/public/v1")
+        // Account routes are tenant-free; users are global and pick a tenant per request.
+        || path.StartsWithSegments("/api/v1/auth");
 }

@@ -1,0 +1,7 @@
+Hello {{displayName}},
+
+You have been invited to {{tenantName}} on MurimiOS. Open the link below to set your password and sign in:
+
+{{actionUrl}}
+
+The link expires on {{expiresAt}}. If you did not expect this invitation, you can ignore this email.
