@@ -19,7 +19,6 @@
   ],
   "recommended_resume_order": [
     "D001",
-    "D031",
     "D022",
     "D013",
     "D014",
@@ -488,7 +487,7 @@
     {
       "id": "D031",
       "title": "Historical shared-suite analytics isolation",
-      "state": "pending_reproduction",
+      "state": "resolved",
       "depends_on": [
         "D001"
       ],
@@ -496,7 +495,7 @@
         "tests/API.FunctionalTests/AnalyticsEndToEndTests.cs",
         "src/Infrastructure/BackgroundJobs/Analytics"
       ],
-      "next_action": "Reproduce historical global-maintenance processed-job count of three versus expected one using fresh isolated databases; review suite-level state and worker discovery before acceptance."
+      "next_action": "None. Resolved December 2026 (task 04). Root cause: the tests asserted on global counts from analytics maintenance functions that sweep every tenant by design; recurring schedules and retention policies from earlier runs come due again a day later. Tests now drain the backlog and assert on their own tenant's rows. The full opt-in suite passed four consecutive times against one database with a simulated day between runs."
     },
     {
       "id": "D032",

@@ -85,9 +85,12 @@ public sealed class AnalyticsEndToEndTests
         }
 
         var store = new PostgresAnalyticsMaintenanceStore(MurimiApiFactory.ConnectionString);
-        Assert.True(await store.ScheduleEventRefreshesAsync(DateTimeOffset.UtcNow.AddMinutes(1), 100, default) >= 1);
+        // The store schedules due refreshes for every tenant, so its return value counts other tests' work too.
+        // Drain the backlog the way the worker does, then assert only on this tenant's rows.
+        await DrainAsync(() => store.ScheduleEventRefreshesAsync(DateTimeOffset.UtcNow.AddMinutes(1), 1000, default));
         await using PlatformDbContext db = CreateDb(tenantId);
         AnalyticsRefreshRequest request = await db.AnalyticsRefreshRequests.SingleAsync(x => x.SourceOutboxMessageId == outboxId);
+        Assert.Equal(1, await db.AnalyticsProjectionRuns.CountAsync(x => x.FarmId == farmId && x.TriggerType == "event"));
         AnalyticsProjectionRun run = await db.AnalyticsProjectionRuns.SingleAsync(x => x.Id == request.ScheduledRunId);
 
         Assert.Equal(AnalyticsRefreshRequestStatus.Scheduled, request.Status);
@@ -135,7 +138,11 @@ public sealed class AnalyticsEndToEndTests
         db.AnalyticsFacts.AddRange(facts);
         run.Succeed(completedAt, facts.Length, quality);
         await db.SaveChangesAsync();
-        Assert.True(await store.RefreshWarehouseAsync(completedAt, default) >= 3);
+        Assert.True(facts.Length >= 3);
+        await store.RefreshWarehouseAsync(completedAt, default);
+        int expectedRollups = facts.Select(x => (x.PeriodEnd, x.MetricCode, x.Unit, x.ValueKind)).Distinct().Count();
+        Assert.Equal(expectedRollups, await CountForTenantAsync(tenantId,
+            "select count(*) from analytics.farm_metric_rollups where farm_id=@id", farmId));
 
         JsonElement projectedFacts = await client.GetFromJsonAsync<JsonElement>($"/api/v1/analytics/farms/{farmId}/facts");
         Assert.True(projectedFacts.GetArrayLength() >= 3);
@@ -151,7 +158,10 @@ public sealed class AnalyticsEndToEndTests
             nextRunAt = DateTimeOffset.UtcNow.AddMinutes(-1)
         });
         Assert.Equal(HttpStatusCode.Created, scheduleResponse.StatusCode);
-        Assert.True(await store.ScheduleDueAsync(DateTimeOffset.UtcNow, 10, default) >= 1);
+        Guid scheduleId = (await scheduleResponse.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        await DrainAsync(() => store.ScheduleDueAsync(DateTimeOffset.UtcNow, 1000, default));
+        string scheduledBy = $"analytics-schedule:{scheduleId}";
+        Assert.Equal(1, await db.AnalyticsProjectionRuns.CountAsync(x => x.RequestedBy == scheduledBy));
 
         HttpResponseMessage retentionResponse = await client.PostAsJsonAsync("/api/v1/analytics/retention-policies", new
         {
@@ -161,9 +171,46 @@ public sealed class AnalyticsEndToEndTests
             nextRunAt = DateTimeOffset.UtcNow.AddMinutes(-1)
         });
         Assert.Equal(HttpStatusCode.Created, retentionResponse.StatusCode);
-        Assert.True(await store.RunDueRetentionAsync(DateTimeOffset.UtcNow, 10, default) >= 1);
+        Guid policyId = (await retentionResponse.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        await DrainAsync(() => store.RunDueRetentionAsync(DateTimeOffset.UtcNow, 100, default));
+        Assert.Equal(1, await CountForTenantAsync(tenantId,
+            "select count(*) from analytics.retention_runs where policy_id=@id", policyId));
         JsonElement policies = await client.GetFromJsonAsync<JsonElement>("/api/v1/analytics/retention-policies");
         Assert.NotEqual(JsonValueKind.Null, policies[0].GetProperty("lastRunAt").ValueKind);
+    }
+
+    /// <summary>
+    /// Runs a global maintenance step until it reports no more work, as the worker loop does. Earlier tests and
+    /// earlier runs against the same database leave recurring schedules and retention policies that come due
+    /// again a day later, so a single bounded batch may not reach the rows this test created.
+    /// </summary>
+    internal static async Task DrainAsync(Func<Task<int>> step)
+    {
+        for (int pass = 0; pass < 50; pass++)
+        {
+            if (await step() == 0)
+            {
+                return;
+            }
+        }
+
+        Assert.Fail("Analytics maintenance did not drain within 50 batches.");
+    }
+
+    internal static async Task<long> CountForTenantAsync(Guid tenantId, string sql, Guid id)
+    {
+        await using var connection = new NpgsqlConnection(MurimiApiFactory.ConnectionString);
+        await connection.OpenAsync();
+        await using (var tenant = new NpgsqlCommand("select set_config('app.tenant_id',@tenant,false)", connection))
+        {
+            tenant.Parameters.AddWithValue("tenant", tenantId.ToString());
+            await tenant.ExecuteNonQueryAsync();
+        }
+
+        await using var command = new NpgsqlCommand(sql, connection);
+        command.Parameters.AddWithValue("id", id);
+
+        return (long)(await command.ExecuteScalarAsync())!;
     }
 
     private static PlatformDbContext CreateDb(Guid tenantId)
