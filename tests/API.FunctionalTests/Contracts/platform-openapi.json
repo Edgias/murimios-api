@@ -301,6 +301,26 @@
         },
         "type": "object"
       },
+      "ApplyTaskDataRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "overrides": {
+            "items": {
+              "$ref": "#/components/schemas/TaskDataOverride"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "taskIds": {
+            "items": {
+              "type": "string"
+            },
+            "nullable": true,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "ApprovalDecisionKind": {
         "enum": [
           1,
@@ -4989,6 +5009,21 @@
         "format": "int32",
         "type": "integer"
       },
+      "ExportTaskDataRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "equipmentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "FailIngestionJobRequest": {
         "additionalProperties": false,
         "properties": {
@@ -7172,6 +7207,53 @@
           },
           "deviceId": {
             "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "TaskDataOverride": {
+        "additionalProperties": false,
+        "properties": {
+          "cropZoneId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "fieldId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/TaskDataProductOverride"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "taskId": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "TaskDataProductOverride": {
+        "additionalProperties": false,
+        "properties": {
+          "inputId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "productId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "stockLotId": {
+            "format": "uuid",
+            "nullable": true,
             "type": "string"
           }
         },
@@ -9943,6 +10025,85 @@
         ]
       }
     },
+    "/api/v1/connected/task-files/{taskFileId}/isoxml-apply": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "taskFileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyTaskDataRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Connected agriculture"
+        ]
+      }
+    },
+    "/api/v1/connected/task-files/{taskFileId}/isoxml-export": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "taskFileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Connected agriculture"
+        ]
+      }
+    },
+    "/api/v1/connected/task-files/{taskFileId}/isoxml-preview": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "taskFileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Connected agriculture"
+        ]
+      }
+    },
     "/api/v1/connected/task-files/{taskFileId}/{command}": {
       "post": {
         "parameters": [
@@ -9970,6 +10131,39 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ExchangeCommandRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Connected agriculture"
+        ]
+      }
+    },
+    "/api/v1/connected/work-orders/{workOrderId}/isoxml-export": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workOrderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportTaskDataRequest"
               }
             }
           },

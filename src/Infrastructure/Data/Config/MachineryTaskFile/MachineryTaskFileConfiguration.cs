@@ -9,6 +9,7 @@ using EquipmentAsset = global::EdgIQ.MurimiOS.Domain.EquipmentAsset.EquipmentAss
 using Farm = global::EdgIQ.MurimiOS.Domain.Farm.Farm;
 using FarmField = global::EdgIQ.MurimiOS.Domain.FarmField.FarmField;
 using MachineryTaskFile = global::EdgIQ.MurimiOS.Domain.MachineryTaskFile.MachineryTaskFile;
+using MachineryTaskApplication = global::EdgIQ.MurimiOS.Domain.MachineryTaskFile.MachineryTaskApplication;
 using WorkOrder = global::EdgIQ.MurimiOS.Domain.WorkOrder.WorkOrder;
 internal static class MachineryTaskFileConfiguration
 {
@@ -47,6 +48,25 @@ internal static class MachineryTaskFileConfiguration
             .HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);
 
         taskFile.HasOne<FarmField>().WithMany().HasForeignKey(x => new { x.TenantId, x.FieldId })
+            .HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+
+
+        var application = modelBuilder.Entity<MachineryTaskApplication>();
+
+        application.ToTable("machinery_task_applications", "connected");
+
+        context.ConfigureTenantEntity(application);
+
+        application.Property(x => x.ExternalTaskId).HasMaxLength(64);
+
+        application.Property(x => x.AppliedBy).HasMaxLength(200);
+
+        application.HasIndex(x => new { x.TenantId, x.TaskFileId, x.ExternalTaskId }).IsUnique();
+
+        application.HasOne<MachineryTaskFile>().WithMany().HasForeignKey(x => new { x.TenantId, x.TaskFileId })
+            .HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+
+        application.HasOne<FarmField>().WithMany().HasForeignKey(x => new { x.TenantId, x.FieldId })
             .HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);
 
     }

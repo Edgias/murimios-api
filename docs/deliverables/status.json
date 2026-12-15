@@ -256,9 +256,10 @@
       "code_paths": [
         "src/Infrastructure/Integrations/CanonicalRestAdapters.cs",
         "src/Application/ConnectedAgriculture",
+        "src/Application/Common/Machinery",
         "docs/connected-provider-configuration.md"
       ],
-      "next_action": "Implement real ISOXML/ADAPT task processing/delivery, funded named adapters and required bidirectional synchronization. Lifecycle metadata is insufficient."
+      "next_action": "ISOXML import preview/apply and work-order TASKDATA export are implemented (task 13). Still open: funded named vendor adapters (John Deere, CNH), bidirectional ERP/accounting synchronization, ADAPT and vendor task formats (metadata-only) and binary ISOXML time-log interpretation."
     },
     {
       "id": "D015",

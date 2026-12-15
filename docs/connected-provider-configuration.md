@@ -74,6 +74,48 @@ Register an `Erp` connection with provider code `canonical-rest`. A record conta
 
 Register an `Accounting` connection with provider code `canonical-rest`. Each record contains `externalBatchId`, `periodStart`, `periodEnd`, `currency`, and `lines`. A line contains `externalLineId`, `occurredAt`, `accountCode`, `description`, `debit`, `credit`, and optional reconciliation dimensions such as farm, field, crop zone, livestock subject, and external document reference. The worker creates accounting import batches and immutable statement lines for the existing reconciliation workflow.
 
+## ISOXML task data (ISO 11783-10)
+
+Task files are registered with `POST /api/v1/connected/farms/{farmId}/task-files`. Only `IsoXml` files are interpreted; `Adapt`, `Vendor`, `GeoJson` and `Csv` files keep the metadata-only lifecycle (received, validated, applied or delivered, rejected) and their preview reports `interpreted: false`. No vendor cloud API and no ADAPT framework is used.
+
+### Import (machine to platform)
+
+1. Store the archive in the tenant's media namespace (for example through an import or evidence upload) and register it as an `Import` `IsoXml` task file with its size and SHA-256.
+2. `GET /api/v1/connected/task-files/{taskFileId}/isoxml-preview` reads the stored object, checks the size and SHA-256 against the registration, runs the malware scanner and parses `TASKDATA.XML`. Nothing is written.
+3. `POST /api/v1/connected/task-files/{taskFileId}/isoxml-apply` records the ready tasks. The body may list `taskIds` (default: every ready task) and `overrides` per task (`fieldId`, `cropZoneId`, and per product `inputId` or `stockLotId`) to resolve what the preview could not match.
+
+Supported subset, read from version 3 and version 4 files:
+
+| Element | Use |
+| --- | --- |
+| `ISO11783_TaskData` | `VersionMajor` 3 or 4 is required; management software and task controller are reported. |
+| `XFR` / `XFC` | External files (`PFD00001.XML` and similar) next to `TASKDATA.XML` are merged. |
+| `LINKLIST.XML` | UUID link groups (type 1) map ISOXML ids to platform ids. Files exported by the platform carry the farm, field, input and work order UUIDs. |
+| `PFD` / `PLN` type 1 / `LSG` / `PNT` | Partfield id, code, designator, area and boundary polygons (exterior and interior rings). |
+| `PDT` | Product id and designator. |
+| `TSK` | Task id, designator, status, partfield, default treatment zone. |
+| `PAN` | Product allocations, with device element and quantity (`B`/`C`) when present. |
+| `TZN` / `PDV` | Planned rates: DDI 0x0001 (volume per area), 0x0006 (mass per area), 0x000B (count per area). |
+| `TIM` type 4 / `DLV` | Effective start and stop (or duration) and data log totals: DDI 0x0050 total volume (L), 0x0051 total mass (kg), 0x0052 total count, 0x0074 total area (m²). |
+
+Binary time logs and grids (`TLG*.BIN`, `GRD*.BIN`) are listed as skipped and not read in this version, so totals come from the task's `TIM` records. Times without an offset are read in the farm's time zone, with a warning.
+
+Matching per task, in order:
+
+- Field: reviewer override, link-list UUID, field external reference equal to the partfield id, code or designator, then boundary overlap of at least 50% with a current field boundary, then the field the task file was registered against.
+- Work order: link-list UUID for the task, else the task file's work order. The work order's work type becomes the operation type (otherwise `MachineryTask`).
+- Crop zone: override, the work order's crop zone, or the single crop zone on the field whose season covers the task date.
+- Product: override, link-list UUID, or a single farm input with the same name. Quantity comes from totals logged on the allocation's device element, the allocation's own quantity, or, for a single-product task, the largest logged total.
+- Stock: when the linked work order already reserves the input, no stock moves (completing the work order consumes the reservation). Otherwise the quantity is issued from the single unexpired lot that holds enough stock, or from the lot chosen in an override.
+
+Anything unmatched (field, boundary, product, unit dimension, stock lot, crop zone needed for an issue, or a missing effective time record) blocks that task only. Applying records each ready task through the same operation-recording path as offline sync commands (`RecordFieldOperation`, `RecordCropZoneOperation`, `ApplyInputToCropZone`), so sync changes, outbox events, inventory issues and auditing match manual entry. Each task is applied at most once per task file: an append-only `connected.machinery_task_applications` row (unique per task file and task id) holds the created operation and inventory movement ids, and later applies return `already_applied`. Operations are attached to the linked work order as results only while it is in progress or completed, because the database refuses results on other states. The task file moves to `Applied` once every task in it has been applied; until then it stays `Validated`.
+
+XML parsing refuses DTDs and external entities and limits the archive to 50 MiB and 2,000 entries, each XML file to 20 MiB, nesting depth to 16, and a file to 250,000 elements, 200 external files and 1,000 tasks.
+
+### Export (platform to machine)
+
+`POST /api/v1/connected/work-orders/{workOrderId}/isoxml-export` with `{ "equipmentId": "..." }` generates a version 4 TASKDATA archive for a planned, assigned or in-progress work order. It contains the farm, the work order's crop zone boundary (or field boundary version) as a partfield, each reserved or consumed input resource as a product with its planned rate (resource quantity divided by area, as a volume, mass or count per area setpoint in the default treatment zone), one task linked to the work order, and `LINKLIST.XML` with the platform UUIDs. The archive is stored through media storage and tracked as a `Validated` `Export` task file. Download it with `GET /api/v1/connected/task-files/{taskFileId}/isoxml-export`. Marking it delivered stays a manual or adapter-driven `complete` transition.
+
 ## Operations and security
 
 - The API runtime and worker use the least-privilege application database role. Cross-tenant MQTT discovery returns only opaque IDs and version stamps; each full configuration is subsequently loaded under that tenant's row-level-security context.

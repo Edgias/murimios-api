@@ -251,6 +251,7 @@ using LivestockSubject = global::EdgIQ.MurimiOS.Domain.LivestockSubject.Livestoc
 using LivestockTreatment = global::EdgIQ.MurimiOS.Domain.LivestockTreatment.LivestockTreatment;
 using MachineryCostEntry = global::EdgIQ.MurimiOS.Domain.MachineryCostEntry.MachineryCostEntry;
 using MachineryTaskFile = global::EdgIQ.MurimiOS.Domain.MachineryTaskFile.MachineryTaskFile;
+using MachineryTaskApplication = global::EdgIQ.MurimiOS.Domain.MachineryTaskFile.MachineryTaskApplication;
 using MachineryTelemetryRecord = global::EdgIQ.MurimiOS.Domain.MachineryTelemetryRecord.MachineryTelemetryRecord;
 using MasterDataImportJob = global::EdgIQ.MurimiOS.Domain.MasterDataImportJob.MasterDataImportJob;
 using MasterDataImportRow = global::EdgIQ.MurimiOS.Domain.MasterDataImportJob.MasterDataImportRow;
@@ -502,6 +503,7 @@ public sealed class PlatformDbContext(
     public DbSet<MachineryTelemetryRecord> MachineryTelemetry => Set<MachineryTelemetryRecord>();
 
     public DbSet<MachineryTaskFile> MachineryTaskFiles => Set<MachineryTaskFile>();
+    public DbSet<MachineryTaskApplication> MachineryTaskApplications => Set<MachineryTaskApplication>();
 
     public DbSet<BusinessDocumentExchange> BusinessDocumentExchanges => Set<BusinessDocumentExchange>();
 
@@ -928,7 +930,8 @@ public sealed class PlatformDbContext(
                     or EpcisExchange or EpcisCapturedEvent or SupplierRiskAssessment
                     or HostedSupplierLinkEvent or ContractPriceRule or ContractReconciliation
                     or EnterpriseConsolidationRun or EnterpriseEliminationEntry
-                    or global::EdgIQ.MurimiOS.Domain.NotificationDelivery.NotificationDeliveryEvent)
+                    or global::EdgIQ.MurimiOS.Domain.NotificationDelivery.NotificationDeliveryEvent
+                    or global::EdgIQ.MurimiOS.Domain.MachineryTaskFile.MachineryTaskApplication)
                 throw new InvalidOperationException($"{entry.Metadata.ClrType.Name} records are append-only.");
             if (entry.State is EntityState.Modified or EntityState.Deleted
                 && entry.Entity is LivestockStatutorySubmissionAttempt or CropFeedTransfer
