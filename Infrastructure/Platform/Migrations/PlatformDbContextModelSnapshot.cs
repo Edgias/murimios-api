@@ -12438,6 +12438,189 @@ namespace Edgias.MurimiOS.Infrastructure.Platform.Migrations
                     b.ToTable("medicine_stock_lots", "livestock");
                 });
 
+            modelBuilder.Entity("EdgIQ.MurimiOS.Domain.NotificationDelivery.NotificationDelivery", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempts");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("category");
+
+                    b.Property<string>("Channel")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("channel");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<DateTimeOffset?>("DeadLetteredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("dead_lettered_at");
+
+                    b.Property<DateTimeOffset?>("LastAttemptAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_attempt_at");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("last_error");
+
+                    b.Property<DateTimeOffset?>("NextAttemptAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_attempt_at");
+
+                    b.Property<Guid?>("NotificationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("notification_id");
+
+                    b.Property<Guid>("OutboxMessageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("outbox_message_id");
+
+                    b.Property<string>("RecipientHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .HasColumnName("recipient_hash")
+                        .IsFixedLength();
+
+                    b.Property<Guid?>("RecipientMembershipId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("recipient_membership_id");
+
+                    b.Property<DateTimeOffset>("RequestedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("requested_at");
+
+                    b.Property<DateTimeOffset?>("SentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sent_at");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<Guid?>("SubjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subject_id");
+
+                    b.Property<string>("SubjectType")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("subject_type");
+
+                    b.Property<string>("TemplateKey")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("template_key");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_notification_deliveries");
+
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_notification_deliveries_tenant_id_id");
+
+                    b.HasIndex("OutboxMessageId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_notification_deliveries_outbox_message_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_notification_deliveries_tenant_id");
+
+                    b.HasIndex("TenantId", "NotificationId")
+                        .HasDatabaseName("ix_notification_deliveries_tenant_id_notification_id");
+
+                    b.HasIndex("TenantId", "Status", "RequestedAt")
+                        .HasDatabaseName("ix_notification_deliveries_tenant_id_status_requested_at");
+
+                    b.HasIndex("TenantId", "SubjectType", "SubjectId")
+                        .HasDatabaseName("ix_notification_deliveries_tenant_id_subject_type_subject_id");
+
+                    b.ToTable("notification_deliveries", "notifications");
+                });
+
+            modelBuilder.Entity("EdgIQ.MurimiOS.Domain.NotificationDelivery.NotificationDeliveryEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Attempt")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempt");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("DeliveryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("delivery_id");
+
+                    b.Property<string>("Error")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("error");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_notification_delivery_events");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_notification_delivery_events_tenant_id");
+
+                    b.HasIndex("TenantId", "DeliveryId", "OccurredAt")
+                        .HasDatabaseName("ix_notification_delivery_events_tenant_id_delivery_id_occurred");
+
+                    b.ToTable("notification_delivery_events", "notifications");
+                });
+
             modelBuilder.Entity("Edgias.MurimiOS.Domain.Platform.Notifications.NotificationPreference", b =>
                 {
                     b.Property<Guid>("Id")
@@ -20060,6 +20243,17 @@ namespace Edgias.MurimiOS.Infrastructure.Platform.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_medicine_stock_lots_medicines_tenant_id_medicine_id");
+                });
+
+            modelBuilder.Entity("EdgIQ.MurimiOS.Domain.NotificationDelivery.NotificationDeliveryEvent", b =>
+                {
+                    b.HasOne("EdgIQ.MurimiOS.Domain.NotificationDelivery.NotificationDelivery", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "DeliveryId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_notification_delivery_events_notification_deliveries_tenant");
                 });
 
             modelBuilder.Entity("Edgias.MurimiOS.Domain.Platform.Notifications.NotificationPreference", b =>

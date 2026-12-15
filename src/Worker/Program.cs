@@ -175,12 +175,18 @@ else
     throw new InvalidOperationException($"Unsupported Messaging:Publisher '{publisher}'.");
 }
 
+builder.Services.AddNotificationDeliveryRequests(builder.Configuration);
+builder.Services.AddNotificationChannels(builder.Configuration, builder.Environment.IsDevelopment());
+builder.Services.AddScoped<EdgIQ.Dispatcher.IRequestHandler<EdgIQ.MurimiOS.Application.Notification.Deliver.DeliverCommand, EdgIQ.MurimiOS.Application.Notification.Deliver.DeliverResult>,
+    EdgIQ.MurimiOS.Application.Notification.Deliver.DeliverHandler>();
+builder.Services.AddSingleton<IOutboxMessageHandler, NotificationDeliveryOutboxHandler>();
 builder.Services.AddSingleton(services => new OutboxDispatcher(
     services.GetRequiredService<IOutboxStore>(),
     services.GetRequiredService<IIntegrationEventPublisher>(),
     services.GetRequiredService<IOptions<OutboxDispatcherOptions>>().Value,
     services.GetRequiredService<TimeProvider>(),
-    services.GetRequiredService<ILogger<OutboxDispatcher>>()));
+    services.GetRequiredService<ILogger<OutboxDispatcher>>(),
+    services.GetServices<IOutboxMessageHandler>().ToArray()));
 builder.Services.AddHostedService<OutboxWorker>();
 builder.Services.AddSingleton<IWebhookStore>(services =>
 {

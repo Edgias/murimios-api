@@ -651,6 +651,10 @@ public sealed class PlatformDbContext(
 
     public DbSet<NotificationPreference> NotificationPreferences => Set<NotificationPreference>();
 
+    public DbSet<global::EdgIQ.MurimiOS.Domain.NotificationDelivery.NotificationDelivery> NotificationDeliveries => Set<global::EdgIQ.MurimiOS.Domain.NotificationDelivery.NotificationDelivery>();
+
+    public DbSet<global::EdgIQ.MurimiOS.Domain.NotificationDelivery.NotificationDeliveryEvent> NotificationDeliveryEvents => Set<global::EdgIQ.MurimiOS.Domain.NotificationDelivery.NotificationDeliveryEvent>();
+
     public DbSet<TenantRegionalSettings> TenantRegionalSettings => Set<TenantRegionalSettings>();
 
     public DbSet<ReferenceCatalogue> ReferenceCatalogues => Set<ReferenceCatalogue>();
@@ -855,6 +859,7 @@ public sealed class PlatformDbContext(
         global::EdgIQ.MurimiOS.Infrastructure.Data.Config.SyncClient.SyncCommandLogConfiguration.Configure(modelBuilder, this);
         global::EdgIQ.MurimiOS.Infrastructure.Data.Config.SyncClient.SyncChangeConfiguration.Configure(modelBuilder, this);
         global::EdgIQ.MurimiOS.Infrastructure.Data.Config.NotificationRecord.NotificationRecordConfiguration.Configure(modelBuilder, this);
+        global::EdgIQ.MurimiOS.Infrastructure.Data.Config.NotificationDelivery.NotificationDeliveryConfiguration.Configure(modelBuilder, this);
         global::EdgIQ.MurimiOS.Infrastructure.Data.Config.NotificationPreference.NotificationPreferenceConfiguration.Configure(modelBuilder, this);
         global::EdgIQ.MurimiOS.Infrastructure.Data.Config.TenantRegionalSettings.TenantRegionalSettingsConfiguration.Configure(modelBuilder, this);
         global::EdgIQ.MurimiOS.Infrastructure.Data.Config.ReferenceCatalogue.ReferenceCatalogueConfiguration.Configure(modelBuilder, this);
@@ -922,7 +927,8 @@ public sealed class PlatformDbContext(
                     or ComplianceAuditPackExport or SoilSampleResult or FinanceOpeningBalance
                     or EpcisExchange or EpcisCapturedEvent or SupplierRiskAssessment
                     or HostedSupplierLinkEvent or ContractPriceRule or ContractReconciliation
-                    or EnterpriseConsolidationRun or EnterpriseEliminationEntry)
+                    or EnterpriseConsolidationRun or EnterpriseEliminationEntry
+                    or global::EdgIQ.MurimiOS.Domain.NotificationDelivery.NotificationDeliveryEvent)
                 throw new InvalidOperationException($"{entry.Metadata.ClrType.Name} records are append-only.");
             if (entry.State is EntityState.Modified or EntityState.Deleted
                 && entry.Entity is LivestockStatutorySubmissionAttempt or CropFeedTransfer

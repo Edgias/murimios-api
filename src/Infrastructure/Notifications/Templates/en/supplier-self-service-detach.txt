@@ -1,0 +1,7 @@
+Hello {{contactName}},
+
+A request was made to detach the supplier account for {{supplierName}} from the organisation it is linked to. Open the link below to review and confirm:
+
+{{actionUrl}}
+
+The link expires on {{expiresAt}}. If you did not expect this request, you can ignore this email.

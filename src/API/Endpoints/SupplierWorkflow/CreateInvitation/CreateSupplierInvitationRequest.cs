@@ -6,4 +6,4 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EdgIQ.MurimiOS.API.Endpoints.SupplierWorkflow.CreateInvitation;
 
-public sealed record CreateSupplierInvitationRequest(Guid? Id, string SupplierName, string Email, DateTimeOffset ExpiresAt);
+public sealed record CreateSupplierInvitationRequest(Guid? Id, string SupplierName, string Email, DateTimeOffset ExpiresAt, bool? SendEmail = null);

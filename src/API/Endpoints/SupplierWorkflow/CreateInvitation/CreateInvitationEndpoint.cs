@@ -13,7 +13,7 @@ internal static class CreateInvitationEndpoint
 {
     internal static void Map(IEndpointRouteBuilder portal)
     {
-        portal.MapPost("/invitations", async Task<IResult> (CreateSupplierInvitationRequest request, EdgIQ.Dispatcher.ISender sender, CancellationToken cancellationToken) => (await sender.Send(new global::EdgIQ.MurimiOS.Application.SupplierWorkflow.CreateInvitation.CreateInvitationCommand(new global::EdgIQ.MurimiOS.Application.SupplierWorkflow.CreateInvitation.CreateSupplierInvitationRequest(request.Id, request.SupplierName, request.Email, request.ExpiresAt)), cancellationToken)).ToHttpResult()).RequireAuthorization(PlatformPermissions.SupplierPortalManage);
+        portal.MapPost("/invitations", async Task<IResult> (CreateSupplierInvitationRequest request, EdgIQ.Dispatcher.ISender sender, CancellationToken cancellationToken) => (await sender.Send(new global::EdgIQ.MurimiOS.Application.SupplierWorkflow.CreateInvitation.CreateInvitationCommand(new global::EdgIQ.MurimiOS.Application.SupplierWorkflow.CreateInvitation.CreateSupplierInvitationRequest(request.Id, request.SupplierName, request.Email, request.ExpiresAt, request.SendEmail)), cancellationToken)).ToHttpResult()).RequireAuthorization(PlatformPermissions.SupplierPortalManage);
 
     }
 }

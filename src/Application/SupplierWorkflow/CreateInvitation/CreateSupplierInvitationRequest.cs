@@ -11,4 +11,4 @@ using AuditEvent = global::EdgIQ.MurimiOS.Domain.AuditEvent.AuditEvent;
 using OutboxMessage = global::EdgIQ.MurimiOS.Domain.OutboxMessage.OutboxMessage;
 using SupplierInvitation = global::EdgIQ.MurimiOS.Domain.SupplierInvitation.SupplierInvitation;
 
-public sealed record CreateSupplierInvitationRequest(Guid? Id, string SupplierName, string Email, DateTimeOffset ExpiresAt);
+public sealed record CreateSupplierInvitationRequest(Guid? Id, string SupplierName, string Email, DateTimeOffset ExpiresAt, bool? SendEmail = null);

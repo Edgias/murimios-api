@@ -18,5 +18,6 @@ public static class NotificationEndpoints
         global::EdgIQ.MurimiOS.API.Endpoints.Notification.MarkRead.MarkReadEndpoint.Map(api);
         global::EdgIQ.MurimiOS.API.Endpoints.Notification.GetPreferences.GetPreferencesEndpoint.Map(api);
         global::EdgIQ.MurimiOS.API.Endpoints.Notification.PutPreference.PutPreferenceEndpoint.Map(api);
+        global::EdgIQ.MurimiOS.API.Endpoints.Notification.ListDeliveries.ListDeliveriesEndpoint.Map(api);
     }
 }

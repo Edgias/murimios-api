@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using EdgIQ.MurimiOS.Application.Common.Abstractions;
+using EdgIQ.MurimiOS.Application.Common.Notifications;
 using EdgIQ.MurimiOS.Domain.AuditEvent;
 using EdgIQ.MurimiOS.Domain.SupplierSelfServiceToken;
 using EdgIQ.MurimiOS.Domain.HostedSupplierAccount;
@@ -21,16 +22,19 @@ using SupplierSelfServiceAction = global::EdgIQ.MurimiOS.Domain.SupplierSelfServ
 using SupplierSelfServiceToken = global::EdgIQ.MurimiOS.Domain.SupplierSelfServiceToken.SupplierSelfServiceToken;
 using SupplierSelfServiceTokenStatus = global::EdgIQ.MurimiOS.Domain.SupplierSelfServiceToken.SupplierSelfServiceTokenStatus;
 
-public sealed class IssueSelfServiceHandler(IPlatformDbContext db, ITenantContext tenant, IRequestActorContext actor, UseCaseContext context, TimeProvider clock) : IRequestHandler<IssueSelfServiceCommand, UseCaseResult>
+public sealed class IssueSelfServiceHandler(IPlatformDbContext db, ITenantContext tenant, IRequestActorContext actor, UseCaseContext context, TimeProvider clock,
+    INotificationPayloadProtector protector, IOptions<NotificationLinkOptions> links) : IRequestHandler<IssueSelfServiceCommand, UseCaseResult>
 {
-    public Task<UseCaseResult> Handle(IssueSelfServiceCommand message, CancellationToken cancellationToken) => IssueSelfServiceAsync(message.supplierId, message.request, db, tenant, actor, context, clock, cancellationToken);
+    public Task<UseCaseResult> Handle(IssueSelfServiceCommand message, CancellationToken cancellationToken) => IssueSelfServiceAsync(message.supplierId, message.request, db, tenant, actor, context, clock, protector, links.Value, cancellationToken);
 
     private static async Task<UseCaseResult> IssueSelfServiceAsync(Guid supplierId, IssueSupplierSelfServiceRequest request,
         IPlatformDbContext db, ITenantContext tenant, IRequestActorContext actor, UseCaseContext context,
-        TimeProvider clock, CancellationToken ct)
+        TimeProvider clock, INotificationPayloadProtector protector, NotificationLinkOptions links, CancellationToken ct)
     {
         HostedSupplierAccount? supplier = await db.HostedSupplierAccounts.SingleOrDefaultAsync(x => x.Id == supplierId, ct);
         if (supplier is null) return UseCaseResults.NotFound();
+        if (request.SendEmail == true && !links.IsConfigured)
+            return Conflict("notification_links_not_configured", "Email delivery needs Notifications:Links:BaseUrl to be configured.");
         DateTimeOffset now = clock.GetUtcNow();
         if (request.ExpiresAt <= now || request.ExpiresAt > now.AddDays(7))
             return Bad("self_service_expiry_invalid", "Supplier self-service actions must expire within seven days.");
@@ -48,6 +52,18 @@ public sealed class IssueSelfServiceHandler(IPlatformDbContext db, ITenantContex
         db.SupplierSelfServiceTokens.Add(token);
         AddRecords(db, tenant, actor.Subject, actor.MembershipId, actor.ScopeOrganisationNodeId, "SelfServiceIssued",
             token.Id, new { token.Id, token.HostedSupplierId, token.Action, token.ClaimedTenantId, token.ExpiresAt }, context, now);
+        if (request.SendEmail == true)
+            NotificationDeliveryRequests.Enqueue(db, protector, tenant.TenantId, new NotificationDeliveryRequest(
+                NotificationChannels.Email, NotificationCategories.SupplierSelfService,
+                request.Action == SupplierSelfServiceAction.Claim ? NotificationTemplateKeys.SupplierSelfServiceClaim : NotificationTemplateKeys.SupplierSelfServiceDetach,
+                supplier.Email,
+                new Dictionary<string, string>
+                {
+                    ["supplierName"] = supplier.Name,
+                    ["contactName"] = supplier.ContactName,
+                    ["actionUrl"] = links.Build(links.SupplierSelfServicePath, raw),
+                    ["expiresAt"] = token.ExpiresAt.UtcDateTime.ToString("yyyy-MM-dd HH:mm 'UTC'", System.Globalization.CultureInfo.InvariantCulture)
+                }, ["actionUrl"], SubjectType: "SupplierSelfServiceToken", SubjectId: token.Id), now);
         await db.SaveChangesAsync(ct);
         return UseCaseResults.Created($"/api/v1/supplier-portal/self-service-actions/{token.Id}", new
         {

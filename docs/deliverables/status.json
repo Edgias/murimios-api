@@ -300,9 +300,11 @@
       "code_paths": [
         "src/Application/SupplierWorkflow",
         "src/Application/SupplierCompletion",
-        "src/Application/SupplyNetwork"
+        "src/Application/SupplyNetwork",
+        "src/Application/Common/Notifications",
+        "src/Infrastructure/Notifications"
       ],
-      "next_action": "Backend contracts, risk, claims and reconciliations exist. Production link delivery, approved scoring and indexed pricing feeds remain; UI deferred."
+      "next_action": "Backend contracts, risk, claims and reconciliations exist. Invitation and claim/detach links can be emailed on request through the outbox-driven delivery channel (task 14: Logging and SMTP adapters, delivery log with dead letters). A production SMTP account and the PWA pages behind the link paths, approved scoring and indexed pricing feeds remain; UI deferred."
     },
     {
       "id": "D018",

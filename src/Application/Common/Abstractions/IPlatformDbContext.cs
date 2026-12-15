@@ -494,6 +494,8 @@ public interface IPlatformDbContext
     DbSet<OutboxMessage> OutboxMessages { get; }
     DbSet<NotificationRecord> Notifications { get; }
     DbSet<NotificationPreference> NotificationPreferences { get; }
+    DbSet<global::EdgIQ.MurimiOS.Domain.NotificationDelivery.NotificationDelivery> NotificationDeliveries { get; }
+    DbSet<global::EdgIQ.MurimiOS.Domain.NotificationDelivery.NotificationDeliveryEvent> NotificationDeliveryEvents { get; }
     DbSet<TenantRegionalSettings> TenantRegionalSettings { get; }
     DbSet<ReferenceCatalogue> ReferenceCatalogues { get; }
     DbSet<ReferenceCatalogueItem> ReferenceCatalogueItems { get; }

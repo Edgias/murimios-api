@@ -15,4 +15,4 @@ using OutboxMessage = global::EdgIQ.MurimiOS.Domain.OutboxMessage.OutboxMessage;
 using SupplierSelfServiceAction = global::EdgIQ.MurimiOS.Domain.SupplierSelfServiceToken.SupplierSelfServiceAction;
 using SupplierSelfServiceToken = global::EdgIQ.MurimiOS.Domain.SupplierSelfServiceToken.SupplierSelfServiceToken;
 using SupplierSelfServiceTokenStatus = global::EdgIQ.MurimiOS.Domain.SupplierSelfServiceToken.SupplierSelfServiceTokenStatus;
-public sealed record IssueSupplierSelfServiceRequest(SupplierSelfServiceAction Action, Guid ClaimedTenantId, DateTimeOffset ExpiresAt);
+public sealed record IssueSupplierSelfServiceRequest(SupplierSelfServiceAction Action, Guid ClaimedTenantId, DateTimeOffset ExpiresAt, bool? SendEmail = null);
