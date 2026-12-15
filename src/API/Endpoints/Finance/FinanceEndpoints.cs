@@ -37,5 +37,7 @@ public static class FinanceEndpoints
         global::EdgIQ.MurimiOS.API.Endpoints.Finance.ImportAccounting.ImportAccountingEndpoint.Map(finance);
         global::EdgIQ.MurimiOS.API.Endpoints.Finance.GetAccountingImport.GetAccountingImportEndpoint.Map(finance);
         global::EdgIQ.MurimiOS.API.Endpoints.Finance.ReconcileAccounting.ReconcileAccountingEndpoint.Map(finance);
+        global::EdgIQ.MurimiOS.API.Endpoints.Finance.ListExchangeRates.ListExchangeRatesEndpoint.Map(finance);
+        global::EdgIQ.MurimiOS.API.Endpoints.Finance.RecordExchangeRate.RecordExchangeRateEndpoint.Map(finance);
     }
 }

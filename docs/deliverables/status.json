@@ -184,9 +184,10 @@
       ],
       "code_paths": [
         "src/Application/Finance",
-        "src/Application/EnterpriseConsolidation"
+        "src/Application/EnterpriseConsolidation",
+        "src/Application/Common/Finance"
       ],
-      "next_action": "Core balanced allocations, costing, consolidation and reconciliation exist. Automatic currency translation and named accounting integration remain."
+      "next_action": "Core balanced allocations, costing, consolidation and reconciliation exist. Consolidation translates foreign-currency transactions at tenant-recorded, append-only exchange rates (task 09) and fails with exchange_rate_missing when a rate is absent. Named accounting integration (QuickBooks, task 19) remains."
     },
     {
       "id": "D010",
