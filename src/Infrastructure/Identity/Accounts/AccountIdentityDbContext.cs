@@ -51,7 +51,10 @@ public sealed class AccountIdentityDbContext(DbContextOptions<AccountIdentityDbC
     }
 
     public static void ConfigureNpgsql(DbContextOptionsBuilder options, string connectionString) =>
-        options.UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable(MigrationsHistoryTable, Schema))
+        // Same plugins as PlatformDbContext on the same connection string: Npgsql shares one data source per
+        // connection string, and whichever context builds it first fixes its type mappings. Without NetTopologySuite
+        // here, a host that signs a user in before any spatial write breaks geography parameters.
+        options.UseNpgsql(connectionString, npgsql => npgsql.UseNetTopologySuite().MigrationsHistoryTable(MigrationsHistoryTable, Schema))
             .UseSnakeCaseNamingConvention();
 }
 

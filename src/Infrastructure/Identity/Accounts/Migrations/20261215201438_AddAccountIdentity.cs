@@ -15,6 +15,10 @@ public partial class AddAccountIdentity : Migration
         migrationBuilder.EnsureSchema(
             name: "identity");
 
+        // PostgreSQL extensions are database-wide; the platform migrations already create PostGIS.
+        migrationBuilder.AlterDatabase()
+            .Annotation("Npgsql:PostgresExtension:postgis", ",,");
+
         migrationBuilder.CreateTable(
             name: "users",
             schema: "identity",
