@@ -20,4 +20,5 @@ public sealed record CropPlanSummaryResponse(Guid Id, Guid PlanningGroupId, Guid
     Guid SeasonId, string Name, string ScenarioName, string Currency, int Revision, Guid? PreviousPlanId,
     CropPlanStatus Status, decimal PlannedAreaHa, decimal PlannedCost, decimal PlannedRevenue,
     decimal PlannedMargin, DateTimeOffset DraftedAt, DateTimeOffset? SubmittedAt, DateTimeOffset? ApprovedAt,
-    DateTimeOffset? RejectedAt, string? RejectionReason, DateTimeOffset? SupersededAt, Guid? SupersededByPlanId);
+    DateTimeOffset? RejectedAt, string? RejectionReason, DateTimeOffset? SupersededAt, Guid? SupersededByPlanId,
+    global::EdgIQ.MurimiOS.Application.Common.Rotation.RotationEvaluationResponse? Rotation = null);
