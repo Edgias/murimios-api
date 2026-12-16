@@ -13012,6 +13012,285 @@ namespace Edgias.MurimiOS.Infrastructure.Platform.Migrations
                     b.ToTable("practice_definitions", "production");
                 });
 
+            modelBuilder.Entity("EdgIQ.MurimiOS.Domain.RotationPlan.RotationPlan", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("ApprovedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("approved_at");
+
+                    b.Property<string>("ApprovedBy")
+                        .HasMaxLength(240)
+                        .HasColumnType("character varying(240)")
+                        .HasColumnName("approved_by");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(240)
+                        .HasColumnType("character varying(240)")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset>("DraftedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("drafted_at");
+
+                    b.Property<Guid>("FarmId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("farm_id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<Guid>("PlanningGroupId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("planning_group_id");
+
+                    b.Property<Guid?>("PreviousPlanId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("previous_plan_id");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("integer")
+                        .HasColumnName("revision");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset?>("SupersededAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("superseded_at");
+
+                    b.Property<Guid?>("SupersededByPlanId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("superseded_by_plan_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_rotation_plans");
+
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_rotation_plans_tenant_id_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_rotation_plans_tenant_id");
+
+                    b.HasIndex("TenantId", "PreviousPlanId")
+                        .HasDatabaseName("ix_rotation_plans_tenant_id_previous_plan_id");
+
+                    b.HasIndex("TenantId", "SupersededByPlanId")
+                        .HasDatabaseName("ix_rotation_plans_tenant_id_superseded_by_plan_id");
+
+                    b.HasIndex("TenantId", "FarmId", "Status")
+                        .HasDatabaseName("ix_rotation_plans_tenant_id_farm_id_status");
+
+                    b.HasIndex("TenantId", "PlanningGroupId", "Revision")
+                        .IsUnique()
+                        .HasDatabaseName("ix_rotation_plans_tenant_id_planning_group_id_revision");
+
+                    b.ToTable("rotation_plans", "planning");
+                });
+
+            modelBuilder.Entity("EdgIQ.MurimiOS.Domain.RotationPlan.RotationPlanEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("Crop")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("crop");
+
+                    b.Property<Guid>("FieldId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("field_id");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("notes");
+
+                    b.Property<Guid>("PlanId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("plan_id");
+
+                    b.Property<Guid>("SeasonId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("season_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_rotation_plan_entries");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_rotation_plan_entries_tenant_id");
+
+                    b.HasIndex("TenantId", "FieldId")
+                        .HasDatabaseName("ix_rotation_plan_entries_tenant_id_field_id");
+
+                    b.HasIndex("TenantId", "SeasonId")
+                        .HasDatabaseName("ix_rotation_plan_entries_tenant_id_season_id");
+
+                    b.HasIndex("TenantId", "PlanId", "FieldId", "SeasonId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_rotation_plan_entries_tenant_id_plan_id_field_id_season_id");
+
+                    b.ToTable("rotation_plan_entries", "planning");
+                });
+
+            modelBuilder.Entity("EdgIQ.MurimiOS.Domain.RotationPlan.RotationRule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(240)
+                        .HasColumnType("character varying(240)")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("EndedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ended_at");
+
+                    b.Property<string>("EndedBy")
+                        .HasMaxLength(240)
+                        .HasColumnType("character varying(240)")
+                        .HasColumnName("ended_by");
+
+                    b.Property<string>("FollowingSubject")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("following_subject");
+
+                    b.Property<int?>("FollowingSubjectType")
+                        .HasColumnType("integer")
+                        .HasColumnName("following_subject_type");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("notes");
+
+                    b.Property<Guid>("RuleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("rule_id");
+
+                    b.Property<int>("RuleVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("rule_version");
+
+                    b.Property<int?>("Seasons")
+                        .HasColumnType("integer")
+                        .HasColumnName("seasons");
+
+                    b.Property<int>("Severity")
+                        .HasColumnType("integer")
+                        .HasColumnName("severity");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("subject");
+
+                    b.Property<int>("SubjectType")
+                        .HasColumnType("integer")
+                        .HasColumnName("subject_type");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_rotation_rules");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_rotation_rules_tenant_id");
+
+                    b.HasIndex("TenantId", "RuleId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_rotation_rules_tenant_id_rule_id_active")
+                        .HasFilter("status = 1");
+
+                    b.HasIndex("TenantId", "RuleId", "RuleVersion")
+                        .IsUnique()
+                        .HasDatabaseName("ix_rotation_rules_tenant_id_rule_id_rule_version");
+
+                    b.ToTable("rotation_rules", "planning");
+                });
+
             modelBuilder.Entity("EdgIQ.MurimiOS.Domain.NotificationDelivery.NotificationDelivery", b =>
                 {
                     b.Property<Guid>("Id")
@@ -20922,6 +21201,58 @@ namespace Edgias.MurimiOS.Infrastructure.Platform.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_crop_zone_practices_farms_tenant_id_farm_id");
+                });
+
+            modelBuilder.Entity("EdgIQ.MurimiOS.Domain.RotationPlan.RotationPlan", b =>
+                {
+                    b.HasOne("Edgias.MurimiOS.Domain.Platform.Farms.Farm", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "FarmId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_rotation_plans_farms_tenant_id_farm_id");
+
+                    b.HasOne("EdgIQ.MurimiOS.Domain.RotationPlan.RotationPlan", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "PreviousPlanId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_rotation_plans_rotation_plans_tenant_id_previous_plan_id");
+
+                    b.HasOne("EdgIQ.MurimiOS.Domain.RotationPlan.RotationPlan", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "SupersededByPlanId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_rotation_plans_rotation_plans_tenant_id_superseded_by_plan_");
+                });
+
+            modelBuilder.Entity("EdgIQ.MurimiOS.Domain.RotationPlan.RotationPlanEntry", b =>
+                {
+                    b.HasOne("Edgias.MurimiOS.Domain.Platform.Farms.FarmField", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "FieldId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_rotation_plan_entries_fields_tenant_id_field_id");
+
+                    b.HasOne("EdgIQ.MurimiOS.Domain.RotationPlan.RotationPlan", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "PlanId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_rotation_plan_entries_rotation_plans_tenant_id_plan_id");
+
+                    b.HasOne("Edgias.MurimiOS.Domain.Platform.Production.GrowingSeason", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "SeasonId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_rotation_plan_entries_seasons_tenant_id_season_id");
                 });
 
             modelBuilder.Entity("EdgIQ.MurimiOS.Domain.NotificationDelivery.NotificationDeliveryEvent", b =>

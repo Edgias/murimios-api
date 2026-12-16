@@ -552,9 +552,7 @@
       "CompleteIngestionJobRequest": {
         "additionalProperties": false,
         "properties": {
-          "checkpoint": {
-            "nullable": true
-          },
+          "checkpoint": {},
           "cost": {
             "format": "double",
             "type": "number"
@@ -1348,9 +1346,7 @@
             "format": "date",
             "type": "string"
           },
-          "scope": {
-            "nullable": true
-          },
+          "scope": {},
           "standardVersionId": {
             "format": "uuid",
             "type": "string"
@@ -2529,9 +2525,7 @@
             "nullable": true,
             "type": "string"
           },
-          "details": {
-            "nullable": true
-          },
+          "details": {},
           "fieldId": {
             "format": "uuid",
             "nullable": true,
@@ -3751,9 +3745,7 @@
       "CreateReferenceCatalogueItemRequest": {
         "additionalProperties": false,
         "properties": {
-          "attributes": {
-            "nullable": true
-          },
+          "attributes": {},
           "code": {
             "nullable": true,
             "type": "string"
@@ -3873,6 +3865,87 @@
           "weightUnit": {
             "nullable": true,
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CreateRotationPlanRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/RotationPlanEntryInput"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CreateRotationRevisionRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CreateRotationRuleRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "followingSubject": {
+            "nullable": true,
+            "type": "string"
+          },
+          "followingSubjectType": {
+            "$ref": "#/components/schemas/RotationSubjectType"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/RotationRuleKind"
+          },
+          "name": {
+            "nullable": true,
+            "type": "string"
+          },
+          "notes": {
+            "nullable": true,
+            "type": "string"
+          },
+          "ruleId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "seasons": {
+            "format": "int32",
+            "nullable": true,
+            "type": "integer"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/RotationRuleSeverity"
+          },
+          "subject": {
+            "nullable": true,
+            "type": "string"
+          },
+          "subjectType": {
+            "$ref": "#/components/schemas/RotationSubjectType"
           }
         },
         "type": "object"
@@ -4352,9 +4425,7 @@
             "nullable": true,
             "type": "string"
           },
-          "terms": {
-            "nullable": true
-          },
+          "terms": {},
           "unitPrice": {
             "format": "double",
             "nullable": true,
@@ -5865,12 +5936,21 @@
           },
           "harvestLotId": {
             "format": "uuid",
+            "nullable": true,
             "type": "string"
           },
           "id": {
             "format": "uuid",
             "nullable": true,
             "type": "string"
+          },
+          "objectId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "objectType": {
+            "$ref": "#/components/schemas/TraceObjectType"
           }
         },
         "type": "object"
@@ -6394,9 +6474,7 @@
             "type": "boolean"
           },
           "legalityEvidence": {},
-          "mitigation": {
-            "nullable": true
-          },
+          "mitigation": {},
           "rationale": {
             "nullable": true,
             "type": "string"
@@ -6794,6 +6872,23 @@
         },
         "type": "object"
       },
+      "ReplaceRotationDraftRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/RotationPlanEntryInput"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "name": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ReplayIngestionJobRequest": {
         "additionalProperties": false,
         "properties": {
@@ -6911,6 +7006,45 @@
         },
         "type": "object"
       },
+      "ReviseRotationRuleRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "followingSubject": {
+            "nullable": true,
+            "type": "string"
+          },
+          "followingSubjectType": {
+            "$ref": "#/components/schemas/RotationSubjectType"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/RotationRuleKind"
+          },
+          "name": {
+            "nullable": true,
+            "type": "string"
+          },
+          "notes": {
+            "nullable": true,
+            "type": "string"
+          },
+          "seasons": {
+            "format": "int32",
+            "nullable": true,
+            "type": "integer"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/RotationRuleSeverity"
+          },
+          "subject": {
+            "nullable": true,
+            "type": "string"
+          },
+          "subjectType": {
+            "$ref": "#/components/schemas/RotationSubjectType"
+          }
+        },
+        "type": "object"
+      },
       "RevokeSupplyAccessRequest": {
         "additionalProperties": false,
         "properties": {
@@ -7005,6 +7139,54 @@
           }
         },
         "type": "object"
+      },
+      "RotationPlanEntryInput": {
+        "additionalProperties": false,
+        "properties": {
+          "crop": {
+            "nullable": true,
+            "type": "string"
+          },
+          "fieldId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "notes": {
+            "nullable": true,
+            "type": "string"
+          },
+          "seasonId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "RotationRuleKind": {
+        "enum": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "format": "int32",
+        "type": "integer"
+      },
+      "RotationRuleSeverity": {
+        "enum": [
+          1,
+          2
+        ],
+        "format": "int32",
+        "type": "integer"
+      },
+      "RotationSubjectType": {
+        "enum": [
+          1,
+          2
+        ],
+        "format": "int32",
+        "type": "integer"
       },
       "SaasPlanStatus": {
         "enum": [
@@ -7539,7 +7721,8 @@
           2,
           3,
           4,
-          5
+          5,
+          6
         ],
         "format": "int32",
         "type": "integer"
@@ -7973,7 +8156,7 @@
     "title": "API",
     "version": "1.0"
   },
-  "openapi": "3.0.1",
+  "openapi": "3.0.4",
   "paths": {
     "/api/public/v1/analytics/facts": {
       "get": {
@@ -10911,6 +11094,60 @@
         ]
       }
     },
+    "/api/v1/crop-planning/farms/{farmId}/rotation-plans": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "farmId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Crop Planning"
+        ]
+      },
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "farmId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRotationPlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Crop Planning"
+        ]
+      }
+    },
     "/api/v1/crop-planning/fields/{fieldId}/rotation": {
       "get": {
         "parameters": [
@@ -11223,6 +11460,238 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Crop Planning"
+        ]
+      }
+    },
+    "/api/v1/crop-planning/rotation-plans/{planId}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "planId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Crop Planning"
+        ]
+      }
+    },
+    "/api/v1/crop-planning/rotation-plans/{planId}/approve": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "planId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Crop Planning"
+        ]
+      }
+    },
+    "/api/v1/crop-planning/rotation-plans/{planId}/draft": {
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "planId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceRotationDraftRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Crop Planning"
+        ]
+      }
+    },
+    "/api/v1/crop-planning/rotation-plans/{planId}/evaluation": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "planId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Crop Planning"
+        ]
+      }
+    },
+    "/api/v1/crop-planning/rotation-plans/{planId}/revisions": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "planId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRotationRevisionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Crop Planning"
+        ]
+      }
+    },
+    "/api/v1/crop-planning/rotation-rules": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "includeHistory",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Crop Planning"
+        ]
+      },
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRotationRuleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Crop Planning"
+        ]
+      }
+    },
+    "/api/v1/crop-planning/rotation-rules/{ruleId}/retire": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ruleId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Crop Planning"
+        ]
+      }
+    },
+    "/api/v1/crop-planning/rotation-rules/{ruleId}/versions": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ruleId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviseRotationRuleRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "OK"
@@ -21694,5 +22163,142 @@
         ]
       }
     }
-  }
+  },
+  "tags": [
+    {
+      "name": "Access"
+    },
+    {
+      "name": "Analytics"
+    },
+    {
+      "name": "Analytics maturity"
+    },
+    {
+      "name": "Audit"
+    },
+    {
+      "name": "Authentication"
+    },
+    {
+      "name": "Central Farm Operations"
+    },
+    {
+      "name": "Compliance"
+    },
+    {
+      "name": "Connected agriculture"
+    },
+    {
+      "name": "Corrections"
+    },
+    {
+      "name": "Crop Planning"
+    },
+    {
+      "name": "Enterprise"
+    },
+    {
+      "name": "Enterprise consolidation"
+    },
+    {
+      "name": "EUDR"
+    },
+    {
+      "name": "Evidence"
+    },
+    {
+      "name": "Farm digital twin"
+    },
+    {
+      "name": "Farms"
+    },
+    {
+      "name": "Finance and Profitability"
+    },
+    {
+      "name": "Geospatial imports"
+    },
+    {
+      "name": "GS1 EPCIS 2.0.1"
+    },
+    {
+      "name": "Identity security"
+    },
+    {
+      "name": "Inventory"
+    },
+    {
+      "name": "Livestock"
+    },
+    {
+      "name": "Livestock external exchange"
+    },
+    {
+      "name": "Livestock feed traceability"
+    },
+    {
+      "name": "Livestock production"
+    },
+    {
+      "name": "Livestock statutory reporting"
+    },
+    {
+      "name": "Master-data imports"
+    },
+    {
+      "name": "Notifications"
+    },
+    {
+      "name": "Organisation"
+    },
+    {
+      "name": "Platform"
+    },
+    {
+      "name": "Production"
+    },
+    {
+      "name": "Provider Integrations"
+    },
+    {
+      "name": "Public API"
+    },
+    {
+      "name": "Public API management"
+    },
+    {
+      "name": "Real-time Field Intelligence"
+    },
+    {
+      "name": "Reference data"
+    },
+    {
+      "name": "Reporting"
+    },
+    {
+      "name": "Retail transparency"
+    },
+    {
+      "name": "SaaS control plane"
+    },
+    {
+      "name": "Settings"
+    },
+    {
+      "name": "Supplier portal"
+    },
+    {
+      "name": "Supplier self-service"
+    },
+    {
+      "name": "Supply Network"
+    },
+    {
+      "name": "Sync"
+    },
+    {
+      "name": "Traceability"
+    }
+  ]
 }
