@@ -184,6 +184,9 @@ using DeliveryLine = global::EdgIQ.MurimiOS.Domain.Delivery.DeliveryLine;
 using DerivedMediaAsset = global::EdgIQ.MurimiOS.Domain.DerivedMediaAsset.DerivedMediaAsset;
 using EnterpriseConsolidationRun = global::EdgIQ.MurimiOS.Domain.EnterpriseConsolidationRun.EnterpriseConsolidationRun;
 using EnterpriseEliminationEntry = global::EdgIQ.MurimiOS.Domain.EnterpriseConsolidationRun.EnterpriseEliminationEntry;
+using EnterpriseCurrencyTranslation = global::EdgIQ.MurimiOS.Domain.EnterpriseConsolidationRun.EnterpriseCurrencyTranslation;
+using EnterpriseTranslationDifference = global::EdgIQ.MurimiOS.Domain.EnterpriseConsolidationRun.EnterpriseTranslationDifference;
+using ExchangeRate = global::EdgIQ.MurimiOS.Domain.ExchangeRate.ExchangeRate;
 using EpcisCapturedEvent = global::EdgIQ.MurimiOS.Domain.EpcisExchange.EpcisCapturedEvent;
 using EpcisExchange = global::EdgIQ.MurimiOS.Domain.EpcisExchange.EpcisExchange;
 using EquipmentAsset = global::EdgIQ.MurimiOS.Domain.EquipmentAsset.EquipmentAsset;
@@ -398,6 +401,9 @@ public sealed class PlatformDbContext(
     public DbSet<EnterpriseConsolidationRun> EnterpriseConsolidationRuns => Set<EnterpriseConsolidationRun>();
 
     public DbSet<EnterpriseEliminationEntry> EnterpriseEliminationEntries => Set<EnterpriseEliminationEntry>();
+    public DbSet<EnterpriseCurrencyTranslation> EnterpriseCurrencyTranslations => Set<EnterpriseCurrencyTranslation>();
+    public DbSet<EnterpriseTranslationDifference> EnterpriseTranslationDifferences => Set<EnterpriseTranslationDifference>();
+    public DbSet<ExchangeRate> ExchangeRates => Set<ExchangeRate>();
 
     public DbSet<StorageLot> StorageLots => Set<StorageLot>();
 
@@ -708,6 +714,9 @@ public sealed class PlatformDbContext(
         global::EdgIQ.MurimiOS.Infrastructure.Data.Config.IntercompanyEliminationRule.IntercompanyEliminationRuleConfiguration.Configure(modelBuilder, this);
         global::EdgIQ.MurimiOS.Infrastructure.Data.Config.EnterpriseConsolidationRun.EnterpriseConsolidationRunConfiguration.Configure(modelBuilder, this);
         global::EdgIQ.MurimiOS.Infrastructure.Data.Config.EnterpriseConsolidationRun.EnterpriseEliminationEntryConfiguration.Configure(modelBuilder, this);
+        global::EdgIQ.MurimiOS.Infrastructure.Data.Config.ExchangeRate.ExchangeRateConfiguration.Configure(modelBuilder, this);
+        global::EdgIQ.MurimiOS.Infrastructure.Data.Config.EnterpriseConsolidationRun.EnterpriseCurrencyTranslationConfiguration.Configure(modelBuilder, this);
+        global::EdgIQ.MurimiOS.Infrastructure.Data.Config.EnterpriseConsolidationRun.EnterpriseTranslationDifferenceConfiguration.Configure(modelBuilder, this);
         global::EdgIQ.MurimiOS.Infrastructure.Data.Config.CostCentre.CostCentreConfiguration.Configure(modelBuilder, this);
         global::EdgIQ.MurimiOS.Infrastructure.Data.Config.FinanceTransaction.FinanceTransactionConfiguration.Configure(modelBuilder, this);
         global::EdgIQ.MurimiOS.Infrastructure.Data.Config.FinanceOpeningBalance.FinanceOpeningBalanceConfiguration.Configure(modelBuilder, this);
@@ -935,6 +944,7 @@ public sealed class PlatformDbContext(
                     or EpcisExchange or EpcisCapturedEvent or SupplierRiskAssessment
                     or HostedSupplierLinkEvent or ContractPriceRule or ContractReconciliation
                     or EnterpriseConsolidationRun or EnterpriseEliminationEntry
+                    or EnterpriseCurrencyTranslation or EnterpriseTranslationDifference
                     or global::EdgIQ.MurimiOS.Domain.NotificationDelivery.NotificationDeliveryEvent
                     or global::EdgIQ.MurimiOS.Domain.AnalyticsDimensionSnapshot.AnalyticsPracticeDimension)
                 throw new InvalidOperationException($"{entry.Metadata.ClrType.Name} records are append-only.");
@@ -952,8 +962,17 @@ public sealed class PlatformDbContext(
                     or SiteInfrastructureAsset or SoilZone or SoilZoneBoundaryVersion or SoilSample
                     or MasterDataImportJob or MasterDataImportRow or SupplierSelfServiceToken
                     or LivestockExchangeSubmission or BenchmarkCohortDefinition or PredictiveModelDefinition
-                    or LegalCompany or IntercompanyEliminationRule)
+                    or LegalCompany or IntercompanyEliminationRule or ExchangeRate)
                 throw new InvalidOperationException($"{entry.Metadata.ClrType.Name} records cannot be deleted; create a correction instead.");
+
+            if (entry.State == EntityState.Modified && entry.Entity is ExchangeRate)
+            {
+                string[] allowed = [nameof(ExchangeRate.SupersededById), nameof(ExchangeRate.CorrectionReason),
+                    nameof(TenantEntity.UpdatedAtUtc), nameof(TenantEntity.Version)];
+                if (entry.Properties.Any(x => x.IsModified && !allowed.Contains(x.Metadata.Name))
+                    || entry.OriginalValues[nameof(ExchangeRate.SupersededById)] is not null)
+                    throw new InvalidOperationException("ExchangeRate records are append-only; record a superseding rate instead.");
+            }
 
             if (entry.State == EntityState.Modified && entry.Entity is MasterDataImportJob)
             {
