@@ -14,5 +14,6 @@ public enum TraceObjectType
     HarvestLot = 2,
     StorageLot = 3,
     Delivery = 4,
-    LivestockFeedBatch = 5
+    LivestockFeedBatch = 5,
+    LivestockDispatch = 6
 }

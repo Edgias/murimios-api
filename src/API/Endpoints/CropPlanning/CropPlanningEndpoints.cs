@@ -38,5 +38,16 @@ public static class CropPlanningEndpoints
         global::EdgIQ.MurimiOS.API.Endpoints.CropPlanning.CreateApplicationRule.CreateApplicationRuleEndpoint.Map(planning);
         global::EdgIQ.MurimiOS.API.Endpoints.CropPlanning.ListFinancialEntries.ListFinancialEntriesEndpoint.Map(planning);
         global::EdgIQ.MurimiOS.API.Endpoints.CropPlanning.RecordFinancialEntry.RecordFinancialEntryEndpoint.Map(planning);
+        global::EdgIQ.MurimiOS.API.Endpoints.CropPlanning.ListRotationRules.ListRotationRulesEndpoint.Map(planning);
+        global::EdgIQ.MurimiOS.API.Endpoints.CropPlanning.CreateRotationRule.CreateRotationRuleEndpoint.Map(planning);
+        global::EdgIQ.MurimiOS.API.Endpoints.CropPlanning.ReviseRotationRule.ReviseRotationRuleEndpoint.Map(planning);
+        global::EdgIQ.MurimiOS.API.Endpoints.CropPlanning.RetireRotationRule.RetireRotationRuleEndpoint.Map(planning);
+        global::EdgIQ.MurimiOS.API.Endpoints.CropPlanning.ListRotationPlans.ListRotationPlansEndpoint.Map(planning);
+        global::EdgIQ.MurimiOS.API.Endpoints.CropPlanning.CreateRotationPlan.CreateRotationPlanEndpoint.Map(planning);
+        global::EdgIQ.MurimiOS.API.Endpoints.CropPlanning.GetRotationPlan.GetRotationPlanEndpoint.Map(planning);
+        global::EdgIQ.MurimiOS.API.Endpoints.CropPlanning.ReplaceRotationDraft.ReplaceRotationDraftEndpoint.Map(planning);
+        global::EdgIQ.MurimiOS.API.Endpoints.CropPlanning.CreateRotationRevision.CreateRotationRevisionEndpoint.Map(planning);
+        global::EdgIQ.MurimiOS.API.Endpoints.CropPlanning.EvaluateRotationPlan.EvaluateRotationPlanEndpoint.Map(planning);
+        global::EdgIQ.MurimiOS.API.Endpoints.CropPlanning.ApproveRotationPlan.ApproveRotationPlanEndpoint.Map(planning);
     }
 }
