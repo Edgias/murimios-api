@@ -16,5 +16,5 @@ namespace EdgIQ.MurimiOS.Domain.RetailDisclosurePolicy;
 public static class DisclosureAttributes
 {
     public static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.Ordinal)
-        { "origin", "crop", "variety", "lotCode", "harvestedAt", "quantity", "quality", "compliance", "lineage" };
+        { "origin", "crop", "variety", "lotCode", "harvestedAt", "quantity", "quality", "compliance", "lineage", "species", "dispatchedAt" };
 }

@@ -4,7 +4,7 @@ using System.Text.Json;
 using System.Security.Claims;
 using EdgIQ.MurimiOS.Application.Common.Abstractions;
 using Microsoft.EntityFrameworkCore;
-using PlatformLivestockTreatment = EdgIQ.MurimiOS.Domain.LivestockTreatment.LivestockTreatment;
+using EdgIQ.MurimiOS.Application.Common.Livestock;
 using EdgIQ.Dispatcher;
 using EdgIQ.MurimiOS.Application.Common.Results;
 using Microsoft.Extensions.Logging;
@@ -44,43 +44,9 @@ public sealed class GetDispatchEligibilityHandler(IPlatformDbContext db, IOrgani
         LivestockDispatchPurpose purpose,
         DateTimeOffset at,
         IPlatformDbContext db,
-        CancellationToken cancellationToken)
-    {
-        if (purpose == LivestockDispatchPurpose.Movement) return [];
-        LivestockSubjectKind? kind = await db.LivestockSubjects.Where(x => x.Id == subjectId)
-            .Select(x => (LivestockSubjectKind?)x.Kind).SingleOrDefaultAsync(cancellationToken);
-        if (kind is null) return [];
-
-        IQueryable<PlatformLivestockTreatment> relevant = db.LivestockTreatments.Where(x => x.SubjectId == subjectId);
-        if (kind == LivestockSubjectKind.Individual)
-        {
-            IQueryable<PlatformLivestockTreatment> inherited =
-                from treatment in db.LivestockTreatments
-                join membership in db.LivestockGroupMemberships on treatment.SubjectId equals membership.GroupId
-                where membership.MemberSubjectId == subjectId
-                    && treatment.AdministeredAt >= membership.JoinedAt
-                    && (membership.LeftAt == null || treatment.AdministeredAt <= membership.LeftAt)
-                select treatment;
-            relevant = relevant.Concat(inherited);
-        }
-        else
-        {
-            IQueryable<PlatformLivestockTreatment> memberTreatments =
-                from treatment in db.LivestockTreatments
-                join membership in db.LivestockGroupMemberships on treatment.SubjectId equals membership.MemberSubjectId
-                where membership.GroupId == subjectId
-                    && membership.JoinedAt <= at
-                    && (membership.LeftAt == null || membership.LeftAt > at)
-                select treatment;
-            relevant = relevant.Concat(memberTreatments);
-        }
-
-        return purpose is LivestockDispatchPurpose.Slaughter or LivestockDispatchPurpose.Sale
-            ? await relevant.Where(x => x.MeatHoldUntil > at).Distinct()
-                .Select(x => new DispatchHold(x.Id, x.MeatHoldUntil!.Value)).ToArrayAsync(cancellationToken)
-            : await relevant.Where(x => x.MilkHoldUntil > at).Distinct()
-                .Select(x => new DispatchHold(x.Id, x.MilkHoldUntil!.Value)).ToArrayAsync(cancellationToken);
-    }
+        CancellationToken cancellationToken) =>
+        (await LivestockWithdrawalHolds.ActiveAsync(db, subjectId, purpose, at, cancellationToken))
+            .Select(x => new DispatchHold(x.TreatmentId, x.HoldUntil)).ToArray();
 
 
     private static DispatchEligibilityResponse ToEligibility(
