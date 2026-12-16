@@ -9779,6 +9779,9 @@ namespace Edgias.MurimiOS.Infrastructure.Platform.Migrations
                     b.HasKey("Id")
                         .HasName("pk_machinery_task_files");
 
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_machinery_task_files_tenant_id_id");
+
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_machinery_task_files_tenant_id");
 
@@ -9797,6 +9800,79 @@ namespace Edgias.MurimiOS.Infrastructure.Platform.Migrations
                         .HasDatabaseName("ix_machinery_task_files_tenant_id_farm_id_status_created_at");
 
                     b.ToTable("machinery_task_files", "connected");
+                });
+
+            modelBuilder.Entity("EdgIQ.MurimiOS.Domain.MachineryTaskFile.MachineryTaskApplication", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("AppliedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("applied_at");
+
+                    b.Property<string>("AppliedBy")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("applied_by");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("ExternalTaskId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("external_task_id");
+
+                    b.Property<Guid>("FieldId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("field_id");
+
+                    b.PrimitiveCollection<Guid[]>("InventoryMovementIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("inventory_movement_ids");
+
+                    b.PrimitiveCollection<Guid[]>("OperationIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("operation_ids");
+
+                    b.Property<Guid>("TaskFileId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("task_file_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_machinery_task_applications");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_machinery_task_applications_tenant_id");
+
+                    b.HasIndex("TenantId", "FieldId")
+                        .HasDatabaseName("ix_machinery_task_applications_tenant_id_field_id");
+
+                    b.HasIndex("TenantId", "TaskFileId", "ExternalTaskId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_machinery_task_applications_tenant_id_task_file_id_external");
+
+                    b.ToTable("machinery_task_applications", "connected");
                 });
 
             modelBuilder.Entity("Edgias.MurimiOS.Domain.Platform.Integrations.MachineryTelemetryRecord", b =>
@@ -20201,6 +20277,25 @@ namespace Edgias.MurimiOS.Infrastructure.Platform.Migrations
                         .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_machinery_task_files_work_orders_tenant_id_work_order_id");
+                });
+
+            modelBuilder.Entity("EdgIQ.MurimiOS.Domain.MachineryTaskFile.MachineryTaskApplication", b =>
+                {
+                    b.HasOne("Edgias.MurimiOS.Domain.Platform.Farms.FarmField", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "FieldId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_machinery_task_applications_fields_tenant_id_field_id");
+
+                    b.HasOne("Edgias.MurimiOS.Domain.Platform.Integrations.MachineryTaskFile", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "TaskFileId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_machinery_task_applications_machinery_task_files_tenant_id_");
                 });
 
             modelBuilder.Entity("Edgias.MurimiOS.Domain.Platform.Integrations.MachineryTelemetryRecord", b =>

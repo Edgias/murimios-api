@@ -95,6 +95,8 @@ builder.Services.AddDbContext<PlatformDbContext>((services, options) =>
         services.GetRequiredService<AuditSaveChangesInterceptor>());
 });
 builder.Services.AddScoped<EdgIQ.MurimiOS.Application.Sync.PostSyncPush.SyncCommandProcessor>();
+builder.Services.AddScoped<EdgIQ.MurimiOS.Application.Common.Operations.FieldOperationRecorder>();
+builder.Services.AddScoped<EdgIQ.MurimiOS.Application.Common.Machinery.IsoXmlTaskDataPlanner>();
 builder.Services.AddSingleton<ProductionReportPdfBuilder>();
 builder.Services.AddScoped<EnterpriseConsolidationEngine>();
 builder.Services.AddSingleton(TimeProvider.System);
