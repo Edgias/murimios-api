@@ -343,6 +343,9 @@ public interface IPlatformDbContext
     DbSet<CropPlanResourceBudget> CropPlanResourceBudgets { get; }
     DbSet<CropProductApplicationRule> CropProductApplicationRules { get; }
     DbSet<CropPlanFinancialEntry> CropPlanFinancialEntries { get; }
+    DbSet<global::EdgIQ.MurimiOS.Domain.RotationPlan.RotationRule> RotationRules { get; }
+    DbSet<global::EdgIQ.MurimiOS.Domain.RotationPlan.RotationPlan> RotationPlans { get; }
+    DbSet<global::EdgIQ.MurimiOS.Domain.RotationPlan.RotationPlanEntry> RotationPlanEntries { get; }
     DbSet<CostCentre> CostCentres { get; }
     DbSet<FinanceTransaction> FinanceTransactions { get; }
     DbSet<FinanceOpeningBalance> FinanceOpeningBalances { get; }

@@ -377,6 +377,12 @@ public sealed class PlatformDbContext(
 
     public DbSet<CropPlanFinancialEntry> CropPlanFinancialEntries => Set<CropPlanFinancialEntry>();
 
+    public DbSet<global::EdgIQ.MurimiOS.Domain.RotationPlan.RotationRule> RotationRules => Set<global::EdgIQ.MurimiOS.Domain.RotationPlan.RotationRule>();
+
+    public DbSet<global::EdgIQ.MurimiOS.Domain.RotationPlan.RotationPlan> RotationPlans => Set<global::EdgIQ.MurimiOS.Domain.RotationPlan.RotationPlan>();
+
+    public DbSet<global::EdgIQ.MurimiOS.Domain.RotationPlan.RotationPlanEntry> RotationPlanEntries => Set<global::EdgIQ.MurimiOS.Domain.RotationPlan.RotationPlanEntry>();
+
     public DbSet<CostCentre> CostCentres => Set<CostCentre>();
 
     public DbSet<FinanceTransaction> FinanceTransactions => Set<FinanceTransaction>();
@@ -713,6 +719,7 @@ public sealed class PlatformDbContext(
         global::EdgIQ.MurimiOS.Infrastructure.Data.Config.CropPlan.CropPlanResourceBudgetConfiguration.Configure(modelBuilder, this);
         global::EdgIQ.MurimiOS.Infrastructure.Data.Config.CropProductApplicationRule.CropProductApplicationRuleConfiguration.Configure(modelBuilder, this);
         global::EdgIQ.MurimiOS.Infrastructure.Data.Config.CropPlan.CropPlanFinancialEntryConfiguration.Configure(modelBuilder, this);
+        global::EdgIQ.MurimiOS.Infrastructure.Data.Config.RotationPlan.RotationPlanConfiguration.Configure(modelBuilder, this);
         global::EdgIQ.MurimiOS.Infrastructure.Data.Config.LegalCompany.LegalCompanyConfiguration.Configure(modelBuilder, this);
         global::EdgIQ.MurimiOS.Infrastructure.Data.Config.IntercompanyEliminationRule.IntercompanyEliminationRuleConfiguration.Configure(modelBuilder, this);
         global::EdgIQ.MurimiOS.Infrastructure.Data.Config.EnterpriseConsolidationRun.EnterpriseConsolidationRunConfiguration.Configure(modelBuilder, this);
@@ -967,7 +974,8 @@ public sealed class PlatformDbContext(
                     or SiteInfrastructureAsset or SoilZone or SoilZoneBoundaryVersion or SoilSample
                     or MasterDataImportJob or MasterDataImportRow or SupplierSelfServiceToken
                     or LivestockExchangeSubmission or BenchmarkCohortDefinition or PredictiveModelDefinition
-                    or LegalCompany or IntercompanyEliminationRule or ExchangeRate)
+                    or LegalCompany or IntercompanyEliminationRule or ExchangeRate
+                    or global::EdgIQ.MurimiOS.Domain.RotationPlan.RotationRule or global::EdgIQ.MurimiOS.Domain.RotationPlan.RotationPlan)
                 throw new InvalidOperationException($"{entry.Metadata.ClrType.Name} records cannot be deleted; create a correction instead.");
 
             if (entry.State == EntityState.Modified && entry.Entity is ExchangeRate)

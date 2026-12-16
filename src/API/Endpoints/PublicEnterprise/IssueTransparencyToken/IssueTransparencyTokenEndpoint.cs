@@ -14,7 +14,7 @@ internal static class IssueTransparencyTokenEndpoint
 {
     internal static void Map(IEndpointRouteBuilder retail)
     {
-        retail.MapPost("/policies/{policyId:guid}/tokens", async Task<IResult> (Guid policyId, IssueTransparencyTokenRequest request, EdgIQ.Dispatcher.ISender sender, CancellationToken cancellationToken) => (await sender.Send(new global::EdgIQ.MurimiOS.Application.PublicEnterprise.IssueTransparencyToken.IssueTransparencyTokenCommand(policyId, new global::EdgIQ.MurimiOS.Application.PublicEnterprise.IssueTransparencyToken.IssueTransparencyTokenRequest(request.Id, request.HarvestLotId, request.ExpiresAt)), cancellationToken)).ToHttpResult()).RequireAuthorization(PlatformPermissions.RetailTransparencyManage);
+        retail.MapPost("/policies/{policyId:guid}/tokens", async Task<IResult> (Guid policyId, IssueTransparencyTokenRequest request, EdgIQ.Dispatcher.ISender sender, CancellationToken cancellationToken) => (await sender.Send(new global::EdgIQ.MurimiOS.Application.PublicEnterprise.IssueTransparencyToken.IssueTransparencyTokenCommand(policyId, new global::EdgIQ.MurimiOS.Application.PublicEnterprise.IssueTransparencyToken.IssueTransparencyTokenRequest(request.Id, request.HarvestLotId, request.ExpiresAt, request.ObjectType, request.ObjectId)), cancellationToken)).ToHttpResult()).RequireAuthorization(PlatformPermissions.RetailTransparencyManage);
 
     }
 }
