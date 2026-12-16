@@ -40,7 +40,7 @@ public sealed class ArchitectureRulesTests
             .Select(ns => ns![prefix.Length..].Split('.'))
             .Where(parts => parts.Length >= 2 && parts[0] != "Common" && parts[1] != "Shared")
             .Select(parts => prefix + parts[0] + "." + parts[1]).Distinct().Order().ToArray();
-        Assert.Equal(462, slices.Length);
+        Assert.Equal(470, slices.Length);
         foreach (string slice in slices)
         {
             string[] otherSlices = slices.Where(other => other != slice).Select(other => other + ".").ToArray();

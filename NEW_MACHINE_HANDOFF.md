@@ -113,9 +113,11 @@ inbox, maps/dashboards and storage/update/device acceptance remain deferred.
   legacy-only Domain aggregates and the MediatR dependency were deleted in
   December 2026 (task 05). The legacy context never had migrations here, so no
   tables were dropped.
-- Several worker stores remain tied to one configured worker connection. Tenant
-  API routing/migration is implemented, but complete dedicated-database job
-  discovery and processing remains a priority.
+- Every worker runs one cycle per configured tenant database (tasks 06 and 07).
+  Ingestion, MQTT, analytics and derived-media claims only take tenants whose
+  active primary placement is that database, so rows left in a migration source
+  after cutover are not processed. Outbox and webhook claims are not scoped by
+  placement yet; a cutover can leave their source rows claimable.
 - TimescaleDB, Redis and cloud CI/IaC are not implemented merely because original
   plans name them. Native PostgreSQL partitions are the implemented time-series
   approach; record an explicit acceptance or implementation decision.

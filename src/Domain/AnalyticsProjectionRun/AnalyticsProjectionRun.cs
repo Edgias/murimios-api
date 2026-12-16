@@ -40,9 +40,20 @@ public sealed class AnalyticsProjectionRun : TenantEntity
     public string? ErrorMessage { get; private set; }
     public DateTimeOffset? SupersededAt { get; private set; }
     public Guid? SupersededByRunId { get; private set; }
+
+    /// <summary>
+    /// The practice taxonomy version this run captured practice dimensions with, or null for runs that predate
+    /// practice analytics. Practice comparisons only use facts from runs where this is set.
+    /// </summary>
+    public string? PracticeTaxonomyVersion { get; private set; }
     public void Start(DateTimeOffset at) { if (Status != AnalyticsProjectionStatus.Queued || at < ScheduledFor) throw new InvalidOperationException("Only a due queued projection can start."); Status = AnalyticsProjectionStatus.Running; StartedAt = at.ToUniversalTime(); }
     public void Succeed(DateTimeOffset at, int factCount, decimal dataQualityPercent) { if (Status != AnalyticsProjectionStatus.Running || factCount < 0 || dataQualityPercent is < 0 or > 100) throw new InvalidOperationException("Only a running projection can succeed with valid totals."); Status = AnalyticsProjectionStatus.Succeeded; CompletedAt = at.ToUniversalTime(); FactCount = factCount; DataQualityPercent = dataQualityPercent; }
     public void Fail(DateTimeOffset at, string code, string message) { if (Status != AnalyticsProjectionStatus.Running) throw new InvalidOperationException("Only a running projection can fail."); Status = AnalyticsProjectionStatus.Failed; CompletedAt = at.ToUniversalTime(); ErrorCode = KpiDefinition.Text(code, 80); ErrorMessage = KpiDefinition.Text(message, 2_000); }
     public void Cancel(DateTimeOffset at) { if (Status != AnalyticsProjectionStatus.Queued) throw new InvalidOperationException("Only a queued projection can be cancelled."); Status = AnalyticsProjectionStatus.Cancelled; CompletedAt = at.ToUniversalTime(); }
+    public void CapturePracticeDimension(string taxonomyVersion)
+    {
+        if (Status != AnalyticsProjectionStatus.Running) throw new InvalidOperationException("Only a running projection can capture practice dimensions.");
+        PracticeTaxonomyVersion = KpiDefinition.Text(taxonomyVersion, 60);
+    }
     public void Supersede(Guid replacementRunId, DateTimeOffset at) { if (Status != AnalyticsProjectionStatus.Succeeded || SupersededAt is not null || replacementRunId == Guid.Empty || replacementRunId == Id) throw new InvalidOperationException("Only a current succeeded projection can be superseded."); SupersededByRunId = replacementRunId; SupersededAt = at.ToUniversalTime(); }
 }
