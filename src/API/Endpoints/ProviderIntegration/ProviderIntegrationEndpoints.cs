@@ -47,6 +47,9 @@ public static class ProviderIntegrationEndpoints
         global::EdgIQ.MurimiOS.API.Endpoints.ProviderIntegration.RevokeCredential.RevokeCredentialEndpoint.Map(integrations);
         global::EdgIQ.MurimiOS.API.Endpoints.ProviderIntegration.StartOAuthConnection.StartOAuthConnectionEndpoint.Map(integrations);
         global::EdgIQ.MurimiOS.API.Endpoints.ProviderIntegration.CompleteOAuthConnection.CompleteOAuthConnectionEndpoint.Map(integrations);
+        global::EdgIQ.MurimiOS.API.Endpoints.ProviderIntegration.ListProviderAccounts.ListProviderAccountsEndpoint.Map(integrations);
+        global::EdgIQ.MurimiOS.API.Endpoints.ProviderIntegration.SelectProviderAccount.SelectProviderAccountEndpoint.Map(integrations);
+        global::EdgIQ.MurimiOS.API.Endpoints.ProviderIntegration.DeliverTaskFile.DeliverTaskFileEndpoint.Map(integrations);
         global::EdgIQ.MurimiOS.API.Endpoints.ProviderIntegration.ActivateConnection.ActivateConnectionEndpoint.Map(integrations);
         global::EdgIQ.MurimiOS.API.Endpoints.ProviderIntegration.PauseConnection.PauseConnectionEndpoint.Map(integrations);
         global::EdgIQ.MurimiOS.API.Endpoints.ProviderIntegration.DisableConnection.DisableConnectionEndpoint.Map(integrations);

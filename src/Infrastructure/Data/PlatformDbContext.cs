@@ -562,6 +562,7 @@ public sealed class PlatformDbContext(
     public DbSet<AccountRecoveryRequest> AccountRecoveryRequests => Set<AccountRecoveryRequest>();
 
     public DbSet<IntegrationCredential> IntegrationCredentials => Set<IntegrationCredential>();
+    public DbSet<global::EdgIQ.MurimiOS.Domain.IntegrationConnection.ProviderEntityLink> ProviderEntityLinks => Set<global::EdgIQ.MurimiOS.Domain.IntegrationConnection.ProviderEntityLink>();
 
     public DbSet<IntegrationFeed> IntegrationFeeds => Set<IntegrationFeed>();
 
@@ -730,6 +731,7 @@ public sealed class PlatformDbContext(
         global::EdgIQ.MurimiOS.Infrastructure.Data.Config.AccountingReconciliation.AccountingReconciliationConfiguration.Configure(modelBuilder, this);
         global::EdgIQ.MurimiOS.Infrastructure.Data.Config.IntegrationConnection.IntegrationConnectionConfiguration.Configure(modelBuilder, this);
         global::EdgIQ.MurimiOS.Infrastructure.Data.Config.IntegrationConnection.IntegrationCredentialConfiguration.Configure(modelBuilder, this);
+        global::EdgIQ.MurimiOS.Infrastructure.Data.Config.IntegrationConnection.ProviderEntityLinkConfiguration.Configure(modelBuilder, this);
         global::EdgIQ.MurimiOS.Infrastructure.Data.Config.IntegrationFeed.IntegrationFeedConfiguration.Configure(modelBuilder, this);
         global::EdgIQ.MurimiOS.Infrastructure.Data.Config.IngestionJob.IngestionJobConfiguration.Configure(modelBuilder, this);
         global::EdgIQ.MurimiOS.Infrastructure.Data.Config.IngestionJob.IngestionAttemptConfiguration.Configure(modelBuilder, this);

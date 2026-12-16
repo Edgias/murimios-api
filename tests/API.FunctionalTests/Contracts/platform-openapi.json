@@ -7119,6 +7119,16 @@
         },
         "type": "object"
       },
+      "SelectProviderAccountRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "accountId": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "SignInRequest": {
         "additionalProperties": false,
         "properties": {
@@ -15905,6 +15915,62 @@
         ]
       }
     },
+    "/api/v1/integrations/connections/{connectionId}/account": {
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelectProviderAccountRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Provider Integrations"
+        ]
+      }
+    },
+    "/api/v1/integrations/connections/{connectionId}/accounts": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Provider Integrations"
+        ]
+      }
+    },
     "/api/v1/integrations/connections/{connectionId}/activate": {
       "post": {
         "parameters": [
@@ -16088,6 +16154,38 @@
           {
             "in": "path",
             "name": "connectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Provider Integrations"
+        ]
+      }
+    },
+    "/api/v1/integrations/connections/{connectionId}/task-files/{taskFileId}/deliveries": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "taskFileId",
             "required": true,
             "schema": {
               "format": "uuid",

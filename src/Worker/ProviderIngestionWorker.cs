@@ -172,7 +172,8 @@ public sealed class ProviderIngestionWorker(
                 feed.CheckpointJson, credential, job.WindowStart, job.WindowEnd, startedAt, target, connection.Id);
             ProviderIngestionResult result = await adapter.IngestAsync(context, cancellationToken);
             DateTimeOffset completedAt = timeProvider.GetUtcNow();
-            int accepted = await PersistRecordsAsync(db, job, feed, result.Records, target, completedAt, cancellationToken);
+            var machinery = scope.ServiceProvider.GetRequiredService<EdgIQ.MurimiOS.Application.Common.Machinery.ProviderMachineryRecorder>();
+            int accepted = await PersistRecordsAsync(db, machinery, connection.ProviderCode, job, feed, result.Records, target, completedAt, cancellationToken);
             DateTimeOffset? latest = result.Records.Count == 0 ? null : result.Records.Max(x => x.ObservedAt);
             job.Succeed(claimed.LeaseId, completedAt, result.CheckpointJson);
             feed.RecordSuccess(completedAt, latest, result.CheckpointJson);
@@ -221,7 +222,8 @@ public sealed class ProviderIngestionWorker(
         return latitude is not null && longitude is not null ? new ProviderSpatialTarget(null, null, latitude.Value, longitude.Value, null) : null;
     }
 
-    private static async Task<int> PersistRecordsAsync(PlatformDbContext db, IngestionJob job, IntegrationFeed feed,
+    private static async Task<int> PersistRecordsAsync(PlatformDbContext db,
+        EdgIQ.MurimiOS.Application.Common.Machinery.ProviderMachineryRecorder machinery, string providerCode, IngestionJob job, IntegrationFeed feed,
         IReadOnlyList<ProviderRecord> records, ProviderSpatialTarget? target, DateTimeOffset receivedAt, CancellationToken cancellationToken)
     {
         int accepted = 0;
@@ -340,6 +342,19 @@ public sealed class ProviderIngestionWorker(
                     db.AccountingStatementLines.AddRange(value.Lines.Select(line => new AccountingStatementLine(Guid.NewGuid(),
                         batchId, line.ExternalLineId, line.OccurredAt, line.EntryType, line.Amount, value.Currency,
                         line.AccountCode, line.Reference, line.Description)));
+                    break;
+                }
+                case var provided when EdgIQ.MurimiOS.Application.Common.Machinery.ProviderMachineryRecorder.Handles(provided):
+                {
+                    // Vendor machinery connectors (task 20): equipment, boundary previews, staged operations, telemetry.
+                    var outcome = await machinery.RecordAsync(new EdgIQ.MurimiOS.Application.Common.Machinery.ProviderSyncSource(
+                        feed.ConnectionId, providerCode, feed.Id, feed.FarmId, record.Id, source.ExternalRecordId, digest, source.ObservedAt),
+                        provided, receivedAt, cancellationToken);
+                    if (!outcome.Processed)
+                    {
+                        record.Reject(receivedAt, outcome.Code!, outcome.Message!);
+                        accepted++; continue;
+                    }
                     break;
                 }
                 default:

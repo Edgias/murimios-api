@@ -186,7 +186,11 @@ public sealed class IsoXmlTaskDataPlanner(IPlatformDbContext db, IMediaStorage s
                 ? linkedOrder
                 : file.WorkOrderId is { } fileOrder && workOrderIds.Contains(fileOrder) ? fileOrder : null;
             var workOrder = workOrderId is { } orderId ? workOrders.Single(order => order.Id == orderId) : null;
-            string operationType = workOrder?.WorkType ?? DefaultOperationType;
+            // Provider-generated files (task 20) name the operation type at the start of the task designator.
+            string operationType = workOrder?.WorkType
+                ?? (file.MappingVersion.StartsWith(IsoXmlCompletedTaskWriter.MappingVersionPrefix, StringComparison.Ordinal)
+                    ? IsoXmlCompletedTaskWriter.OperationType(task.Designator) : null)
+                ?? DefaultOperationType;
             if (workOrder is not null && !CanAttachResults(workOrder.Status))
                 warnings.Add(new("work_order_result_deferred", "The linked work order is not in progress, so the recorded operation is not attached to it as a result yet."));
 

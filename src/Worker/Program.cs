@@ -128,6 +128,9 @@ else
 }
 builder.Services.AddSingleton<ProviderCredentialReader>();
 builder.Services.AddMurimiOSOAuthConnections();
+builder.Services.AddSingleton<EdgIQ.MurimiOS.Application.Common.Imports.GeospatialImportParser>();
+builder.Services.AddScoped<EdgIQ.MurimiOS.Application.Common.Machinery.ProviderMachineryRecorder>();
+builder.Services.AddMurimiOSJohnDeere(builder.Configuration);
 // Ingestion, MQTT, analytics and lifecycle rows live in whichever database holds the tenant's primary
 // placement, so these workers also run one cycle per configured database key (task 07).
 builder.Services.AddSingleton(services => new TenantDatabaseStores<IScheduledIngestionStore>(
