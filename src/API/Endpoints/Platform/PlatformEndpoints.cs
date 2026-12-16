@@ -136,6 +136,7 @@ public static class PlatformEndpoints
         EnterpriseConsolidationEndpoints.Map(api);
         WorkOrderEndpoints.MapWorkOrderEndpoints(api);
         ProviderIntegrationEndpoints.MapProviderIntegrationEndpoints(api);
+        global::EdgIQ.MurimiOS.API.Endpoints.AccountingIntegration.AccountingIntegrationEndpoints.MapAccountingIntegrationEndpoints(api);
         ConnectedAgricultureEndpoints.MapConnectedAgricultureEndpoints(api);
         AnalyticsEndpoints.MapAnalyticsEndpoints(api);
         AnalyticsMaturityEndpoints.Map(api);

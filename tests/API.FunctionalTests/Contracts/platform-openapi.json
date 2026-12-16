@@ -54,6 +54,15 @@
         },
         "type": "object"
       },
+      "AccountingMappingKind": {
+        "enum": [
+          1,
+          2,
+          3
+        ],
+        "format": "int32",
+        "type": "integer"
+      },
       "AcknowledgeLivestockExchangeRequest": {
         "additionalProperties": false,
         "properties": {
@@ -6219,6 +6228,28 @@
         "format": "int32",
         "type": "integer"
       },
+      "PrepareJournalPostingRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "currency": {
+            "nullable": true,
+            "type": "string"
+          },
+          "farmId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "periodEnd": {
+            "format": "date",
+            "type": "string"
+          },
+          "periodStart": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ProvisionTenantAccountRequest": {
         "additionalProperties": false,
         "properties": {
@@ -6929,6 +6960,16 @@
         },
         "type": "object"
       },
+      "ReverseJournalPostingRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "RevokeSupplyAccessRequest": {
         "additionalProperties": false,
         "properties": {
@@ -7082,6 +7123,28 @@
           "validPixelPercent": {
             "format": "double",
             "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "SaveAccountMappingRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "nullable": true,
+            "type": "string"
+          },
+          "costCentreId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "externalAccountId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AccountingMappingKind"
           }
         },
         "type": "object"
@@ -15800,6 +15863,294 @@
         },
         "tags": [
           "Inventory"
+        ]
+      }
+    },
+    "/api/v1/integrations/accounting/connections/{connectionId}/accounts": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Accounting Integrations"
+        ]
+      }
+    },
+    "/api/v1/integrations/accounting/connections/{connectionId}/journal-postings": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrepareJournalPostingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Accounting Integrations"
+        ]
+      }
+    },
+    "/api/v1/integrations/accounting/connections/{connectionId}/journal-postings/{postingId}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "postingId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Accounting Integrations"
+        ]
+      }
+    },
+    "/api/v1/integrations/accounting/connections/{connectionId}/journal-postings/{postingId}/approve": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "postingId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Accounting Integrations"
+        ]
+      }
+    },
+    "/api/v1/integrations/accounting/connections/{connectionId}/journal-postings/{postingId}/push": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "postingId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Accounting Integrations"
+        ]
+      }
+    },
+    "/api/v1/integrations/accounting/connections/{connectionId}/journal-postings/{postingId}/reverse": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "postingId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReverseJournalPostingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Accounting Integrations"
+        ]
+      }
+    },
+    "/api/v1/integrations/accounting/connections/{connectionId}/mappings": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "farmId",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Accounting Integrations"
+        ]
+      },
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveAccountMappingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Accounting Integrations"
+        ]
+      }
+    },
+    "/api/v1/integrations/accounting/connections/{connectionId}/mappings/{mappingId}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "mappingId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Accounting Integrations"
         ]
       }
     },

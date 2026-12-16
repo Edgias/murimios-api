@@ -1,4 +1,4 @@
-using System.Security.Cryptography;
+﻿using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using EdgIQ.MurimiOS.Domain.Common;
@@ -80,6 +80,7 @@ using CanonicalRestAdapter = global::EdgIQ.MurimiOS.Infrastructure.Integrations.
 using ClaimedIngestionJob = global::EdgIQ.MurimiOS.Infrastructure.Integrations.ClaimedIngestionJob;
 using IScheduledIngestionStore = global::EdgIQ.MurimiOS.Infrastructure.Integrations.IScheduledIngestionStore;
 using AccountingBatchValue = global::EdgIQ.MurimiOS.Application.Common.Abstractions.AccountingBatchValue;
+using AccountingLineValue = global::EdgIQ.MurimiOS.Application.Common.Abstractions.AccountingLineValue;
 using BusinessDocumentValue = global::EdgIQ.MurimiOS.Application.Common.Abstractions.BusinessDocumentValue;
 using IProviderAdapter = global::EdgIQ.MurimiOS.Application.Common.Abstractions.IProviderAdapter;
 using MachineryTelemetryValue = global::EdgIQ.MurimiOS.Application.Common.Abstractions.MachineryTelemetryValue;
@@ -172,7 +173,7 @@ public sealed class ProviderIngestionWorker(
                 feed.CheckpointJson, credential, job.WindowStart, job.WindowEnd, startedAt, target, connection.Id);
             ProviderIngestionResult result = await adapter.IngestAsync(context, cancellationToken);
             DateTimeOffset completedAt = timeProvider.GetUtcNow();
-            int accepted = await PersistRecordsAsync(db, job, feed, result.Records, target, completedAt, cancellationToken);
+            int accepted = await PersistRecordsAsync(db, job, feed, connection.ProviderCode, result.Records, target, completedAt, cancellationToken);
             DateTimeOffset? latest = result.Records.Count == 0 ? null : result.Records.Max(x => x.ObservedAt);
             job.Succeed(claimed.LeaseId, completedAt, result.CheckpointJson);
             feed.RecordSuccess(completedAt, latest, result.CheckpointJson);
@@ -221,7 +222,7 @@ public sealed class ProviderIngestionWorker(
         return latitude is not null && longitude is not null ? new ProviderSpatialTarget(null, null, latitude.Value, longitude.Value, null) : null;
     }
 
-    private static async Task<int> PersistRecordsAsync(PlatformDbContext db, IngestionJob job, IntegrationFeed feed,
+    private static async Task<int> PersistRecordsAsync(PlatformDbContext db, IngestionJob job, IntegrationFeed feed, string providerCode,
         IReadOnlyList<ProviderRecord> records, ProviderSpatialTarget? target, DateTimeOffset receivedAt, CancellationToken cancellationToken)
     {
         int accepted = 0;
@@ -328,16 +329,26 @@ public sealed class ProviderIngestionWorker(
                 }
                 case AccountingBatchValue value:
                 {
+                    // Batches are keyed by the connection's provider code (canonical-rest, quickbooks-online, ...).
+                    string provider = providerCode;
                     if (await db.AccountingImportBatches.AnyAsync(x => x.FarmId == feed.FarmId
-                        && x.Provider == CanonicalRestAdapter.Code && x.ExternalBatchId == value.ExternalBatchId, cancellationToken))
+                        && x.Provider == provider && x.ExternalBatchId == value.ExternalBatchId, cancellationToken))
                     {
                         record.Reject(receivedAt, "accounting_batch_exists", "The accounting batch identifier has already been imported.");
                         accepted++; continue;
                     }
+                    // Incremental pulls overlap a little; a line version already imported for this farm and provider is skipped.
+                    string[] lineIds = value.Lines.Select(x => x.ExternalLineId).Distinct(StringComparer.Ordinal).ToArray();
+                    string[] known = await db.AccountingStatementLines.Where(line => lineIds.Contains(line.ExternalLineId)
+                            && db.AccountingImportBatches.Any(batch => batch.Id == line.BatchId && batch.FarmId == feed.FarmId && batch.Provider == provider))
+                        .Select(x => x.ExternalLineId).ToArrayAsync(cancellationToken);
+                    AccountingLineValue[] fresh = value.Lines.Where(x => !known.Contains(x.ExternalLineId, StringComparer.Ordinal))
+                        .GroupBy(x => x.ExternalLineId, StringComparer.Ordinal).Select(x => x.First()).ToArray();
+                    if (fresh.Length == 0) break;
                     Guid batchId = Guid.NewGuid();
-                    db.AccountingImportBatches.Add(new AccountingImportBatch(batchId, feed.FarmId, CanonicalRestAdapter.Code,
+                    db.AccountingImportBatches.Add(new AccountingImportBatch(batchId, feed.FarmId, provider,
                         value.ExternalBatchId, value.StatementStart, value.StatementEnd, value.Currency, receivedAt, "provider-ingestion-worker"));
-                    db.AccountingStatementLines.AddRange(value.Lines.Select(line => new AccountingStatementLine(Guid.NewGuid(),
+                    db.AccountingStatementLines.AddRange(fresh.Select(line => new AccountingStatementLine(Guid.NewGuid(),
                         batchId, line.ExternalLineId, line.OccurredAt, line.EntryType, line.Amount, value.Currency,
                         line.AccountCode, line.Reference, line.Description)));
                     break;

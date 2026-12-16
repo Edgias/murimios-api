@@ -1,0 +1,3 @@
+{"QueryResponse":{"Invoice":[
+{"Deposit":0,"domain":"QBO","sparse":false,"Id":"301","SyncToken":"1","MetaData":{"CreateTime":"2026-11-20T12:00:00-08:00","LastUpdatedTime":"2026-11-21T12:00:00-08:00"},"DocNumber":"1042","TxnDate":"2026-11-20","CurrencyRef":{"value":"USD","name":"United States Dollar"},"Line":[{"Id":"1","LineNum":1,"Amount":4000.0,"DetailType":"SalesItemLineDetail","SalesItemLineDetail":{"ItemRef":{"value":"5","name":"Maize (tonnes)"},"UnitPrice":250,"Qty":16}},{"Amount":4000.0,"DetailType":"SubTotalLineDetail","SubTotalLineDetail":{}}],"CustomerRef":{"value":"12","name":"Grain Marketing Board"},"TotalAmt":4000.0,"Balance":4000.0}
+],"startPosition":1,"maxResults":1},"time":"2026-12-16T04:00:03.400-08:00"}

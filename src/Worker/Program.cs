@@ -128,6 +128,7 @@ else
 }
 builder.Services.AddSingleton<ProviderCredentialReader>();
 builder.Services.AddMurimiOSOAuthConnections();
+builder.Services.AddMurimiOSQuickBooks(builder.Configuration, includeIngestionAdapter: true);
 // Ingestion, MQTT, analytics and lifecycle rows live in whichever database holds the tenant's primary
 // placement, so these workers also run one cycle per configured database key (task 07).
 builder.Services.AddSingleton(services => new TenantDatabaseStores<IScheduledIngestionStore>(

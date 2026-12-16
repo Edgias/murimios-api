@@ -187,6 +187,10 @@ using EnterpriseEliminationEntry = global::EdgIQ.MurimiOS.Domain.EnterpriseConso
 using EnterpriseCurrencyTranslation = global::EdgIQ.MurimiOS.Domain.EnterpriseConsolidationRun.EnterpriseCurrencyTranslation;
 using EnterpriseTranslationDifference = global::EdgIQ.MurimiOS.Domain.EnterpriseConsolidationRun.EnterpriseTranslationDifference;
 using ExchangeRate = global::EdgIQ.MurimiOS.Domain.ExchangeRate.ExchangeRate;
+using AccountingAccountMapping = global::EdgIQ.MurimiOS.Domain.AccountingLedger.AccountingAccountMapping;
+using AccountingJournalPosting = global::EdgIQ.MurimiOS.Domain.AccountingLedger.AccountingJournalPosting;
+using AccountingJournalPostingLine = global::EdgIQ.MurimiOS.Domain.AccountingLedger.AccountingJournalPostingLine;
+using AccountingJournalPostingTransaction = global::EdgIQ.MurimiOS.Domain.AccountingLedger.AccountingJournalPostingTransaction;
 using EpcisCapturedEvent = global::EdgIQ.MurimiOS.Domain.EpcisExchange.EpcisCapturedEvent;
 using EpcisExchange = global::EdgIQ.MurimiOS.Domain.EpcisExchange.EpcisExchange;
 using EquipmentAsset = global::EdgIQ.MurimiOS.Domain.EquipmentAsset.EquipmentAsset;
@@ -405,6 +409,10 @@ public sealed class PlatformDbContext(
     public DbSet<EnterpriseCurrencyTranslation> EnterpriseCurrencyTranslations => Set<EnterpriseCurrencyTranslation>();
     public DbSet<EnterpriseTranslationDifference> EnterpriseTranslationDifferences => Set<EnterpriseTranslationDifference>();
     public DbSet<ExchangeRate> ExchangeRates => Set<ExchangeRate>();
+    public DbSet<AccountingAccountMapping> AccountingAccountMappings => Set<AccountingAccountMapping>();
+    public DbSet<AccountingJournalPosting> AccountingJournalPostings => Set<AccountingJournalPosting>();
+    public DbSet<AccountingJournalPostingLine> AccountingJournalPostingLines => Set<AccountingJournalPostingLine>();
+    public DbSet<AccountingJournalPostingTransaction> AccountingJournalPostingTransactions => Set<AccountingJournalPostingTransaction>();
 
     public DbSet<StorageLot> StorageLots => Set<StorageLot>();
 
@@ -717,6 +725,7 @@ public sealed class PlatformDbContext(
         global::EdgIQ.MurimiOS.Infrastructure.Data.Config.EnterpriseConsolidationRun.EnterpriseConsolidationRunConfiguration.Configure(modelBuilder, this);
         global::EdgIQ.MurimiOS.Infrastructure.Data.Config.EnterpriseConsolidationRun.EnterpriseEliminationEntryConfiguration.Configure(modelBuilder, this);
         global::EdgIQ.MurimiOS.Infrastructure.Data.Config.ExchangeRate.ExchangeRateConfiguration.Configure(modelBuilder, this);
+        global::EdgIQ.MurimiOS.Infrastructure.Data.Config.AccountingLedger.AccountingLedgerConfiguration.Configure(modelBuilder, this);
         global::EdgIQ.MurimiOS.Infrastructure.Data.Config.EnterpriseConsolidationRun.EnterpriseCurrencyTranslationConfiguration.Configure(modelBuilder, this);
         global::EdgIQ.MurimiOS.Infrastructure.Data.Config.EnterpriseConsolidationRun.EnterpriseTranslationDifferenceConfiguration.Configure(modelBuilder, this);
         global::EdgIQ.MurimiOS.Infrastructure.Data.Config.CostCentre.CostCentreConfiguration.Configure(modelBuilder, this);
@@ -961,7 +970,8 @@ public sealed class PlatformDbContext(
             if (entry.State == EntityState.Deleted
                 && entry.Entity is FieldOperationRecord or LivestockMeasurementRecord or LivestockIdentifier
                     or LivestockGroupMembership or LivestockFeedBatch or CropPlan or CostCentre
-                    or AccountingImportBatch or LivestockStatutoryMovementDocument or LandTenureRecord
+                    or AccountingImportBatch or AccountingJournalPosting or AccountingJournalPostingLine or AccountingJournalPostingTransaction
+                    or LivestockStatutoryMovementDocument or LandTenureRecord
                     or SiteInfrastructureAsset or SoilZone or SoilZoneBoundaryVersion or SoilSample
                     or MasterDataImportJob or MasterDataImportRow or SupplierSelfServiceToken
                     or LivestockExchangeSubmission or BenchmarkCohortDefinition or PredictiveModelDefinition
@@ -1130,6 +1140,11 @@ public sealed class PlatformDbContext(
                     .Select(property => property.Metadata.Name).ToArray();
                 if (forbidden.Length > 0) throw new InvalidOperationException("A cost centre may only be closed.");
             }
+            if (entry.State == EntityState.Modified && entry.Entity is AccountingJournalPostingLine)
+                throw new InvalidOperationException("Journal posting lines are immutable; prepare a new journal instead.");
+            if (entry.State == EntityState.Modified && entry.Entity is AccountingJournalPostingTransaction
+                && entry.Properties.Any(x => x.IsModified && x.Metadata.Name is not nameof(AccountingJournalPostingTransaction.ReleasedAt)))
+                throw new InvalidOperationException("A journal's transaction claim may only be released.");
             if (entry.State == EntityState.Modified && entry.Entity is AccountingImportBatch)
             {
                 string[] forbidden = entry.Properties.Where(property => property.IsModified
