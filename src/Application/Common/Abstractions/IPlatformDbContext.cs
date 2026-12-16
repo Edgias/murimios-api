@@ -502,6 +502,9 @@ public interface IPlatformDbContext
     DbSet<NotificationPreference> NotificationPreferences { get; }
     DbSet<global::EdgIQ.MurimiOS.Domain.NotificationDelivery.NotificationDelivery> NotificationDeliveries { get; }
     DbSet<global::EdgIQ.MurimiOS.Domain.NotificationDelivery.NotificationDeliveryEvent> NotificationDeliveryEvents { get; }
+    DbSet<global::EdgIQ.MurimiOS.Domain.ManagementPractice.PracticeDefinition> PracticeDefinitions { get; }
+    DbSet<global::EdgIQ.MurimiOS.Domain.ManagementPractice.CropZonePractice> CropZonePractices { get; }
+    DbSet<global::EdgIQ.MurimiOS.Domain.AnalyticsDimensionSnapshot.AnalyticsPracticeDimension> AnalyticsPracticeDimensions { get; }
     DbSet<TenantRegionalSettings> TenantRegionalSettings { get; }
     DbSet<ReferenceCatalogue> ReferenceCatalogues { get; }
     DbSet<ReferenceCatalogueItem> ReferenceCatalogueItems { get; }

@@ -1,6 +1,7 @@
 using EdgIQ.MurimiOS.Infrastructure.Integrations;
 using EdgIQ.MurimiOS.Application.Common.Abstractions;
 
+using EdgIQ.MurimiOS.Infrastructure.Data.Enterprise;
 using EdgIQ.MurimiOS.Infrastructure.Storage;
 using Microsoft.Extensions.Options;
 
@@ -29,13 +30,16 @@ public sealed class ConnectedDataLifecycleOptions
 }
 
 public sealed class ConnectedDataLifecycleWorker(
-    IConnectedDataLifecycleStore store,
+    TenantDatabaseStores<IConnectedDataLifecycleStore> stores,
+    ITenantPlacementDirectory placements,
+    TenantDatabaseRouteResolver routes,
     IMediaStorage mediaStorage,
     TimeProvider timeProvider,
     IOptions<ConnectedDataLifecycleOptions> configuredOptions,
     ILogger<ConnectedDataLifecycleWorker> logger) : BackgroundService
 {
     private readonly ConnectedDataLifecycleOptions options = configuredOptions.Value;
+    private readonly Dictionary<string, DateTimeOffset> nextPartitionCheck = new(StringComparer.OrdinalIgnoreCase);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -45,33 +49,15 @@ public sealed class ConnectedDataLifecycleWorker(
             return;
         }
 
-        DateTimeOffset nextPartitionCheck = DateTimeOffset.MinValue;
+        TimeSpan pollDelay = TimeSpan.FromMilliseconds(options.PollMilliseconds);
         while (!stoppingToken.IsCancellationRequested)
         {
             try
             {
-                DateTimeOffset now = timeProvider.GetUtcNow();
-                if (now >= nextPartitionCheck)
-                {
-                    int partitionResult = await store.EnsureFuturePartitionsAsync(now, options.PartitionYearsAhead,
-                        stoppingToken);
-                    if (partitionResult < 0)
-                        logger.LogError("Connected-data partition maintenance recorded {FailureCount} failed partition creations. Inspect connected.partition_maintenance_runs.", -partitionResult);
-                    else if (partitionResult > 0)
-                        logger.LogInformation("Created {Count} connected-data partitions.", partitionResult);
-                    nextPartitionCheck = now.AddMinutes(options.PartitionCheckMinutes);
-                }
-
-                int processed = 0;
-                while (processed < options.DeletionBatchSize)
-                {
-                    ClaimedDerivedMedia? claimed = await store.ClaimDerivedMediaAsync(Guid.NewGuid(), now,
-                        options.DeletionLockSeconds, options.MaximumDeletionAttempts, stoppingToken);
-                    if (claimed is null) break;
-                    await DeleteAsync(claimed, stoppingToken);
-                    processed++;
-                }
-                if (processed > 0) logger.LogInformation("Processed {Count} derived-media deletions.", processed);
+                TenantPlacementSnapshot snapshot = await placements.LoadAsync(stoppingToken);
+                await stores.ForEachDatabaseAsync("connected_data_lifecycle",
+                    (databaseKey, store, ct) => RunDatabaseCycleAsync(databaseKey, store, snapshot.ScopeFor(databaseKey), ct),
+                    pollDelay, logger, stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -82,11 +68,47 @@ public sealed class ConnectedDataLifecycleWorker(
                 logger.LogError(exception, "Connected-data lifecycle iteration failed.");
             }
 
-            await Task.Delay(TimeSpan.FromMilliseconds(options.PollMilliseconds), timeProvider, stoppingToken);
+            await Task.Delay(pollDelay, timeProvider, stoppingToken);
         }
     }
 
-    private async Task DeleteAsync(ClaimedDerivedMedia claimed, CancellationToken cancellationToken)
+    private async Task<int> RunDatabaseCycleAsync(string databaseKey, IConnectedDataLifecycleStore store,
+        WorkerTenantScope scope, CancellationToken cancellationToken)
+    {
+        DateTimeOffset now = timeProvider.GetUtcNow();
+        // Partitions belong to the database, not to a tenant, so every database maintains its own.
+        if (!nextPartitionCheck.TryGetValue(databaseKey, out DateTimeOffset dueAt) || now >= dueAt)
+        {
+            int partitionResult = await store.EnsureFuturePartitionsAsync(now, options.PartitionYearsAhead, cancellationToken);
+            if (partitionResult < 0)
+                logger.LogError("Connected-data partition maintenance recorded {FailureCount} failed partition creations in database {DatabaseKey}. Inspect connected.partition_maintenance_runs.", -partitionResult, databaseKey);
+            else if (partitionResult > 0)
+                logger.LogInformation("Created {Count} connected-data partitions in database {DatabaseKey}.", partitionResult, databaseKey);
+            nextPartitionCheck[databaseKey] = now.AddMinutes(options.PartitionCheckMinutes);
+        }
+
+        int processed = 0;
+        while (processed < options.DeletionBatchSize)
+        {
+            ClaimedDerivedMedia? claimed = await store.ClaimDerivedMediaAsync(Guid.NewGuid(), now,
+                options.DeletionLockSeconds, options.MaximumDeletionAttempts, scope, cancellationToken);
+            if (claimed is null) break;
+            // Media objects are shared by every database; deleting one for a stale source row would break the placed copy.
+            if (!await routes.IsPlacedInAsync(claimed.TenantId, databaseKey, cancellationToken))
+            {
+                logger.LogWarning("Derived-media deletion {AssetId} was claimed in database {DatabaseKey}, which no longer holds the tenant's primary placement; leaving it for rollback.",
+                    claimed.AssetId, databaseKey);
+                break;
+            }
+            await DeleteAsync(store, claimed, cancellationToken);
+            processed++;
+        }
+        if (processed > 0) logger.LogInformation("Processed {Count} derived-media deletions in database {DatabaseKey}.", processed, databaseKey);
+        return processed;
+    }
+
+    private async Task DeleteAsync(IConnectedDataLifecycleStore store, ClaimedDerivedMedia claimed,
+        CancellationToken cancellationToken)
     {
         try
         {

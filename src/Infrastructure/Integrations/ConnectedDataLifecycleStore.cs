@@ -1,3 +1,4 @@
+using EdgIQ.MurimiOS.Infrastructure.Data.Enterprise;
 using Npgsql;
 
 namespace EdgIQ.MurimiOS.Infrastructure.Integrations;
@@ -8,7 +9,7 @@ public interface IConnectedDataLifecycleStore
 {
     Task<int> EnsureFuturePartitionsAsync(DateTimeOffset now, int yearsAhead, CancellationToken cancellationToken);
     Task<ClaimedDerivedMedia?> ClaimDerivedMediaAsync(Guid leaseId, DateTimeOffset now, int lockSeconds,
-        int maximumAttempts, CancellationToken cancellationToken);
+        int maximumAttempts, WorkerTenantScope scope, CancellationToken cancellationToken);
     Task<int> CompleteDerivedMediaAsync(Guid assetId, Guid leaseId, DateTimeOffset completedAt,
         CancellationToken cancellationToken);
     Task<int> FailDerivedMediaAsync(Guid assetId, Guid leaseId, DateTimeOffset failedAt, string error,
@@ -23,16 +24,17 @@ public sealed class PostgresConnectedDataLifecycleStore(string connectionString)
         new NpgsqlParameter("now", now), new NpgsqlParameter("years_ahead", yearsAhead));
 
     public async Task<ClaimedDerivedMedia?> ClaimDerivedMediaAsync(Guid leaseId, DateTimeOffset now, int lockSeconds,
-        int maximumAttempts, CancellationToken cancellationToken)
+        int maximumAttempts, WorkerTenantScope scope, CancellationToken cancellationToken)
     {
         await using var connection = new NpgsqlConnection(connectionString);
         await connection.OpenAsync(cancellationToken);
         await using var command = new NpgsqlCommand(
-            "select * from connected.claim_derived_media(@lease_id,@lock_seconds,@maximum_attempts,@now)", connection);
+            "select * from connected.claim_derived_media(@lease_id,@lock_seconds,@maximum_attempts,@now,@only_tenants,@except_tenants)", connection);
         command.Parameters.AddWithValue("lease_id", leaseId);
         command.Parameters.AddWithValue("lock_seconds", lockSeconds);
         command.Parameters.AddWithValue("maximum_attempts", maximumAttempts);
         command.Parameters.AddWithValue("now", now);
+        scope.AddParameters(command.Parameters);
         await using NpgsqlDataReader reader = await command.ExecuteReaderAsync(cancellationToken);
         return await reader.ReadAsync(cancellationToken)
             ? new ClaimedDerivedMedia(reader.GetGuid(0), reader.GetGuid(1), reader.GetGuid(2), reader.GetInt32(3),

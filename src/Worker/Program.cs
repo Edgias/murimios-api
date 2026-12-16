@@ -88,10 +88,15 @@ builder.Services.AddSingleton(services => new TenantDatabaseRegistry(
     services.GetRequiredService<IOptions<TenantDatabaseOptions>>(),
     services.GetRequiredService<IConfiguration>(), workerConnection));
 builder.Services.AddSingleton<TenantDatabaseRouteResolver>();
+// Active primary placements, read from the control database each worker cycle, decide which database
+// may process each tenant's rows (rows left behind after a migration cutover are never processed).
+builder.Services.AddSingleton<ITenantPlacementDirectory, PostgresTenantPlacementDirectory>();
 builder.Services.AddScoped<TenantDatabaseRoutingScope>();
 builder.Services.AddScoped<WorkerTenantContext>();
 builder.Services.AddScoped<ITenantContext>(services => services.GetRequiredService<WorkerTenantContext>());
 builder.Services.AddScoped<TenantConnectionInterceptor>();
+// workerConnection is only the fallback here: TenantConnectionInterceptor switches each scope's
+// connection to the database of the tenant resolved in WorkerTenantContext before it opens.
 builder.Services.AddDbContext<PlatformDbContext>((services, options) => options
     .UseNpgsql(workerConnection, npgsql => npgsql.UseNetTopologySuite())
     .UseSnakeCaseNamingConvention()
@@ -122,8 +127,16 @@ else
     throw new InvalidOperationException($"Unsupported Storage:Provider '{storageProvider}'.");
 }
 builder.Services.AddSingleton<ProviderCredentialReader>();
-builder.Services.AddSingleton<IScheduledIngestionStore>(new PostgresScheduledIngestionStore(workerConnection));
-builder.Services.AddSingleton<IMqttSubscriptionStore>(new PostgresMqttSubscriptionStore(workerConnection));
+// Ingestion, MQTT, analytics and lifecycle rows live in whichever database holds the tenant's primary
+// placement, so these workers also run one cycle per configured database key (task 07).
+builder.Services.AddSingleton(services => new TenantDatabaseStores<IScheduledIngestionStore>(
+    services.GetRequiredService<TenantDatabaseRegistry>(),
+    connectionString => new PostgresScheduledIngestionStore(connectionString),
+    services.GetRequiredService<TimeProvider>()));
+builder.Services.AddSingleton(services => new TenantDatabaseStores<IMqttSubscriptionStore>(
+    services.GetRequiredService<TenantDatabaseRegistry>(),
+    connectionString => new PostgresMqttSubscriptionStore(connectionString),
+    services.GetRequiredService<TimeProvider>()));
 builder.Services.AddHttpClient<OpenMeteoWeatherAdapter>(client => client.Timeout = TimeSpan.FromSeconds(60));
 builder.Services.AddHttpClient<SentinelHubSatelliteAdapter>(client => client.Timeout = TimeSpan.FromSeconds(120));
 builder.Services.AddHttpClient<EuPesticidesRegulatoryAdapter>(client => client.Timeout = TimeSpan.FromMinutes(4));
@@ -140,15 +153,23 @@ builder.Services.AddHostedService<ProviderIngestionWorker>();
 builder.Services.AddSingleton<MqttMessageProcessor>();
 builder.Services.AddSingleton<MqttSubscriptionLoader>();
 builder.Services.AddHostedService<MqttSubscriptionWorker>();
+// Tenant migration is coordinated in the control database on purpose: it opens the source and
+// destination databases itself and must not be routed by the placement it is changing.
 builder.Services.AddSingleton<ITenantMigrationControlStore, PostgresTenantMigrationControlStore>();
 builder.Services.AddSingleton<TenantMigrationArtifactService>();
 builder.Services.AddHostedService<TenantMigrationWorker>();
 builder.Services.AddSingleton<AnalyticsProjectionEngine>();
 builder.Services.AddSingleton<AnalyticsDimensionSnapshotBuilder>();
 builder.Services.AddSingleton<AnalyticsForecastEvaluator>();
-builder.Services.AddSingleton<IAnalyticsMaintenanceStore>(new PostgresAnalyticsMaintenanceStore(workerConnection));
+builder.Services.AddSingleton(services => new TenantDatabaseStores<IAnalyticsMaintenanceStore>(
+    services.GetRequiredService<TenantDatabaseRegistry>(),
+    connectionString => new PostgresAnalyticsMaintenanceStore(connectionString),
+    services.GetRequiredService<TimeProvider>()));
 builder.Services.AddHostedService<AnalyticsMaintenanceWorker>();
-builder.Services.AddSingleton<IConnectedDataLifecycleStore>(new PostgresConnectedDataLifecycleStore(workerConnection));
+builder.Services.AddSingleton(services => new TenantDatabaseStores<IConnectedDataLifecycleStore>(
+    services.GetRequiredService<TenantDatabaseRegistry>(),
+    connectionString => new PostgresConnectedDataLifecycleStore(connectionString),
+    services.GetRequiredService<TimeProvider>()));
 builder.Services.AddHostedService<ConnectedDataLifecycleWorker>();
 // Outbox and webhook rows live in whichever database holds the tenant's primary placement,
 // so the workers poll every configured database key, each through its own cached store.

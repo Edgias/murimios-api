@@ -29,6 +29,9 @@ using AnalyticsFactKind = global::EdgIQ.MurimiOS.Domain.AnalyticsProjectionRun.A
 using AnalyticsProjectionRun = global::EdgIQ.MurimiOS.Domain.AnalyticsProjectionRun.AnalyticsProjectionRun;
 using AnalyticsProjectionStatus = global::EdgIQ.MurimiOS.Domain.AnalyticsProjectionRun.AnalyticsProjectionStatus;
 using AnalyticsValueKind = global::EdgIQ.MurimiOS.Domain.AnalyticsProjectionRun.AnalyticsValueKind;
+using AnalyticsPracticeDimension = global::EdgIQ.MurimiOS.Domain.AnalyticsDimensionSnapshot.AnalyticsPracticeDimension;
+using CropZonePractice = global::EdgIQ.MurimiOS.Domain.ManagementPractice.CropZonePractice;
+using PracticeTaxonomy = global::EdgIQ.MurimiOS.Domain.ManagementPractice.PracticeTaxonomy;
 using AnalyticsGovernanceStatus = global::EdgIQ.MurimiOS.Domain.BenchmarkCohortDefinition.AnalyticsGovernanceStatus;
 using ComplianceAssessment = global::EdgIQ.MurimiOS.Domain.ComplianceAssessment.ComplianceAssessment;
 using ComplianceAssessmentStatus = global::EdgIQ.MurimiOS.Domain.ComplianceAssessment.ComplianceAssessmentStatus;
@@ -241,6 +244,43 @@ public sealed class AnalyticsProjectionEngine
                 dimensionsJson: JsonSerializer.Serialize(new { supplier.SupplierCode, supplier.Name })));
         }
         return facts.ToArray();
+    }
+
+    /// <summary>
+    /// Captures each crop zone's tagged practices for this run, so facts can be grouped by practice. It records the
+    /// taxonomy version on the run; facts from runs that predate practice analytics stay as they were and are left
+    /// out of practice comparisons. Untagged crop zones get no row and compare as "unspecified".
+    /// </summary>
+    public async Task<AnalyticsPracticeDimension[]> BuildPracticeDimensionsAsync(
+        AnalyticsProjectionRun run,
+        IReadOnlyCollection<AnalyticsFact> facts,
+        PlatformDbContext db,
+        CancellationToken cancellationToken)
+    {
+        Guid[] cropZoneIds = facts
+            .Where(x => x.CropZoneId is not null)
+            .Select(x => x.CropZoneId!.Value)
+            .Distinct()
+            .ToArray();
+        CropZonePractice[] tags = cropZoneIds.Length == 0
+            ? []
+            : await db.CropZonePractices.AsNoTracking()
+                .Where(x => cropZoneIds.Contains(x.CropZoneId))
+                .ToArrayAsync(cancellationToken);
+        run.CapturePracticeDimension(PracticeTaxonomy.Version);
+
+        return tags
+            .OrderBy(x => x.CropZoneId)
+            .ThenBy(x => x.Category, StringComparer.Ordinal)
+            .Select(tag => new AnalyticsPracticeDimension(
+                Guid.NewGuid(),
+                run.Id,
+                run.FarmId,
+                tag.CropZoneId,
+                tag.Category,
+                tag.PracticeCode,
+                PracticeTaxonomy.Version))
+            .ToArray();
     }
 
     private static decimal Sum(IEnumerable<CostAllocation> allocations,

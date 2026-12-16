@@ -39,9 +39,23 @@ Routed after task 06:
 - Each cycle starts an `outbox.database_cycle` or `webhook.database_cycle` activity tagged with `murimios.database.key`. Connection strings never appear in telemetry or logs.
 - With only the control database configured, the queries, batch sizes and poll timing are the same as before.
 
-Still control-database only (task 07): provider ingestion, MQTT subscriptions, analytics maintenance and connected-data lifecycle. Tenant migration (`TenantMigrationWorker`) deliberately coordinates through the control database and opens source and destination connections itself.
+Routed after task 07, with the same per-key stores, failure isolation and telemetry (`provider_ingestion`, `mqtt_discovery`, `analytics_maintenance` and `connected_data_lifecycle` cycles):
 
-The opt-in test `WorkerDatabaseRoutingIntegrationTests` proves the routed path. It needs a second migrated database on the same server in `MURIMIOS_TEST_SECOND_CONNECTION`; see `NEW_MACHINE_HANDOFF.md`.
+- **Provider ingestion** (`ProviderIngestionWorker`) schedules due feeds and claims one job per database per cycle.
+- **MQTT subscriptions** (`MqttSubscriptionWorker`) are discovered in every database. Sessions are keyed by tenant and feed and remember the database they came from, so a cutover restarts the session against the new placement. If a database cannot be read, its existing sessions are kept until it answers again.
+- **Analytics maintenance** (`AnalyticsMaintenanceWorker`) schedules, claims, refreshes the warehouse (each database on its own timer) and runs retention per database.
+- **Connected-data lifecycle** (`ConnectedDataLifecycleWorker`) runs partition maintenance in every database, because each has its own sensor and telemetry partitions, and claims derived-media deletions per database.
+
+Placement guard for these four workers (constraint against double processing during a cutover):
+
+- At the start of each cycle the worker reads the active primary placements outside the control database with `enterprise.list_dedicated_tenant_placements` (same choice as `enterprise.resolve_tenant_database_key`). The control database then processes every tenant except those placed elsewhere; any other database processes only the tenants placed in it. A placement that names an unconfigured key matches no database.
+- That scope is passed to the claim and sweep functions as `p_only_tenants` / `p_except_tenants` (overloads added by migration `20261215203000_ScopeWorkerClaimsToTenantPlacement`; the unscoped originals are unchanged for older workers). Retention, which deletes raw readings, and the warehouse refresh are scoped too, so retained source rows are neither changed nor deleted.
+- After a claim, `TenantDatabaseRouteResolver.IsPlacedInAsync` confirms that the tenant's route still points at the database the row came from (refreshing a stale cached route once). If not, the row is left alone for rollback and its lease simply expires.
+- If the control database cannot be read, no tenant work runs in that cycle: the control database is the routing authority.
+
+Not yet scoped by placement: outbox and webhook claims (task 06) still process every row in each database. Tenant migration (`TenantMigrationWorker`) deliberately coordinates through the control database and opens source and destination connections itself.
+
+The opt-in tests in `WorkerDatabaseRoutingIntegrationTests` prove the routed paths: outbox and webhooks, one case each for ingestion, MQTT, analytics and lifecycle in the second database, and a tenant with rows in both databases whose source copy is not processed. It needs a second migrated database on the same server in `MURIMIOS_TEST_SECOND_CONNECTION`; see `NEW_MACHINE_HANDOFF.md`.
 
 ## Execution lifecycle
 
