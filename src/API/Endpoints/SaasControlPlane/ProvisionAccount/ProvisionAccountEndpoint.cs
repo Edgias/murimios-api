@@ -11,7 +11,7 @@ internal static class ProvisionAccountEndpoint
 {
     internal static void Map(IEndpointRouteBuilder group)
     {
-        group.MapPost("/account", async Task<IResult> (ProvisionTenantAccountRequest request, EdgIQ.Dispatcher.ISender sender, CancellationToken cancellationToken) => (await sender.Send(new global::EdgIQ.MurimiOS.Application.SaasControlPlane.ProvisionAccount.ProvisionAccountCommand(new global::EdgIQ.MurimiOS.Application.SaasControlPlane.ProvisionAccount.ProvisionTenantAccountRequest(request.Id, request.LegalName, request.DisplayName, request.Slug, request.CountryCode, request.BillingCurrency, request.TimeZone)), cancellationToken)).ToHttpResult()).RequireAuthorization(PlatformPermissions.SaasManage, PlatformOperatorPolicy);
+        group.MapPost("/account", async Task<IResult> (ProvisionTenantAccountRequest request, EdgIQ.Dispatcher.ISender sender, CancellationToken cancellationToken) => (await sender.Send(new global::EdgIQ.MurimiOS.Application.SaasControlPlane.ProvisionAccount.ProvisionAccountCommand(new global::EdgIQ.MurimiOS.Application.SaasControlPlane.ProvisionAccount.ProvisionTenantAccountRequest(request.Id, request.LegalName, request.DisplayName, request.Slug, request.CountryCode, request.BillingCurrency, request.TimeZone, request.ApplyMarketProfile)), cancellationToken)).ToHttpResult()).RequireAuthorization(PlatformPermissions.SaasManage, PlatformOperatorPolicy);
 
     }
 }

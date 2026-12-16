@@ -1,3 +1,4 @@
+using EdgIQ.MurimiOS.Domain.Common;
 using System.Diagnostics;
 using System.Text.Json;
 using EdgIQ.MurimiOS.Application.Common.Abstractions;
@@ -39,7 +40,7 @@ public sealed class RecordLabourHandler(IPlatformDbContext db, IOrganisationScop
         string? scopeError = await ValidateOperationalTargetAsync(farmId, request.CostCentreId, request.FieldOperationId,
             request.CropZoneId, request.LivestockSubjectId, request.Currency, db, cancellationToken);
         if (scopeError is not null) return Bad("labour_scope_invalid", scopeError);
-        decimal total = decimal.Round(request.DurationHours * request.HourlyRate, 2, MidpointRounding.AwayFromZero);
+        decimal total = Iso4217.Round(request.DurationHours * request.HourlyRate, request.Currency);
         if (total <= 0) return Bad("labour_cost_invalid", "Labour duration multiplied by hourly rate must produce a positive cost.");
         Guid id = NewId(request.Id); Guid transactionId = NewId(request.TransactionId); DateTimeOffset now = clock.GetUtcNow();
         try
@@ -51,7 +52,7 @@ public sealed class RecordLabourHandler(IPlatformDbContext db, IOrganisationScop
                 entry.TotalCost, entry.Currency, entry.OccurredAt, FinanceSourceType.Labour, id, request.Reference,
                 request.WorkerReference, request.Notes, now, actor.Subject);
             var allocation = new CostAllocation(Guid.NewGuid(), transactionId, request.CostCentreId, entry.TotalCost,
-                100m, CostAllocationMethod.Direct, "Direct labour allocation");
+                100m, CostAllocationMethod.Direct, "Direct labour allocation", entry.Currency);
             db.LabourCostEntries.Add(entry); db.FinanceTransactions.Add(transaction); db.CostAllocations.Add(allocation);
             var response = new LabourCostResponse(id, transactionId, farmId, request.CostCentreId,
                 request.FieldOperationId, request.CropZoneId, request.LivestockSubjectId, entry.WorkerReference,

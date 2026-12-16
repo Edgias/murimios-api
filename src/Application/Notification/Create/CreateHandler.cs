@@ -83,7 +83,8 @@ public sealed class CreateHandler(IPlatformDbContext db, ITenantContext tenant, 
                     };
                     NotificationDeliveryRequests.Enqueue(db, protector, tenant.TenantId, new NotificationDeliveryRequest(
                         NotificationChannels.Email, notification.Category, NotificationTemplateKeys.Notification, recipient.Email!,
-                        values, [], NotificationId: notification.Id, RecipientMembershipId: notification.RecipientMembershipId,
+                        values, [], Culture: await NotificationDeliveryRequests.TenantCultureAsync(db, cancellationToken),
+                        NotificationId: notification.Id, RecipientMembershipId: notification.RecipientMembershipId,
                         SubjectType: "Notification", SubjectId: notification.Id), occurredAt);
                 }
             }

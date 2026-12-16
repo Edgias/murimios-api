@@ -12,7 +12,7 @@ public sealed class AccountingReconciliation : TenantEntity
 
     public AccountingReconciliation(Guid id, Guid batchId, Guid statementLineId, Guid? transactionId,
         AccountingMatchStatus status, decimal difference, decimal tolerance, DateTimeOffset matchedAt,
-        string matchedBy, string notes) : base(id)
+        string matchedBy, string notes, string? currency = null) : base(id)
     {
         if (batchId == Guid.Empty || statementLineId == Guid.Empty || transactionId == Guid.Empty)
             throw new ArgumentException("A batch and statement line are required; an optional transaction must be non-empty.");
@@ -22,8 +22,8 @@ public sealed class AccountingReconciliation : TenantEntity
         if (status == AccountingMatchStatus.Exception && transactionId is not null)
             throw new ArgumentException("An exception cannot claim an internal transaction.", nameof(transactionId));
         BatchId = batchId; StatementLineId = statementLineId; TransactionId = transactionId;
-        Status = status; Difference = decimal.Round(difference, 2, MidpointRounding.AwayFromZero);
-        Tolerance = decimal.Round(tolerance, 2, MidpointRounding.AwayFromZero);
+        Status = status; Difference = Iso4217.Round(difference, currency);
+        Tolerance = Iso4217.Round(tolerance, currency);
         MatchedAt = matchedAt.ToUniversalTime(); MatchedBy = Required(matchedBy, nameof(matchedBy), 240);
         Notes = Required(notes, nameof(notes), 1_000);
     }

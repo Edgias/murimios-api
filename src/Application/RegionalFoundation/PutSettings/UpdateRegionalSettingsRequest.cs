@@ -19,4 +19,5 @@ public sealed record UpdateRegionalSettingsRequest(
     string AreaUnit,
     string MassUnit,
     string VolumeUnit,
-    string TemperatureUnit);
+    string TemperatureUnit,
+    IReadOnlyList<string>? SecondaryCurrencies = null);

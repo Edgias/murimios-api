@@ -70,6 +70,14 @@ public static class NotificationDeliveryRequests
         return delivery;
     }
 
+    /// <summary>
+    /// The culture for e-mails a tenant sends: its regional-settings locale, or English when it has none.
+    /// Templates fall back to English when the locale has no translation.
+    /// </summary>
+    public static async Task<string> TenantCultureAsync(IPlatformDbContext db, CancellationToken cancellationToken) =>
+        await db.TenantRegionalSettings.Select(x => x.Locale).SingleOrDefaultAsync(cancellationToken)
+        ?? Localization.LocaleFallback.DefaultCulture;
+
     public static NotificationDeliveryOutboxPayload ReadOutboxPayload(string payload)
         => JsonSerializer.Deserialize<NotificationDeliveryOutboxPayload>(payload, JsonOptions)
             ?? throw new InvalidOperationException("The notification delivery payload is empty.");

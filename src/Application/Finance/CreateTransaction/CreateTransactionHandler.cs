@@ -1,3 +1,4 @@
+using EdgIQ.MurimiOS.Domain.Common;
 using System.Diagnostics;
 using System.Text.Json;
 using EdgIQ.MurimiOS.Application.Common.Abstractions;
@@ -49,7 +50,7 @@ public sealed class CreateTransactionHandler(IPlatformDbContext db, IOrganisatio
                 request.Currency, request.OccurredAt, request.SourceType, request.SourceId, request.Reference,
                 request.Counterparty, request.Description, now, actor.Subject, counterpartyLegalCompanyId: request.CounterpartyLegalCompanyId,
                 intercompanyReference: request.IntercompanyReference);
-            CostAllocation[] allocations = BuildAllocations(id, request.Amount, request.Allocations);
+            CostAllocation[] allocations = BuildAllocations(id, request.Amount, transaction.Currency, request.Allocations);
             db.FinanceTransactions.Add(transaction); db.CostAllocations.AddRange(allocations);
             AddRecords(db, tenant, actor, "FinanceTransactionPosted", "Finance.TransactionPosted",
                 nameof(FinanceTransaction), id, farmId, ToTransaction(transaction, allocations), now, context);
@@ -76,8 +77,8 @@ public sealed class CreateTransactionHandler(IPlatformDbContext db, IOrganisatio
         if (requests.Any(x => x.CostCentreId == Guid.Empty) || requests.Select(x => x.CostCentreId).Distinct().Count() != requests.Count)
             return new("Cost centres must be unique and non-empty within a transaction.");
         if (requests.Any(x => x.Amount <= 0 || !Enum.IsDefined(x.Method))) return new("Allocation amounts and methods must be valid.");
-        if (decimal.Round(requests.Sum(x => x.Amount), 2, MidpointRounding.AwayFromZero)
-            != decimal.Round(amount, 2, MidpointRounding.AwayFromZero)) return new("Allocation amounts must equal the transaction amount.");
+        if (Iso4217.Round(requests.Sum(x => x.Amount), currency)
+            != Iso4217.Round(amount, currency)) return new("Allocation amounts must equal the transaction amount.");
         Guid[] centreIds = requests.Select(x => x.CostCentreId).ToArray();
         CostCentre[] centres = await db.CostCentres.AsNoTracking().Where(x => centreIds.Contains(x.Id)
             && x.FarmId == farmId && x.IsActive).ToArrayAsync(cancellationToken);
@@ -118,10 +119,10 @@ public sealed class CreateTransactionHandler(IPlatformDbContext db, IOrganisatio
     }
 
 
-    private static CostAllocation[] BuildAllocations(Guid transactionId, decimal total,
+    private static CostAllocation[] BuildAllocations(Guid transactionId, decimal total, string currency,
         IReadOnlyList<FinanceAllocationRequest> requests) => requests.Select(x => new CostAllocation(
             NewId(x.Id), transactionId, x.CostCentreId, x.Amount,
-            x.Percentage ?? 100m * x.Amount / total, x.Method, x.Notes)).ToArray();
+            x.Percentage ?? 100m * x.Amount / total, x.Method, x.Notes, currency)).ToArray();
 
 
     private static FinanceTransactionResponse ToTransaction(FinanceTransaction x,

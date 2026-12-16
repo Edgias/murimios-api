@@ -52,6 +52,7 @@ What follows from that, each recorded in its own ADR or task:
 ## Evidence in code
 
 - `src/Domain/TenantRegionalSettings/TenantRegionalSettings.cs` - country, currency, locale, time zone, crop-year start and units per tenant.
+- `src/Domain/MarketProfile/MarketProfile.cs` - market-profile catalogue for every launch country (task 27); `src/Domain/Common/Iso4217.cs` - ISO 4217 minor units.
 - `src/Application/RegionalFoundation/` - settings, reference catalogues and quantity conversion.
 - `src/Domain/TenantPlacement/TenantPlacement.cs` - region and residency country.
 - `src/Application/Eudr/` and `src/Infrastructure/Integrations/EuPesticidesRegulatoryAdapter.cs` - EU compliance already built.

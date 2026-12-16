@@ -1,3 +1,4 @@
+using EdgIQ.MurimiOS.Domain.Common;
 using System.Text.Json;
 using EdgIQ.MurimiOS.Domain.SupplyContract;
 
@@ -23,6 +24,6 @@ public static class ContractPricing
             throw new InvalidOperationException("No effective contract price applies to this quantity and quality grade.");
         return new(selected?.Id, selected?.Method ?? ContractPricingMethod.Fixed, quantity,
             string.IsNullOrWhiteSpace(qualityGrade) ? null : qualityGrade.Trim(), unitPrice.Value, currency,
-            decimal.Round(quantity * unitPrice.Value, 2, MidpointRounding.AwayFromZero), effectiveOn);
+            Iso4217.Round(quantity * unitPrice.Value, currency), effectiveOn);
     }
 }

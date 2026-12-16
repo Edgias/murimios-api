@@ -42,10 +42,19 @@ public readonly record struct Money
 
     public Money Multiply(decimal multiplier) => new(Amount * multiplier, Currency);
 
+    /// <summary>ISO 4217 minor units of the currency (2 when the code is not in the ISO list).</summary>
+    public int MinorUnits => Iso4217.MinorUnits(Currency.Value);
+
+    /// <summary>Rounds half away from zero to the decimal places the currency is stored with.</summary>
+    public Money Round() => new(Iso4217.Round(Amount, Currency.Value), Currency);
+
+    /// <summary>Formats as "CODE amount" with the locale's separators and the currency's ISO minor units.</summary>
     public string Format(string locale)
     {
         CultureInfo culture = CultureInfo.GetCultureInfo(locale);
-        return $"{Currency.Value} {Amount.ToString("N2", culture)}";
+        int decimals = MinorUnits;
+        decimal rounded = decimal.Round(Amount, decimals, MidpointRounding.AwayFromZero);
+        return $"{Currency.Value} {rounded.ToString("N" + decimals.ToString(CultureInfo.InvariantCulture), culture)}";
     }
 
     private void EnsureSameCurrency(Money other)

@@ -63,7 +63,7 @@ public sealed class CropPlanAllocation : TenantEntity
     public string Currency { get; private set; } = string.Empty;
     public DateOnly PlannedSowingDate { get; private set; }
     public DateOnly PlannedHarvestDate { get; private set; }
-    public decimal PlannedRevenue => decimal.Round(TargetYield * TargetPricePerCanonicalUnit, 2, MidpointRounding.AwayFromZero);
+    public decimal PlannedRevenue => Iso4217.Round(TargetYield * TargetPricePerCanonicalUnit, Currency);
 
     private static string Text(string? value, string parameter, int maximum)
     {

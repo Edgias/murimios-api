@@ -80,7 +80,7 @@ public sealed class ReconcileAccountingHandler(IPlatformDbContext db, IOrganisat
             }
             results.Add(new AccountingReconciliation(Guid.NewGuid(), batch.Id, line.Id, transactionId,
                 transactionId is null ? AccountingMatchStatus.Exception : AccountingMatchStatus.Matched,
-                difference, request.AmountTolerance, now, actor.Subject, notes));
+                difference, request.AmountTolerance, now, actor.Subject, notes, line.Currency));
         }
         bool hasExceptions = results.Any(x => x.Status == AccountingMatchStatus.Exception);
         batch.CompleteReconciliation(hasExceptions, now, actor.Subject);

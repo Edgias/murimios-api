@@ -31,6 +31,12 @@ internal static class TenantRegionalSettingsConfiguration
 
         settings.Property(x => x.TemperatureUnit).HasMaxLength(20);
 
+        settings.Property(x => x.SecondaryCurrencies).HasColumnType("character varying(3)[]").HasDefaultValueSql("'{}'");
+
+        settings.Property(x => x.MarketProfileVersion).HasMaxLength(20);
+
+        settings.Ignore(x => x.AcceptedCurrencies);
+
         settings.HasIndex(x => x.TenantId).IsUnique();
 
     }
