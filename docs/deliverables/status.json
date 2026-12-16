@@ -364,7 +364,7 @@
         "src/Application/PublicEnterprise",
         "murimios-app:"
       ],
-      "next_action": "Harvest-lot public resolver exists. Finished/livestock-product disclosure, branded pages, legal review and edge protection remain."
+      "next_action": "Public resolver covers harvest lots, finished products (storage lots and deliveries, multi-origin with mass shares) and livestock dispatches with a withdrawal-period block (task 15). Branded pages, legal review and edge protection remain."
     },
     {
       "id": "D022",

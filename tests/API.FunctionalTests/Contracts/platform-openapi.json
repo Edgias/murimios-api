@@ -5865,12 +5865,21 @@
           },
           "harvestLotId": {
             "format": "uuid",
+            "nullable": true,
             "type": "string"
           },
           "id": {
             "format": "uuid",
             "nullable": true,
             "type": "string"
+          },
+          "objectId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "objectType": {
+            "$ref": "#/components/schemas/TraceObjectType"
           }
         },
         "type": "object"
@@ -7535,7 +7544,8 @@
           2,
           3,
           4,
-          5
+          5,
+          6
         ],
         "format": "int32",
         "type": "integer"

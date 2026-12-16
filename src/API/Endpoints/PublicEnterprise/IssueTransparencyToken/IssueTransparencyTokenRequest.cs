@@ -8,4 +8,6 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 
 namespace EdgIQ.MurimiOS.API.Endpoints.PublicEnterprise.IssueTransparencyToken;
-public sealed record IssueTransparencyTokenRequest(Guid? Id, Guid HarvestLotId, DateTimeOffset? ExpiresAt);
+/// <summary>Give <c>harvestLotId</c>, or <c>objectType</c> (3 storage lot, 4 delivery, 6 livestock dispatch) with <c>objectId</c>.</summary>
+public sealed record IssueTransparencyTokenRequest(Guid? Id, Guid? HarvestLotId, DateTimeOffset? ExpiresAt,
+    global::EdgIQ.MurimiOS.Domain.TraceEvent.TraceObjectType? ObjectType = null, Guid? ObjectId = null);
