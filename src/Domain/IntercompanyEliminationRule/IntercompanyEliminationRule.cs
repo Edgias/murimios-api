@@ -22,7 +22,7 @@ public sealed class IntercompanyEliminationRule : TenantEntity
         SellerCompanyId = sellerCompanyId; BuyerCompanyId = buyerCompanyId;
         RuleKey = LegalCompany.Required(ruleKey, 120).ToLowerInvariant(); RuleVersion = ruleVersion;
         Name = LegalCompany.Required(name, 240); Currency = new CurrencyCode(currency).Value;
-        BalancingTolerance = decimal.Round(balancingTolerance, 2, MidpointRounding.AwayFromZero);
+        BalancingTolerance = Iso4217.Round(balancingTolerance, Currency);
         EffectiveFrom = effectiveFrom; EffectiveTo = effectiveTo; CreatedBy = LegalCompany.Required(createdBy, 240);
         Status = EliminationRuleStatus.Draft;
     }

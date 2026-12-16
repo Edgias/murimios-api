@@ -2555,11 +2555,23 @@ namespace Edgias.MurimiOS.Infrastructure.Platform.Migrations
                         .HasColumnType("character varying(40)")
                         .HasColumnName("locale");
 
+                    b.Property<string>("MarketProfileVersion")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("market_profile_version");
+
                     b.Property<string>("MassUnit")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasColumnName("mass_unit");
+
+                    b.Property<string[]>("SecondaryCurrencies")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("character varying(3)[]")
+                        .HasColumnName("secondary_currencies")
+                        .HasDefaultValueSql("'{}'");
 
                     b.Property<string>("TemperatureUnit")
                         .IsRequired()

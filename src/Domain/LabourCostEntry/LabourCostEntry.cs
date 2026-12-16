@@ -23,7 +23,7 @@ public sealed class LabourCostEntry : TenantEntity
         OccurredAt = occurredAt.ToUniversalTime(); EnteredDurationHours = durationHours;
         DurationMinutes = decimal.Round(durationHours * 60m, 4, MidpointRounding.AwayFromZero);
         HourlyRate = hourlyRate; Currency = new CurrencyCode(currency).Value;
-        TotalCost = decimal.Round(durationHours * hourlyRate, 2, MidpointRounding.AwayFromZero);
+        TotalCost = Iso4217.Round(durationHours * hourlyRate, Currency);
         Notes = Optional(notes, 2_000);
     }
 

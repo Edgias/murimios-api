@@ -11,7 +11,7 @@ internal static class PutSettingsEndpoint
 {
     internal static void Map(IEndpointRouteBuilder api)
     {
-        api.MapPut("/settings/regional", async Task<IResult> (UpdateRegionalSettingsRequest request, EdgIQ.Dispatcher.ISender sender, CancellationToken cancellationToken) => (await sender.Send(new global::EdgIQ.MurimiOS.Application.RegionalFoundation.PutSettings.PutSettingsCommand(new global::EdgIQ.MurimiOS.Application.RegionalFoundation.PutSettings.UpdateRegionalSettingsRequest(request.CountryCode, request.CurrencyCode, request.Locale, request.TimeZone, request.CropYearStartMonth, request.AreaUnit, request.MassUnit, request.VolumeUnit, request.TemperatureUnit)), cancellationToken)).ToHttpResult())
+        api.MapPut("/settings/regional", async Task<IResult> (UpdateRegionalSettingsRequest request, EdgIQ.Dispatcher.ISender sender, CancellationToken cancellationToken) => (await sender.Send(new global::EdgIQ.MurimiOS.Application.RegionalFoundation.PutSettings.PutSettingsCommand(new global::EdgIQ.MurimiOS.Application.RegionalFoundation.PutSettings.UpdateRegionalSettingsRequest(request.CountryCode, request.CurrencyCode, request.Locale, request.TimeZone, request.CropYearStartMonth, request.AreaUnit, request.MassUnit, request.VolumeUnit, request.TemperatureUnit, request.SecondaryCurrencies)), cancellationToken)).ToHttpResult())
             .WithTags("Settings")
             .RequireAuthorization(PlatformPermissions.SettingsManage);
 

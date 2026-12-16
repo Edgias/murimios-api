@@ -19,6 +19,7 @@ public static class RegionalFoundationEndpoints
         global::EdgIQ.MurimiOS.API.Endpoints.RegionalFoundation.GetSettings.GetSettingsEndpoint.Map(api);
         global::EdgIQ.MurimiOS.API.Endpoints.RegionalFoundation.PutSettings.PutSettingsEndpoint.Map(api);
         global::EdgIQ.MurimiOS.API.Endpoints.RegionalFoundation.GetUnits.GetUnitsEndpoint.Map(api);
+        global::EdgIQ.MurimiOS.API.Endpoints.RegionalFoundation.GetMarketProfiles.GetMarketProfilesEndpoint.Map(api);
         global::EdgIQ.MurimiOS.API.Endpoints.RegionalFoundation.ConvertQuantity.ConvertQuantityEndpoint.Map(api);
         global::EdgIQ.MurimiOS.API.Endpoints.RegionalFoundation.GetCatalogues.GetCataloguesEndpoint.Map(api);
         global::EdgIQ.MurimiOS.API.Endpoints.RegionalFoundation.CreateCatalogue.CreateCatalogueEndpoint.Map(api);

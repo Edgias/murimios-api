@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Net;
 using System.Reflection;
 using System.Text.RegularExpressions;
+using EdgIQ.MurimiOS.Application.Common.Localization;
 using EdgIQ.MurimiOS.Application.Common.Notifications;
 
 namespace EdgIQ.MurimiOS.Infrastructure.Notifications;
@@ -17,7 +18,7 @@ public sealed record RenderedNotification(string Culture, string Subject, string
 /// </summary>
 public sealed partial class NotificationTemplateRenderer
 {
-    public const string DefaultCulture = "en";
+    public const string DefaultCulture = LocaleFallback.DefaultCulture;
     private const string ResourcePrefix = "MurimiOS.NotificationTemplates.";
 
     private readonly Assembly assembly;
@@ -58,18 +59,7 @@ public sealed partial class NotificationTemplateRenderer
         throw new InvalidOperationException($"No notification template '{key}' exists.");
     }
 
-    private static IEnumerable<string> CultureChain(string? requested)
-    {
-        if (!string.IsNullOrWhiteSpace(requested))
-        {
-            CultureInfo? culture = null;
-            try { culture = CultureInfo.GetCultureInfo(requested.Trim()); }
-            catch (CultureNotFoundException) { }
-            for (; culture is not null && !string.IsNullOrEmpty(culture.Name); culture = culture.Parent)
-                yield return culture.Name.ToLowerInvariant();
-        }
-        yield return DefaultCulture;
-    }
+    private static IEnumerable<string> CultureChain(string? requested) => LocaleFallback.Chain(requested);
 
     private string Load(string culture, string key, string extension)
     {
