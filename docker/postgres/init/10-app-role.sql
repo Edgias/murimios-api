@@ -40,12 +40,13 @@ CREATE SCHEMA IF NOT EXISTS analytics;
 CREATE SCHEMA IF NOT EXISTS external_api;
 CREATE SCHEMA IF NOT EXISTS retail;
 CREATE SCHEMA IF NOT EXISTS enterprise;
+CREATE SCHEMA IF NOT EXISTS identity;
 
-GRANT USAGE ON SCHEMA access, platform, farm, production, operations, inventory, evidence, reporting, livestock, sync, messaging, notifications, configuration, traceability, supply, planning, finance, integrations, insights, imports, compliance, connected, analytics, external_api, retail, enterprise TO murimios_app;
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA access, platform, farm, production, operations, inventory, evidence, reporting, livestock, sync, messaging, notifications, configuration, traceability, supply, planning, finance, integrations, insights, imports, compliance, connected, analytics, external_api, retail, enterprise TO murimios_app;
-GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA access, platform, farm, production, operations, inventory, evidence, reporting, livestock, sync, messaging, notifications, configuration, traceability, supply, planning, finance, integrations, insights, imports, compliance, connected, analytics, external_api, retail, enterprise TO murimios_app;
+GRANT USAGE ON SCHEMA access, platform, farm, production, operations, inventory, evidence, reporting, livestock, sync, messaging, notifications, configuration, traceability, supply, planning, finance, integrations, insights, imports, compliance, connected, analytics, external_api, retail, enterprise, identity TO murimios_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA access, platform, farm, production, operations, inventory, evidence, reporting, livestock, sync, messaging, notifications, configuration, traceability, supply, planning, finance, integrations, insights, imports, compliance, connected, analytics, external_api, retail, enterprise, identity TO murimios_app;
+GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA access, platform, farm, production, operations, inventory, evidence, reporting, livestock, sync, messaging, notifications, configuration, traceability, supply, planning, finance, integrations, insights, imports, compliance, connected, analytics, external_api, retail, enterprise, identity TO murimios_app;
 
-ALTER DEFAULT PRIVILEGES IN SCHEMA access, platform, farm, production, operations, inventory, evidence, reporting, livestock, sync, messaging, notifications, configuration, traceability, supply, planning, finance, integrations, insights, imports, compliance, connected, analytics, external_api, retail, enterprise
+ALTER DEFAULT PRIVILEGES IN SCHEMA access, platform, farm, production, operations, inventory, evidence, reporting, livestock, sync, messaging, notifications, configuration, traceability, supply, planning, finance, integrations, insights, imports, compliance, connected, analytics, external_api, retail, enterprise, identity
     GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO murimios_app;
-ALTER DEFAULT PRIVILEGES IN SCHEMA access, platform, farm, production, operations, inventory, evidence, reporting, livestock, sync, messaging, notifications, configuration, traceability, supply, planning, finance, integrations, insights, imports, compliance, connected, analytics, external_api, retail, enterprise
+ALTER DEFAULT PRIVILEGES IN SCHEMA access, platform, farm, production, operations, inventory, evidence, reporting, livestock, sync, messaging, notifications, configuration, traceability, supply, planning, finance, integrations, insights, imports, compliance, connected, analytics, external_api, retail, enterprise, identity
     GRANT USAGE, SELECT, UPDATE ON SEQUENCES TO murimios_app;

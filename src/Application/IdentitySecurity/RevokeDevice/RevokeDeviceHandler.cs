@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using EdgIQ.MurimiOS.Application.Common.Abstractions;
+using EdgIQ.MurimiOS.Application.Common.Authentication;
 using EdgIQ.MurimiOS.Domain.IdentityDevice;
 using EdgIQ.MurimiOS.Domain.IdentitySession;
 using EdgIQ.MurimiOS.Domain.SecurityEvent;
@@ -17,15 +18,16 @@ using IdentitySessionStatus = global::EdgIQ.MurimiOS.Domain.IdentitySession.Iden
 using SecurityEvent = global::EdgIQ.MurimiOS.Domain.SecurityEvent.SecurityEvent;
 using SecurityEventOutcome = global::EdgIQ.MurimiOS.Domain.SecurityEvent.SecurityEventOutcome;
 
-public sealed class RevokeDeviceHandler(IPlatformDbContext db, TenantDatabaseRoutingScope routing, IRequestActorContext actor, UseCaseContext context) : IRequestHandler<RevokeDeviceCommand, UseCaseResult>
+public sealed class RevokeDeviceHandler(IPlatformDbContext db, TenantDatabaseRoutingScope routing, IRequestActorContext actor, UseCaseContext context, IAccountService accounts) : IRequestHandler<RevokeDeviceCommand, UseCaseResult>
 {
-    public Task<UseCaseResult> Handle(RevokeDeviceCommand message, CancellationToken cancellationToken) => RevokeDeviceAsync(message.deviceId, message.request, db, routing, actor, context, cancellationToken);
+    public Task<UseCaseResult> Handle(RevokeDeviceCommand message, CancellationToken cancellationToken) => RevokeDeviceAsync(message.deviceId, message.request, db, routing, actor, context, accounts, cancellationToken);
 
     private static async Task<UseCaseResult> RevokeDeviceAsync(Guid deviceId, SecurityReasonRequest request, IPlatformDbContext db,
-        TenantDatabaseRoutingScope routing, IRequestActorContext actor, UseCaseContext context, CancellationToken ct)
+        TenantDatabaseRoutingScope routing, IRequestActorContext actor, UseCaseContext context, IAccountService accounts, CancellationToken ct)
     {
         using IDisposable control = routing.EnterControlPlane(); IdentityDevice? device = await db.IdentityDevices.SingleOrDefaultAsync(x => x.Id == deviceId, ct); if (device is null) return UseCaseResults.NotFound();
-        try { DateTimeOffset now = DateTimeOffset.UtcNow; device.Revoke(now, actor.Subject, request.Reason); IdentitySession[] sessions = await db.IdentitySessions.Where(x => x.DeviceId == device.Id && x.Status == IdentitySessionStatus.Active).ToArrayAsync(ct); foreach (IdentitySession session in sessions) session.Revoke(now, actor.Subject, "Device revoked: " + request.Reason); db.SecurityEvents.Add(Event("DeviceRevoked", actor.Subject, null, device.Id, context, new { request.Reason, sessionsRevoked = sessions.Length }, now)); await db.SaveChangesAsync(ct); return UseCaseResults.Ok(new { device, sessionsRevoked = sessions.Length }); }
+        try { DateTimeOffset now = DateTimeOffset.UtcNow; device.Revoke(now, actor.Subject, request.Reason); IdentitySession[] sessions = await db.IdentitySessions.Where(x => x.DeviceId == device.Id && x.Status == IdentitySessionStatus.Active).ToArrayAsync(ct); foreach (IdentitySession session in sessions) session.Revoke(now, actor.Subject, "Device revoked: " + request.Reason); db.SecurityEvents.Add(Event("DeviceRevoked", actor.Subject, null, device.Id, context, new { request.Reason, sessionsRevoked = sessions.Length }, now)); await db.SaveChangesAsync(ct);
+            await accounts.RevokeSessionsAsync(sessions.Select(x => x.SessionKeyHash).ToArray(), "tenant-device-revoked", ct); return UseCaseResults.Ok(new { device, sessionsRevoked = sessions.Length }); }
         catch (Exception e) when (e is ArgumentException or InvalidOperationException) { return Conflict("device_revocation_invalid", e.Message); }
     }
 

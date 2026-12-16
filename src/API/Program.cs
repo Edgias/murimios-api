@@ -2,6 +2,7 @@ using EdgIQ.MurimiOS.API.Infrastructure.Extensions;
 using EdgIQ.MurimiOS.Infrastructure.DependencyInjection;
 using EdgIQ.MurimiOS.API.Infrastructure.Access;
 using EdgIQ.MurimiOS.Infrastructure.Identity;
+using EdgIQ.MurimiOS.Infrastructure.Identity.Accounts;
 using EdgIQ.MurimiOS.Application.Common.Abstractions;
 using EdgIQ.MurimiOS.API.Endpoints.Platform;
 using EdgIQ.MurimiOS.API.Endpoints.SaasControlPlane;
@@ -111,6 +112,7 @@ builder.Services.AddMurimiOSLivestockAdapters();
 string platformConnection = builder.Configuration.GetConnectionString("MurimiOS")
     ?? throw new InvalidOperationException("ConnectionStrings:MurimiOS is required.");
 builder.Services.AddMurimiOSTenantRouting(builder.Configuration, platformConnection);
+AccountIdentityOptions accountOptions = builder.Services.AddMurimiOSAccounts(builder.Configuration, builder.Environment.IsDevelopment());
 var rabbitOptions = new RabbitMqPublisherOptions();
 builder.Configuration.GetSection("RabbitMq").Bind(rabbitOptions);
 IHealthChecksBuilder healthChecks = builder.Services.AddHealthChecks()
@@ -123,6 +125,7 @@ if (scannerProvider.Equals("ClamAv", StringComparison.OrdinalIgnoreCase))
     healthChecks.AddCheck("clamav", new ClamAvHealthCheck(clamAvOptions), failureStatus: HealthStatus.Degraded, tags: ["ready"]);
 
 const string authenticationSelector = "MurimiOSAuthentication";
+bool externalAuthorityConfigured = !string.IsNullOrWhiteSpace(builder.Configuration["Authentication:Authority"]);
 bool developmentHeaderEnabled = builder.Environment.IsDevelopment()
     && builder.Configuration.GetValue("Authentication:AllowDevelopmentTenantHeader", false);
 builder.Services.AddAuthentication(options =>
@@ -132,15 +135,25 @@ builder.Services.AddAuthentication(options =>
     })
     .AddPolicyScheme(authenticationSelector, authenticationSelector, options =>
     {
-        options.ForwardDefaultSelector = context => developmentHeaderEnabled
-            && !context.Request.Headers.Authorization.ToString().StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
-                ? DevelopmentHeaderAuthenticationHandler.SchemeName
-                : JwtBearerDefaults.AuthenticationScheme;
+        options.ForwardDefaultSelector = context =>
+        {
+            string authorization = context.Request.Headers.Authorization.ToString();
+            bool bearer = authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase);
+            if (developmentHeaderEnabled && !bearer) return DevelopmentHeaderAuthenticationHandler.SchemeName;
+            // MurimiOS's own opaque tokens by default; JWTs go to the optional external OIDC authority.
+            return externalAuthorityConfigured && bearer && authorization[7..].Trim().Count(x => x == '.') == 2
+                ? JwtBearerDefaults.AuthenticationScheme
+                : AccountService.BearerScheme;
+        };
+    })
+    .AddBearerToken(AccountService.BearerScheme, options =>
+    {
+        options.BearerTokenExpiration = TimeSpan.FromMinutes(accountOptions.AccessTokenMinutes);
+        options.RefreshTokenExpiration = TimeSpan.FromDays(accountOptions.SessionDays);
     })
     .AddJwtBearer(options =>
     {
-        string? authority = builder.Configuration["Authentication:Authority"];
-        if (!string.IsNullOrWhiteSpace(authority)) options.Authority = authority;
+        if (externalAuthorityConfigured) options.Authority = builder.Configuration["Authentication:Authority"];
         options.Audience = builder.Configuration["Authentication:Audience"];
         options.RequireHttpsMetadata = builder.Configuration.GetValue("Authentication:RequireHttpsMetadata", true);
         options.MapInboundClaims = false;

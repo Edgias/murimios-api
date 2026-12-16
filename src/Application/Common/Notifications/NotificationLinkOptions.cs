@@ -11,6 +11,11 @@ public sealed class NotificationLinkOptions
     public string BaseUrl { get; set; } = string.Empty;
     public string SupplierInvitationPath { get; set; } = "/supplier-portal/invitations/accept#token={token}";
     public string SupplierSelfServicePath { get; set; } = "/supplier-portal/actions#token={token}";
+    public string AccountEmailConfirmationPath { get; set; } = "/account/confirm-email#token={token}";
+    public string AccountPasswordResetPath { get; set; } = "/account/reset-password#token={token}";
+    public string AccountInvitationPath { get; set; } = "/account/accept-invitation#token={token}";
+    /// <summary>Where an invitation for an account that already has a password points; no token.</summary>
+    public string AccountSignInPath { get; set; } = "/account/sign-in";
 
     public bool IsConfigured => Uri.TryCreate(BaseUrl, UriKind.Absolute, out Uri? uri)
         && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp);
@@ -28,10 +33,11 @@ public sealed class NotificationLinkOptions
     {
         if (!string.IsNullOrWhiteSpace(BaseUrl) && !IsConfigured)
             throw new InvalidOperationException("Notifications:Links:BaseUrl must be an absolute http or https URL.");
-        foreach (string path in new[] { SupplierInvitationPath, SupplierSelfServicePath })
+        foreach (string path in new[] { SupplierInvitationPath, SupplierSelfServicePath,
+            AccountEmailConfirmationPath, AccountPasswordResetPath, AccountInvitationPath })
         {
             if (string.IsNullOrWhiteSpace(path) || !path.StartsWith('/') || path.StartsWith("//", StringComparison.Ordinal) || !path.Contains("{token}", StringComparison.Ordinal))
-                throw new InvalidOperationException("Supplier link paths must be application-relative and contain {token}.");
+                throw new InvalidOperationException("Notification link paths must be application-relative and contain {token}.");
         }
     }
 }

@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using EdgIQ.MurimiOS.API.Infrastructure.Access;
 using EdgIQ.MurimiOS.Application.Common.Abstractions;
+using EdgIQ.MurimiOS.Application.Common.Authentication;
 using EdgIQ.MurimiOS.Domain.IdentityDevice;
 using EdgIQ.MurimiOS.Domain.IdentitySession;
 using EdgIQ.MurimiOS.Domain.SecurityEvent;
@@ -35,27 +36,34 @@ public sealed class IdentitySecurityOptions
         if (SessionTouchMinutes is < 1 or > 60 || string.IsNullOrWhiteSpace(MfaClaimType) || MfaAcceptedValues.Length == 0)
             throw new InvalidOperationException("Authentication session and MFA configuration is invalid.");
         if (environment.IsDevelopment()) return;
+        // MurimiOS issues its own tokens (ASP.NET Core Identity). An external OIDC authority is optional and,
+        // when configured, must be HTTPS with an audience.
         string authority = configuration["Authentication:Authority"] ?? "";
-        string audience = configuration["Authentication:Audience"] ?? "";
-        if (!Uri.TryCreate(authority, UriKind.Absolute, out Uri? uri) || uri.Scheme != Uri.UriSchemeHttps)
-            throw new InvalidOperationException("Production Authentication:Authority must be an absolute HTTPS identity-provider URL.");
-        if (string.IsNullOrWhiteSpace(audience)) throw new InvalidOperationException("Production Authentication:Audience is required.");
-        if (!configuration.GetValue("Authentication:RequireHttpsMetadata", true))
-            throw new InvalidOperationException("Production identity-provider metadata must require HTTPS.");
+        if (!string.IsNullOrWhiteSpace(authority))
+        {
+            string audience = configuration["Authentication:Audience"] ?? "";
+            if (!Uri.TryCreate(authority, UriKind.Absolute, out Uri? uri) || uri.Scheme != Uri.UriSchemeHttps)
+                throw new InvalidOperationException("Production Authentication:Authority must be an absolute HTTPS identity-provider URL when set.");
+            if (string.IsNullOrWhiteSpace(audience)) throw new InvalidOperationException("Production Authentication:Audience is required with an external authority.");
+            if (!configuration.GetValue("Authentication:RequireHttpsMetadata", true))
+                throw new InvalidOperationException("Production identity-provider metadata must require HTTPS.");
+        }
+        if (!RequireMfaForWrites) throw new InvalidOperationException("Production Authentication:Security:RequireMfaForWrites must be true.");
+        if (!Uri.TryCreate(configuration["Notifications:Links:BaseUrl"], UriKind.Absolute, out Uri? links) || links.Scheme != Uri.UriSchemeHttps)
+            throw new InvalidOperationException("Production Notifications:Links:BaseUrl must be an absolute HTTPS URL; account emails link to it.");
     }
 }
 
 public sealed class IdentitySecurityMiddleware(RequestDelegate next)
 {
     public async Task InvokeAsync(HttpContext context, IPlatformDbContext db, TenantDatabaseRoutingScope routing,
-        IRequestActorContext actor, IdentitySecurityOptions options, IWebHostEnvironment environment, TimeProvider timeProvider)
+        IRequestActorContext actor, IdentitySecurityOptions options, IWebHostEnvironment environment, TimeProvider timeProvider,
+        IAccountService accounts)
     {
         if (!actor.IsResolved || context.Request.Path.StartsWithSegments("/api/public/v1"))
         { await next(context); return; }
 
-        bool developmentBypass = environment.IsDevelopment() && options.AllowDevelopmentBypass
-            && context.User.HasClaim("auth_method", DevelopmentHeaderAuthenticationHandler.AuthenticationMethod);
-        bool mfa = developmentBypass || HasMfa(context.User, options);
+        bool mfa = SatisfiesMfa(context.User, options, environment);
         DateTimeOffset now = timeProvider.GetUtcNow();
         if (options.RequireMfaForWrites && !IsRead(context.Request.Method) && !mfa)
         {
@@ -74,6 +82,13 @@ public sealed class IdentitySecurityMiddleware(RequestDelegate next)
         }
         DateTimeOffset authenticatedAt = TryUnixClaim(context.User, "auth_time", out DateTimeOffset issued) ? issued : now;
         string sessionHash = Hash(rawSession);
+        // Tokens issued by MurimiOS itself: sign-out and revocation in any tenant end the account session everywhere.
+        if (context.User.HasClaim("auth_method", AccountClaimTypes.PasswordMethod)
+            && !await accounts.IsSessionActiveAsync(sessionHash, context.RequestAborted))
+        {
+            await Results.Json(new { code = "session_revoked", message = "The authenticated device or session is no longer permitted." }, statusCode: StatusCodes.Status401Unauthorized).ExecuteAsync(context);
+            return;
+        }
         string? rawDevice = context.User.FindFirst("device_id")?.Value ?? context.Request.Headers["X-Device-Id"].FirstOrDefault();
         string? deviceHash = string.IsNullOrWhiteSpace(rawDevice) ? null : Hash(rawDevice);
         bool rejected = false; string rejectionCode = ""; IdentitySession? session = null; IdentityDevice? device = null;
@@ -119,6 +134,12 @@ public sealed class IdentitySecurityMiddleware(RequestDelegate next)
         }
         await next(context);
     }
+
+    /// <summary>True when the principal used a second factor, or is the Development header identity with the bypass on.</summary>
+    public static bool SatisfiesMfa(ClaimsPrincipal principal, IdentitySecurityOptions options, IWebHostEnvironment environment) =>
+        (environment.IsDevelopment() && options.AllowDevelopmentBypass
+            && principal.HasClaim("auth_method", DevelopmentHeaderAuthenticationHandler.AuthenticationMethod))
+        || HasMfa(principal, options);
 
     private static bool HasMfa(ClaimsPrincipal principal, IdentitySecurityOptions options) => principal.FindAll(options.MfaClaimType)
         .SelectMany(x => x.Value.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))

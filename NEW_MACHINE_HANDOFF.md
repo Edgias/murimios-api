@@ -144,6 +144,7 @@ dotnet build MurimiOS.sln --no-restore -m:1 -nr:false -p:UseSharedCompilation=fa
 dotnet test MurimiOS.sln --no-build --no-restore -m:1 -nr:false
 $env:ASPNETCORE_ENVIRONMENT = 'Development'
 dotnet ef migrations has-pending-model-changes --project src/Infrastructure --startup-project src/API --context PlatformDbContext --no-build
+dotnet ef migrations has-pending-model-changes --project src/Infrastructure --startup-project src/API --context AccountIdentityDbContext --no-build
 Push-Location WebApp
 npm ci
 npm run build
@@ -163,6 +164,7 @@ docker compose -f compose.dev.yaml up -d
 $env:ASPNETCORE_ENVIRONMENT = 'Development'
 $env:DOTNET_ENVIRONMENT = 'Development'
 dotnet ef database update --project src/Infrastructure --startup-project src/API --context PlatformDbContext
+dotnet ef database update --project src/Infrastructure --startup-project src/API --context AccountIdentityDbContext
 dotnet run --project tools/SeedData -- --help
 dotnet run --project tools/SeedData
 dotnet run --project src/API --urls http://localhost:5000
@@ -183,6 +185,7 @@ docker compose -f compose.dev.yaml exec postgres psql -U murimios -d postgres -c
 Get-Content docker/postgres/init/10-app-role.sql | docker compose -f compose.dev.yaml exec -T postgres psql -U murimios -d murimios_verify -v ON_ERROR_STOP=1
 $env:MURIMIOS_DB = 'Host=localhost;Port=55432;Database=murimios_verify;Username=murimios;Password=murimios-dev'
 dotnet ef database update --project src/Infrastructure --startup-project src/API --context PlatformDbContext
+dotnet ef database update --project src/Infrastructure --startup-project src/API --context AccountIdentityDbContext
 $env:MURIMIOS_TEST_CONNECTION = 'Host=localhost;Port=55432;Database=murimios_verify;Username=murimios_app;Password=murimios-app-dev;Include Error Detail=true'
 $env:MURIMIOS_RUN_INTEGRATION_TESTS = '1'
 # Optional: a second migrated database enables the worker database-routing test.
@@ -190,6 +193,7 @@ docker compose -f compose.dev.yaml exec postgres psql -U murimios -d postgres -c
 (Get-Content docker/postgres/init/10-app-role.sql) -replace 'DATABASE murimios TO','DATABASE murimios_verify_dedicated TO' | docker compose -f compose.dev.yaml exec -T postgres psql -U murimios -d murimios_verify_dedicated -v ON_ERROR_STOP=1
 $env:MURIMIOS_DB = 'Host=localhost;Port=55432;Database=murimios_verify_dedicated;Username=murimios;Password=murimios-dev'
 dotnet ef database update --project src/Infrastructure --startup-project src/API --context PlatformDbContext
+dotnet ef database update --project src/Infrastructure --startup-project src/API --context AccountIdentityDbContext
 $env:MURIMIOS_TEST_SECOND_CONNECTION = 'Host=localhost;Port=55432;Database=murimios_verify_dedicated;Username=murimios_app;Password=murimios-app-dev;Include Error Detail=true'
 dotnet test tests/API.FunctionalTests --no-build --filter 'FullyQualifiedName!~ApiLoadTests'
 $env:MURIMIOS_RUN_LOAD_TESTS = '1'

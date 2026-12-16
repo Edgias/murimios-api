@@ -417,15 +417,18 @@
     {
       "id": "D025",
       "title": "Production IdP, MFA and recovery integration",
-      "state": "partial_unverified",
+      "state": "implemented_core_unverified",
       "depends_on": [
         "D001"
       ],
       "code_paths": [
         "src/Application/IdentitySecurity",
+        "src/Application/Authentication",
+        "src/Infrastructure/Identity/Accounts",
+        "src/API/Endpoints/Authentication/AuthenticationEndpoints.cs",
         "src/API/Infrastructure/Tenancy/IdentitySecurityMiddleware.cs"
       ],
-      "next_action": "Provider-neutral controls exist; select OIDC provider, map trusted MFA/session claims and implement verified recovery-event adapter and credential delivery."
+      "next_action": "MurimiOS hosts its own ASP.NET Core Identity accounts (task 17): register, email confirmation, sign-in with lockout, TOTP and recovery codes, rotating refresh tokens, revocation-aware sessions, recovery completion and first-owner invitation. Remaining: PWA token flow in murimios-app, SMTP and link base URL in the hosted environment (task 22), and acceptance with real mailboxes and authenticator apps. External enterprise OIDC is deferred."
     },
     {
       "id": "D026",

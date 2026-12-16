@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using EdgIQ.MurimiOS.Application.Common.Abstractions;
+using EdgIQ.MurimiOS.Application.Common.Authentication;
 using EdgIQ.MurimiOS.Domain.IdentitySession;
 using EdgIQ.MurimiOS.Domain.SecurityEvent;
 using Microsoft.EntityFrameworkCore;
@@ -14,15 +15,17 @@ using IdentitySession = global::EdgIQ.MurimiOS.Domain.IdentitySession.IdentitySe
 using SecurityEvent = global::EdgIQ.MurimiOS.Domain.SecurityEvent.SecurityEvent;
 using SecurityEventOutcome = global::EdgIQ.MurimiOS.Domain.SecurityEvent.SecurityEventOutcome;
 
-public sealed class RevokeSessionHandler(IPlatformDbContext db, TenantDatabaseRoutingScope routing, IRequestActorContext actor, UseCaseContext context) : IRequestHandler<RevokeSessionCommand, UseCaseResult>
+public sealed class RevokeSessionHandler(IPlatformDbContext db, TenantDatabaseRoutingScope routing, IRequestActorContext actor, UseCaseContext context, IAccountService accounts) : IRequestHandler<RevokeSessionCommand, UseCaseResult>
 {
-    public Task<UseCaseResult> Handle(RevokeSessionCommand message, CancellationToken cancellationToken) => RevokeSessionAsync(message.sessionId, message.request, db, routing, actor, context, cancellationToken);
+    public Task<UseCaseResult> Handle(RevokeSessionCommand message, CancellationToken cancellationToken) => RevokeSessionAsync(message.sessionId, message.request, db, routing, actor, context, accounts, cancellationToken);
 
     private static async Task<UseCaseResult> RevokeSessionAsync(Guid sessionId, SecurityReasonRequest request, IPlatformDbContext db,
-        TenantDatabaseRoutingScope routing, IRequestActorContext actor, UseCaseContext context, CancellationToken ct)
+        TenantDatabaseRoutingScope routing, IRequestActorContext actor, UseCaseContext context, IAccountService accounts, CancellationToken ct)
     {
         using IDisposable control = routing.EnterControlPlane(); IdentitySession? session = await db.IdentitySessions.SingleOrDefaultAsync(x => x.Id == sessionId, ct); if (session is null) return UseCaseResults.NotFound();
-        try { DateTimeOffset now = DateTimeOffset.UtcNow; session.Revoke(now, actor.Subject, request.Reason); db.SecurityEvents.Add(Event("SessionRevoked", actor.Subject, session.Id, session.DeviceId, context, new { request.Reason }, now)); await db.SaveChangesAsync(ct); return UseCaseResults.Ok(session); }
+        try { DateTimeOffset now = DateTimeOffset.UtcNow; session.Revoke(now, actor.Subject, request.Reason); db.SecurityEvents.Add(Event("SessionRevoked", actor.Subject, session.Id, session.DeviceId, context, new { request.Reason }, now)); await db.SaveChangesAsync(ct);
+            // The same sid in MurimiOS's own account store stops refreshing at once.
+            await accounts.RevokeSessionsAsync([session.SessionKeyHash], "tenant-session-revoked", ct); return UseCaseResults.Ok(session); }
         catch (Exception e) when (e is ArgumentException or InvalidOperationException) { return Conflict("session_revocation_invalid", e.Message); }
     }
 
