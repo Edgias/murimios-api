@@ -1,3 +1,4 @@
+using EdgIQ.MurimiOS.Infrastructure.Data.Enterprise;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -87,7 +88,7 @@ public sealed class AnalyticsEndToEndTests
         var store = new PostgresAnalyticsMaintenanceStore(MurimiApiFactory.ConnectionString);
         // The store schedules due refreshes for every tenant, so its return value counts other tests' work too.
         // Drain the backlog the way the worker does, then assert only on this tenant's rows.
-        await DrainAsync(() => store.ScheduleEventRefreshesAsync(DateTimeOffset.UtcNow.AddMinutes(1), 1000, default));
+        await DrainAsync(() => store.ScheduleEventRefreshesAsync(DateTimeOffset.UtcNow.AddMinutes(1), 1000, WorkerTenantScope.Unrestricted("primary"), default));
         await using PlatformDbContext db = CreateDb(tenantId);
         AnalyticsRefreshRequest request = await db.AnalyticsRefreshRequests.SingleAsync(x => x.SourceOutboxMessageId == outboxId);
         Assert.Equal(1, await db.AnalyticsProjectionRuns.CountAsync(x => x.FarmId == farmId && x.TriggerType == "event"));
@@ -139,7 +140,7 @@ public sealed class AnalyticsEndToEndTests
         run.Succeed(completedAt, facts.Length, quality);
         await db.SaveChangesAsync();
         Assert.True(facts.Length >= 3);
-        await store.RefreshWarehouseAsync(completedAt, default);
+        await store.RefreshWarehouseAsync(completedAt, WorkerTenantScope.Unrestricted("primary"), default);
         int expectedRollups = facts.Select(x => (x.PeriodEnd, x.MetricCode, x.Unit, x.ValueKind)).Distinct().Count();
         Assert.Equal(expectedRollups, await CountForTenantAsync(tenantId,
             "select count(*) from analytics.farm_metric_rollups where farm_id=@id", farmId));
@@ -159,7 +160,7 @@ public sealed class AnalyticsEndToEndTests
         });
         Assert.Equal(HttpStatusCode.Created, scheduleResponse.StatusCode);
         Guid scheduleId = (await scheduleResponse.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
-        await DrainAsync(() => store.ScheduleDueAsync(DateTimeOffset.UtcNow, 1000, default));
+        await DrainAsync(() => store.ScheduleDueAsync(DateTimeOffset.UtcNow, 1000, WorkerTenantScope.Unrestricted("primary"), default));
         string scheduledBy = $"analytics-schedule:{scheduleId}";
         Assert.Equal(1, await db.AnalyticsProjectionRuns.CountAsync(x => x.RequestedBy == scheduledBy));
 
@@ -172,7 +173,7 @@ public sealed class AnalyticsEndToEndTests
         });
         Assert.Equal(HttpStatusCode.Created, retentionResponse.StatusCode);
         Guid policyId = (await retentionResponse.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
-        await DrainAsync(() => store.RunDueRetentionAsync(DateTimeOffset.UtcNow, 100, default));
+        await DrainAsync(() => store.RunDueRetentionAsync(DateTimeOffset.UtcNow, 100, WorkerTenantScope.Unrestricted("primary"), default));
         Assert.Equal(1, await CountForTenantAsync(tenantId,
             "select count(*) from analytics.retention_runs where policy_id=@id", policyId));
         JsonElement policies = await client.GetFromJsonAsync<JsonElement>("/api/v1/analytics/retention-policies");

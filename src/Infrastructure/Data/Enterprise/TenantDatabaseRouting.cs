@@ -78,6 +78,20 @@ public sealed class TenantDatabaseRouteResolver(TenantDatabaseRegistry registry,
 
     public void Invalidate(Guid tenantId) => cache.TryRemove(tenantId, out _);
 
+    /// <summary>
+    /// True when the tenant's active primary placement points at <paramref name="databaseKey"/>. A cached
+    /// answer that disagrees is refreshed once from the control database before returning false, so a worker
+    /// that claimed a row right after a cutover does not act on a stale route.
+    /// </summary>
+    public async Task<bool> IsPlacedInAsync(Guid tenantId, string databaseKey, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(databaseKey);
+        if (string.Equals(await ResolveDatabaseKeyAsync(tenantId, cancellationToken), databaseKey, StringComparison.OrdinalIgnoreCase))
+            return true;
+        Invalidate(tenantId);
+        return string.Equals(await ResolveDatabaseKeyAsync(tenantId, cancellationToken), databaseKey, StringComparison.OrdinalIgnoreCase);
+    }
+
     public async Task<bool> IsWriteBlockedAsync(Guid tenantId, CancellationToken cancellationToken)
     {
         await using var connection = new NpgsqlConnection(registry.ControlConnectionString);
