@@ -1,3 +1,4 @@
+using EdgIQ.MurimiOS.Domain.Common;
 using System.Diagnostics;
 using System.Text.Json;
 using EdgIQ.MurimiOS.Application.Common.Abstractions;
@@ -39,7 +40,7 @@ public sealed class RecordMachineryHandler(IPlatformDbContext db, IOrganisationS
         string? scopeError = await ValidateOperationalTargetAsync(farmId, request.CostCentreId, request.FieldOperationId,
             request.CropZoneId, request.LivestockSubjectId, request.Currency, db, cancellationToken);
         if (scopeError is not null) return Bad("machinery_scope_invalid", scopeError);
-        decimal total = decimal.Round(request.DurationHours * request.HourlyRate + request.AdditionalCost, 2, MidpointRounding.AwayFromZero);
+        decimal total = Iso4217.Round(request.DurationHours * request.HourlyRate + request.AdditionalCost, request.Currency);
         if (total <= 0) return Bad("machinery_cost_invalid", "Machinery usage must produce a positive cost.");
         Guid id = NewId(request.Id); Guid transactionId = NewId(request.TransactionId); DateTimeOffset now = clock.GetUtcNow();
         try

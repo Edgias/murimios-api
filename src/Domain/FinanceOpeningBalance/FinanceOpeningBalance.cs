@@ -22,8 +22,8 @@ public sealed class FinanceOpeningBalance : TenantEntity
         AccountCode = Required(accountCode, 80).ToUpperInvariant();
         AccountName = Required(accountName, 200);
         Direction = direction;
-        Amount = decimal.Round(amount, 2, MidpointRounding.AwayFromZero);
         Currency = new CurrencyCode(currency).Value;
+        Amount = Iso4217.Round(amount, Currency);
         AsOf = asOf;
         Reference = Required(reference, 160);
         ImportedAt = importedAt.ToUniversalTime();

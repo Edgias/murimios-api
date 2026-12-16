@@ -44,6 +44,6 @@ public sealed class CropPlanResourceBudget : TenantEntity
     public string EnteredUnit { get; private set; } = string.Empty;
     public decimal UnitCostPerCanonicalUnit { get; private set; }
     public string Currency { get; private set; } = string.Empty;
-    public decimal PlannedCost => decimal.Round(Quantity * UnitCostPerCanonicalUnit, 2, MidpointRounding.AwayFromZero);
+    public decimal PlannedCost => Iso4217.Round(Quantity * UnitCostPerCanonicalUnit, Currency);
     private static string Text(string? value, string parameter, int maximum) { string result = value?.Trim() ?? string.Empty; if (result.Length is 0 || result.Length > maximum) throw new ArgumentException($"{parameter} is required and cannot exceed {maximum} characters.", parameter); return result; }
 }

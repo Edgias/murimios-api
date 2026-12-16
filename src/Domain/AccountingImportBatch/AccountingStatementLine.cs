@@ -19,8 +19,8 @@ public sealed class AccountingStatementLine : TenantEntity
         if (!Enum.IsDefined(entryType) || amount <= 0) throw new ArgumentException("A valid entry type and positive amount are required.");
         BatchId = batchId; ExternalLineId = Required(externalLineId, nameof(externalLineId), 160);
         OccurredAt = occurredAt.ToUniversalTime(); EntryType = entryType;
-        Amount = decimal.Round(amount, 2, MidpointRounding.AwayFromZero);
-        Currency = new CurrencyCode(currency).Value; AccountCode = Required(accountCode, nameof(accountCode), 80);
+        Currency = new CurrencyCode(currency).Value;
+        Amount = Iso4217.Round(amount, Currency); AccountCode = Required(accountCode, nameof(accountCode), 80);
         Reference = Optional(reference, 160); Description = Required(description, nameof(description), 1_000);
     }
 

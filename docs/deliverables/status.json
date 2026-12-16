@@ -510,9 +510,11 @@
         "docs/adr/README.md",
         "docs/requirements/agri-platform-engineering-plan.md",
         "docs/agri-platform-development-plan.md",
-        "docs/backend-gap-audit.md"
+        "docs/backend-gap-audit.md",
+        "docs/market-profiles.md",
+        "src/Domain/MarketProfile/MarketProfile.cs"
       ],
-      "next_action": "ADR collection written 14 December 2026 in docs/adr (16 records). Owner to accept or amend the Proposed (as built) records 0001-0004 and 0007-0009 and confirm their proposed thresholds. Still to confirm with the user when execution depends on them: commodities/species/scheme/device matrix/residency/retention/pilot scope."
+      "next_action": "ADR collection written 14 December 2026 in docs/adr (16 records). Launch markets decided (ADR 0016) and implemented as market profiles on 16 December 2026 (task 27, docs/market-profiles.md): USA, 27 EU member states and Zimbabwe, South Africa, Botswana, Zambia, Tanzania, Uganda and Kenya. Owner to accept or amend the Proposed (as built) records 0001-0004 and 0007-0009 and confirm their proposed thresholds. Still to confirm with the user when execution depends on them: commodities/species/scheme/device matrix/residency/retention/pilot scope."
     },
     {
       "id": "D031",

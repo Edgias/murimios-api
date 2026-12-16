@@ -27,9 +27,9 @@ public sealed class MachineryCostEntry : TenantEntity
         MachineReference = Required(machineReference, nameof(machineReference), 160);
         OccurredAt = occurredAt.ToUniversalTime(); EnteredDurationHours = durationHours;
         DurationMinutes = decimal.Round(durationHours * 60m, 4, MidpointRounding.AwayFromZero);
-        HourlyRate = hourlyRate; AdditionalCost = decimal.Round(additionalCost, 2, MidpointRounding.AwayFromZero);
         Currency = new CurrencyCode(currency).Value;
-        TotalCost = decimal.Round(durationHours * hourlyRate + additionalCost, 2, MidpointRounding.AwayFromZero);
+        HourlyRate = hourlyRate; AdditionalCost = Iso4217.Round(additionalCost, Currency);
+        TotalCost = Iso4217.Round(durationHours * hourlyRate + additionalCost, Currency);
         Notes = Optional(notes, 2_000);
     }
 

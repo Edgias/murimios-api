@@ -17,4 +17,8 @@
     <PackageReference Include="ProjNET" Version="2.1.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Common\Localization\ServerText\*.json" LogicalName="MurimiOS.ServerText.%(Filename)%(Extension)" />
+  </ItemGroup>
+
 </Project>

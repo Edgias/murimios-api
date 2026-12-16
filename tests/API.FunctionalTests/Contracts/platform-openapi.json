@@ -6280,6 +6280,10 @@
       "ProvisionTenantAccountRequest": {
         "additionalProperties": false,
         "properties": {
+          "applyMarketProfile": {
+            "nullable": true,
+            "type": "boolean"
+          },
           "billingCurrency": {
             "nullable": true,
             "type": "string"
@@ -7874,6 +7878,13 @@
           "massUnit": {
             "nullable": true,
             "type": "string"
+          },
+          "secondaryCurrencies": {
+            "items": {
+              "type": "string"
+            },
+            "nullable": true,
+            "type": "array"
           },
           "temperatureUnit": {
             "nullable": true,
@@ -19682,6 +19693,27 @@
           },
           "required": true
         },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Reference data"
+        ]
+      }
+    },
+    "/api/v1/reference-data/market-profiles": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK"

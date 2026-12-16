@@ -86,7 +86,8 @@ public sealed class RecordFinancialEntryHandler(IPlatformDbContext db, IOrganisa
                 request.Category, request.Amount, request.Currency, request.OccurredAt, FinanceSourceType.Planning,
                 entry.Id, request.Reference, null, request.Notes, now, actor.Subject);
             var costAllocation = new CostAllocation(Guid.NewGuid(), financeTransactionId, costCentre.Id,
-                request.Amount, 100m, CostAllocationMethod.Direct, $"Crop plan {plan.Id}, allocation {request.AllocationId}");
+                request.Amount, 100m, CostAllocationMethod.Direct, $"Crop plan {plan.Id}, allocation {request.AllocationId}",
+                financeTransaction.Currency);
             db.CropPlanFinancialEntries.Add(entry);
             db.FinanceTransactions.Add(financeTransaction);
             db.CostAllocations.Add(costAllocation);

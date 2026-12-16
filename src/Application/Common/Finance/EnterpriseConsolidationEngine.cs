@@ -70,7 +70,7 @@ public sealed class EnterpriseConsolidationEngine
             DateOnly date = DateOfTransaction(transaction);
             ExchangeRate? rate = translator.RateFor(transaction.Currency, date);
             if (rate is null) { missing.Add(new MissingExchangeRate(transaction.Currency, currency, date)); continue; }
-            decimal translated = CurrencyTranslator.Translate(transaction.SignedAmount, rate.Rate);
+            decimal translated = CurrencyTranslator.Translate(transaction.SignedAmount, rate.Rate, currency);
             presentationAmounts[transaction.Id] = translated;
             translations.Add(new EnterpriseCurrencyTranslation(Guid.NewGuid(), runId, transaction.Id, date,
                 transaction.Currency, transaction.SignedAmount, currency, rate.Id, rate.EffectiveDate, rate.Rate, translated));
