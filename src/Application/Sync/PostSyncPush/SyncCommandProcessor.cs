@@ -10,6 +10,7 @@ using System.Text.Json;
 using EdgIQ.MurimiOS.Domain.TenantMembership;
 using EdgIQ.MurimiOS.Domain.Common;
 using EdgIQ.MurimiOS.Application.Common.Abstractions;
+using EdgIQ.MurimiOS.Application.Common.Operations;
 using EdgIQ.MurimiOS.Domain.TraceEvent;
 using EdgIQ.MurimiOS.Domain.OutboxMessage;
 using EdgIQ.MurimiOS.Domain.SyncClient;
@@ -63,7 +64,8 @@ public sealed class SyncCommandProcessor(
     IOrganisationScopeAccess scopeAccess,
     IRequestActorContext actorContext,
     ITenantContext tenantContext,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    FieldOperationRecorder operations)
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -317,50 +319,15 @@ public sealed class SyncCommandProcessor(
     {
         RecordFieldOperationPayload payload = command.Payload.Deserialize<RecordFieldOperationPayload>(JsonOptions)
             ?? throw new CommandRejectedException("invalid_payload", "A field operation payload is required.");
-
-        var field = await dbContext.FarmFields
-            .Where(x => x.Id == payload.FieldId)
-            .Select(x => new { x.Id, x.FarmId })
-            .SingleOrDefaultAsync(cancellationToken);
-        bool boundaryExists = await dbContext.FieldBoundaryVersions
-            .AnyAsync(x => x.Id == payload.BoundaryVersionId && x.FieldId == payload.FieldId, cancellationToken);
-
-        if (field is null || !boundaryExists
-            || !await scopeAccess.CanAccessFarmAsync(field.FarmId, cancellationToken))
+        try
         {
-            throw new CommandRejectedException("field_not_found", "The field or its boundary version is unavailable in this tenant.");
+            return (await operations.RecordFieldOperationAsync(new FieldOperationInput(payload.FieldId, payload.BoundaryVersionId,
+                payload.OperationType, payload.OccurredAt, payload.Notes), command.CommandId, processedAt, cancellationToken)).OperationId;
         }
-
-        Guid resultId = Guid.NewGuid();
-        var record = new FieldOperationRecord(
-            resultId,
-            payload.FieldId,
-            payload.BoundaryVersionId,
-            payload.OperationType,
-            payload.OccurredAt,
-            processedAt,
-            command.CommandId,
-            payload.Notes);
-
-        dbContext.FieldOperations.Add(record);
-        AddChangeAndOutbox(
-            field.FarmId,
-            "FieldOperation",
-            resultId,
-            new
-            {
-                record.Id,
-                record.FieldId,
-                record.BoundaryVersionId,
-                record.CropZoneId,
-                record.OperationType,
-                record.OccurredAt,
-                record.RecordedAt,
-                record.Notes
-            },
-            processedAt);
-
-        return resultId;
+        catch (OperationRejectedException exception)
+        {
+            throw new CommandRejectedException(exception.Code, exception.Message);
+        }
     }
 
     private async Task<Guid> ApplyInputToCropZoneAsync(
@@ -370,103 +337,15 @@ public sealed class SyncCommandProcessor(
     {
         ApplyInputToCropZonePayload payload = command.Payload.Deserialize<ApplyInputToCropZonePayload>(JsonOptions)
             ?? throw new CommandRejectedException("invalid_payload", "An input-application payload is required.");
-
-        var production = await (
-            from zone in dbContext.CropZones
-            join season in dbContext.GrowingSeasons on zone.SeasonId equals season.Id
-            where zone.Id == payload.CropZoneId
-            select new { Zone = zone, season.FarmId })
-            .SingleOrDefaultAsync(cancellationToken);
-        var stock = await (
-            from lot in dbContext.InputStockLots
-            join input in dbContext.AgriculturalInputs on lot.InputId equals input.Id
-            where lot.Id == payload.StockLotId
-            select new { Lot = lot, input.FarmId, input.Name, input.Unit, input.DisplayUnit })
-            .SingleOrDefaultAsync(cancellationToken);
-
-        if (production is null || stock is null || production.FarmId != stock.FarmId)
-        {
-            throw new CommandRejectedException(
-                "input_context_invalid",
-                "The crop zone and stock lot must belong to the same tenant and farm.");
-        }
-        if (!await scopeAccess.CanAccessFarmAsync(production.FarmId, cancellationToken))
-            throw new CommandRejectedException("production_context_invalid", "The crop zone is unavailable in this organisation scope.");
-
-        if (payload.Quantity <= 0)
-        {
-            throw new CommandRejectedException("invalid_quantity", "Applied quantity must be positive.");
-        }
-
-        MeasuredQuantity appliedQuantity;
         try
         {
-            appliedQuantity = MeasurementUnits.Capture(payload.Quantity, stock.DisplayUnit, stock.DisplayUnit);
+            return (await operations.ApplyInputToCropZoneAsync(new InputApplicationInput(payload.CropZoneId, payload.StockLotId,
+                payload.Quantity, payload.OccurredAt, payload.Notes), command.CommandId, processedAt, cancellationToken)).OperationId;
         }
-        catch (ArgumentException exception)
+        catch (OperationRejectedException exception)
         {
-            throw new CommandRejectedException("invalid_quantity_unit", exception.Message);
+            throw new CommandRejectedException(exception.Code, exception.Message);
         }
-
-        if (appliedQuantity.CanonicalValue > stock.Lot.QuantityOnHand)
-        {
-            throw new CommandRejectedException("insufficient_stock", "The issue quantity exceeds stock on hand.");
-        }
-
-        DateOnly operationDate = DateOnly.FromDateTime(payload.OccurredAt.UtcDateTime);
-        if (stock.Lot.ExpiresOn is { } expiresOn && operationDate > expiresOn)
-        {
-            throw new CommandRejectedException("stock_expired", "Expired stock cannot be applied to a crop zone.");
-        }
-
-        Guid operationId = Guid.NewGuid();
-        var operation = new FieldOperationRecord(
-            operationId,
-            production.Zone.FieldId,
-            production.Zone.BoundaryVersionId,
-            "InputApplication",
-            payload.OccurredAt,
-            processedAt,
-            command.CommandId,
-            payload.Notes,
-            production.Zone.Id);
-        var movement = new InventoryMovement(
-            Guid.NewGuid(),
-            stock.Lot.Id,
-            InventoryMovementType.Issue,
-            payload.Quantity,
-            stock.DisplayUnit,
-            payload.OccurredAt,
-            operationId,
-            command.CommandId,
-            payload.Notes);
-        stock.Lot.Issue(movement.Quantity);
-
-        dbContext.FieldOperations.Add(operation);
-        dbContext.InventoryMovements.Add(movement);
-        AddChangeAndOutbox(
-            production.FarmId,
-            "InputApplication",
-            operationId,
-            new
-            {
-                OperationId = operationId,
-                MovementId = movement.Id,
-                CropZoneId = production.Zone.Id,
-                StockLotId = stock.Lot.Id,
-                Input = stock.Name,
-                Quantity = movement.Quantity,
-                movement.Unit,
-                movement.EnteredQuantity,
-                movement.EnteredUnit,
-                movement.DisplayUnit,
-                QuantityOnHand = stock.Lot.QuantityOnHand,
-                payload.OccurredAt,
-                payload.Notes
-            },
-            processedAt);
-
-        return operationId;
     }
 
     private async Task<Guid> RecordHarvestLotAsync(
@@ -564,49 +443,15 @@ public sealed class SyncCommandProcessor(
     {
         RecordCropZoneOperationPayload payload = command.Payload.Deserialize<RecordCropZoneOperationPayload>(JsonOptions)
             ?? throw new CommandRejectedException("invalid_payload", "A crop-zone operation payload is required.");
-
-        var productionContext = await (
-            from zone in dbContext.CropZones
-            join season in dbContext.GrowingSeasons on zone.SeasonId equals season.Id
-            where zone.Id == payload.CropZoneId
-            select new { Zone = zone, season.FarmId }).SingleOrDefaultAsync(cancellationToken);
-        if (productionContext is null
-            || !await scopeAccess.CanAccessFarmAsync(productionContext.FarmId, cancellationToken))
+        try
         {
-            throw new CommandRejectedException("crop_zone_not_found", "The crop zone is unavailable in this tenant.");
+            return (await operations.RecordCropZoneOperationAsync(new CropZoneOperationInput(payload.CropZoneId, payload.OperationType,
+                payload.OccurredAt, payload.Notes), command.CommandId, processedAt, cancellationToken)).OperationId;
         }
-
-        Guid resultId = Guid.NewGuid();
-        var record = new FieldOperationRecord(
-            resultId,
-            productionContext.Zone.FieldId,
-            productionContext.Zone.BoundaryVersionId,
-            payload.OperationType,
-            payload.OccurredAt,
-            processedAt,
-            command.CommandId,
-            payload.Notes,
-            productionContext.Zone.Id);
-
-        dbContext.FieldOperations.Add(record);
-        AddChangeAndOutbox(
-            productionContext.FarmId,
-            "CropZoneOperation",
-            resultId,
-            new
-            {
-                record.Id,
-                record.CropZoneId,
-                record.FieldId,
-                record.BoundaryVersionId,
-                record.OperationType,
-                record.OccurredAt,
-                record.RecordedAt,
-                record.Notes
-            },
-            processedAt);
-
-        return resultId;
+        catch (OperationRejectedException exception)
+        {
+            throw new CommandRejectedException(exception.Code, exception.Message);
+        }
     }
 
     private async Task<Guid> RecordLivestockMeasurementAsync(

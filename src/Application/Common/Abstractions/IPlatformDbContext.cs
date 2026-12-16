@@ -177,6 +177,9 @@ using DeliveryLine = global::EdgIQ.MurimiOS.Domain.Delivery.DeliveryLine;
 using DerivedMediaAsset = global::EdgIQ.MurimiOS.Domain.DerivedMediaAsset.DerivedMediaAsset;
 using EnterpriseConsolidationRun = global::EdgIQ.MurimiOS.Domain.EnterpriseConsolidationRun.EnterpriseConsolidationRun;
 using EnterpriseEliminationEntry = global::EdgIQ.MurimiOS.Domain.EnterpriseConsolidationRun.EnterpriseEliminationEntry;
+using EnterpriseCurrencyTranslation = global::EdgIQ.MurimiOS.Domain.EnterpriseConsolidationRun.EnterpriseCurrencyTranslation;
+using EnterpriseTranslationDifference = global::EdgIQ.MurimiOS.Domain.EnterpriseConsolidationRun.EnterpriseTranslationDifference;
+using ExchangeRate = global::EdgIQ.MurimiOS.Domain.ExchangeRate.ExchangeRate;
 using EpcisCapturedEvent = global::EdgIQ.MurimiOS.Domain.EpcisExchange.EpcisCapturedEvent;
 using EpcisExchange = global::EdgIQ.MurimiOS.Domain.EpcisExchange.EpcisExchange;
 using EquipmentAsset = global::EdgIQ.MurimiOS.Domain.EquipmentAsset.EquipmentAsset;
@@ -244,6 +247,7 @@ using LivestockSubject = global::EdgIQ.MurimiOS.Domain.LivestockSubject.Livestoc
 using LivestockTreatment = global::EdgIQ.MurimiOS.Domain.LivestockTreatment.LivestockTreatment;
 using MachineryCostEntry = global::EdgIQ.MurimiOS.Domain.MachineryCostEntry.MachineryCostEntry;
 using MachineryTaskFile = global::EdgIQ.MurimiOS.Domain.MachineryTaskFile.MachineryTaskFile;
+using MachineryTaskApplication = global::EdgIQ.MurimiOS.Domain.MachineryTaskFile.MachineryTaskApplication;
 using MachineryTelemetryRecord = global::EdgIQ.MurimiOS.Domain.MachineryTelemetryRecord.MachineryTelemetryRecord;
 using MasterDataImportJob = global::EdgIQ.MurimiOS.Domain.MasterDataImportJob.MasterDataImportJob;
 using MasterDataImportRow = global::EdgIQ.MurimiOS.Domain.MasterDataImportJob.MasterDataImportRow;
@@ -352,6 +356,9 @@ public interface IPlatformDbContext
     DbSet<IntercompanyEliminationRule> IntercompanyEliminationRules { get; }
     DbSet<EnterpriseConsolidationRun> EnterpriseConsolidationRuns { get; }
     DbSet<EnterpriseEliminationEntry> EnterpriseEliminationEntries { get; }
+    DbSet<EnterpriseCurrencyTranslation> EnterpriseCurrencyTranslations { get; }
+    DbSet<EnterpriseTranslationDifference> EnterpriseTranslationDifferences { get; }
+    DbSet<ExchangeRate> ExchangeRates { get; }
     DbSet<StorageLot> StorageLots { get; }
     DbSet<TraceEvent> TraceEvents { get; }
     DbSet<TraceEventObject> TraceEventObjects { get; }
@@ -404,6 +411,7 @@ public interface IPlatformDbContext
     DbSet<SensorReading> SensorReadings { get; }
     DbSet<MachineryTelemetryRecord> MachineryTelemetry { get; }
     DbSet<MachineryTaskFile> MachineryTaskFiles { get; }
+    DbSet<MachineryTaskApplication> MachineryTaskApplications { get; }
     DbSet<BusinessDocumentExchange> BusinessDocumentExchanges { get; }
     DbSet<DerivedMediaAsset> DerivedMediaAssets { get; }
     DbSet<KpiDefinition> KpiDefinitions { get; }
@@ -496,6 +504,9 @@ public interface IPlatformDbContext
     DbSet<NotificationPreference> NotificationPreferences { get; }
     DbSet<global::EdgIQ.MurimiOS.Domain.NotificationDelivery.NotificationDelivery> NotificationDeliveries { get; }
     DbSet<global::EdgIQ.MurimiOS.Domain.NotificationDelivery.NotificationDeliveryEvent> NotificationDeliveryEvents { get; }
+    DbSet<global::EdgIQ.MurimiOS.Domain.ManagementPractice.PracticeDefinition> PracticeDefinitions { get; }
+    DbSet<global::EdgIQ.MurimiOS.Domain.ManagementPractice.CropZonePractice> CropZonePractices { get; }
+    DbSet<global::EdgIQ.MurimiOS.Domain.AnalyticsDimensionSnapshot.AnalyticsPracticeDimension> AnalyticsPracticeDimensions { get; }
     DbSet<TenantRegionalSettings> TenantRegionalSettings { get; }
     DbSet<ReferenceCatalogue> ReferenceCatalogues { get; }
     DbSet<ReferenceCatalogueItem> ReferenceCatalogueItems { get; }

@@ -109,14 +109,14 @@ jobs:
         run: psql -d murimios -v ON_ERROR_STOP=1 -f docker/postgres/init/10-app-role.sql
 
       - name: Apply migrations
-        run: >
-          dotnet ef database update --no-build
-          --project src/Infrastructure --startup-project src/API --context PlatformDbContext
+        run: |
+          dotnet ef database update --no-build --project src/Infrastructure --startup-project src/API --context PlatformDbContext
+          dotnet ef database update --no-build --project src/Infrastructure --startup-project src/API --context AccountIdentityDbContext
 
       - name: Check for un-migrated model changes
-        run: >
-          dotnet ef migrations has-pending-model-changes --no-build
-          --project src/Infrastructure --startup-project src/API --context PlatformDbContext
+        run: |
+          dotnet ef migrations has-pending-model-changes --no-build --project src/Infrastructure --startup-project src/API --context PlatformDbContext
+          dotnet ef migrations has-pending-model-changes --no-build --project src/Infrastructure --startup-project src/API --context AccountIdentityDbContext
 
       - name: Database-backed functional tests
         env:

@@ -93,6 +93,7 @@ public sealed class ApiSecurityAndContractTests
             builder.UseSetting("Authentication:Authority", "https://identity.integration.invalid");
             builder.UseSetting("Authentication:Audience", "murimios-api");
             builder.UseSetting("Authentication:RequireHttpsMetadata", "true");
+            builder.UseSetting("Notifications:Links:BaseUrl", "https://app.murimios.test");
             builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(
                 new Dictionary<string, string?>
                 {
@@ -104,6 +105,7 @@ public sealed class ApiSecurityAndContractTests
                     ["Authentication:Audience"] = "murimios-api",
                     ["Authentication:RequireHttpsMetadata"] = "true",
                     ["Authentication:Security:RequireMfaForWrites"] = "true",
+                    ["Notifications:Links:BaseUrl"] = "https://app.murimios.test",
                     ["Authentication:Security:MfaClaimType"] = "amr",
                     ["Authentication:Security:MfaAcceptedValues:0"] = "mfa",
                     ["ComplianceAuditPacks:SigningKeyBase64"] = "aW50ZWdyYXRpb24tY29tcGxpYW5jZS1hdWRpdC1wYWNrLXNpZ25pbmcta2V5LTAx",

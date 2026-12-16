@@ -104,6 +104,7 @@ public static class PlatformEndpoints
         RouteGroupBuilder api = endpoints.MapGroup("/api/v1").RequireAuthorization();
         global::EdgIQ.MurimiOS.API.Endpoints.Platform.GetApiPlatform.GetApiPlatformEndpoint.Map(api);
 
+        global::EdgIQ.MurimiOS.API.Endpoints.Authentication.AuthenticationEndpoints.MapAuthenticationEndpoints(api);
         AccessEndpoints.MapAccessEndpoints(api);
         AuditEndpoints.MapAuditEndpoints(api);
         OrganisationEndpoints.MapOrganisationEndpoints(api);
@@ -165,6 +166,9 @@ public static class PlatformEndpoints
         global::EdgIQ.MurimiOS.API.Endpoints.Production.GetApiSeasonsSeasonIdGuidCropZones.GetApiSeasonsSeasonIdGuidCropZonesEndpoint.Map(api);
         global::EdgIQ.MurimiOS.API.Endpoints.Production.PostApiSeasonsSeasonIdGuidCropZones.PostApiSeasonsSeasonIdGuidCropZonesEndpoint.Map(api);
         global::EdgIQ.MurimiOS.API.Endpoints.Production.GetApiCropZonesCropZoneIdGuidOperations.GetApiCropZonesCropZoneIdGuidOperationsEndpoint.Map(api);
+        global::EdgIQ.MurimiOS.API.Endpoints.Production.ListCropZonePractices.ListCropZonePracticesEndpoint.Map(api);
+        global::EdgIQ.MurimiOS.API.Endpoints.Production.TagCropZonePractice.TagCropZonePracticeEndpoint.Map(api);
+        global::EdgIQ.MurimiOS.API.Endpoints.Production.UntagCropZonePractice.UntagCropZonePracticeEndpoint.Map(api);
     }
 
     private static void MapFarmEndpoints(RouteGroupBuilder api)

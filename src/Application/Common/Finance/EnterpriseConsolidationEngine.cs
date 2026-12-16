@@ -6,6 +6,7 @@ using EdgIQ.MurimiOS.Domain.IntercompanyEliminationRule;
 using EdgIQ.MurimiOS.Domain.EnterpriseConsolidationRun;
 using EdgIQ.MurimiOS.Domain.LegalCompany;
 using EdgIQ.MurimiOS.Domain.FinanceTransaction;
+using EdgIQ.MurimiOS.Domain.ExchangeRate;
 using EdgIQ.MurimiOS.Domain.OrganisationNode;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,6 +14,9 @@ namespace EdgIQ.MurimiOS.Application.Common.Finance;
 using ConsolidationEntryStatus = global::EdgIQ.MurimiOS.Domain.EnterpriseConsolidationRun.ConsolidationEntryStatus;
 using EnterpriseConsolidationRun = global::EdgIQ.MurimiOS.Domain.EnterpriseConsolidationRun.EnterpriseConsolidationRun;
 using EnterpriseEliminationEntry = global::EdgIQ.MurimiOS.Domain.EnterpriseConsolidationRun.EnterpriseEliminationEntry;
+using EnterpriseCurrencyTranslation = global::EdgIQ.MurimiOS.Domain.EnterpriseConsolidationRun.EnterpriseCurrencyTranslation;
+using EnterpriseTranslationDifference = global::EdgIQ.MurimiOS.Domain.EnterpriseConsolidationRun.EnterpriseTranslationDifference;
+using ExchangeRate = global::EdgIQ.MurimiOS.Domain.ExchangeRate.ExchangeRate;
 using FinanceEntryType = global::EdgIQ.MurimiOS.Domain.FinanceTransaction.FinanceEntryType;
 using FinanceTransaction = global::EdgIQ.MurimiOS.Domain.FinanceTransaction.FinanceTransaction;
 using EliminationRuleStatus = global::EdgIQ.MurimiOS.Domain.IntercompanyEliminationRule.EliminationRuleStatus;
@@ -54,14 +58,32 @@ public sealed class EnterpriseConsolidationEngine
             throw new InvalidOperationException("Every farm in the consolidation scope must belong to an effective legal company.");
 
         FinanceTransaction[] transactions = await db.FinanceTransactions.AsNoTracking()
-            .Where(x => farmIds.Contains(x.FarmId) && x.Currency == currency && x.OccurredAt >= periodStart && x.OccurredAt < periodEnd)
+            .Where(x => farmIds.Contains(x.FarmId) && x.OccurredAt >= periodStart && x.OccurredAt < periodEnd)
             .OrderBy(x => x.Id).ToArrayAsync(cancellationToken);
+        CurrencyTranslator translator = await CurrencyTranslator.LoadAsync(transactions, currency, toDate, db, cancellationToken);
+        var translations = new List<EnterpriseCurrencyTranslation>();
+        var presentationAmounts = new Dictionary<Guid, decimal>();
+        var missing = new SortedSet<MissingExchangeRate>();
+        foreach (FinanceTransaction transaction in transactions)
+        {
+            if (transaction.Currency == currency) { presentationAmounts[transaction.Id] = transaction.SignedAmount; continue; }
+            DateOnly date = DateOfTransaction(transaction);
+            ExchangeRate? rate = translator.RateFor(transaction.Currency, date);
+            if (rate is null) { missing.Add(new MissingExchangeRate(transaction.Currency, currency, date)); continue; }
+            decimal translated = CurrencyTranslator.Translate(transaction.SignedAmount, rate.Rate);
+            presentationAmounts[transaction.Id] = translated;
+            translations.Add(new EnterpriseCurrencyTranslation(Guid.NewGuid(), runId, transaction.Id, date,
+                transaction.Currency, transaction.SignedAmount, currency, rate.Id, rate.EffectiveDate, rate.Rate, translated));
+        }
+        if (missing.Count > 0) throw new MissingExchangeRateException(missing.ToArray());
+
         IntercompanyEliminationRule[] rules = await db.IntercompanyEliminationRules.AsNoTracking()
             .Where(x => x.ConsolidationOrganisationNodeId == organisationNodeId && x.Currency == currency
                 && x.Status == EliminationRuleStatus.Active && x.EffectiveFrom <= toDate
                 && (x.EffectiveTo == null || x.EffectiveTo >= fromDate))
             .OrderBy(x => x.RuleKey).ThenBy(x => x.RuleVersion).ToArrayAsync(cancellationToken);
         var entries = new List<EnterpriseEliminationEntry>();
+        var translationDifferences = new List<EnterpriseTranslationDifference>();
         foreach (IntercompanyEliminationRule rule in rules)
         {
             FinanceTransaction[] seller = transactions.Where(x => owningCompany.GetValueOrDefault(x.FarmId) == rule.SellerCompanyId
@@ -76,34 +98,70 @@ public sealed class EnterpriseConsolidationEngine
             {
                 FinanceTransaction[] sellerRows = seller.Where(x => x.IntercompanyReference!.Equals(reference, StringComparison.OrdinalIgnoreCase)).ToArray();
                 FinanceTransaction[] buyerRows = buyer.Where(x => x.IntercompanyReference!.Equals(reference, StringComparison.OrdinalIgnoreCase)).ToArray();
-                decimal sellerRevenue = Math.Max(0, sellerRows.Sum(x => x.SignedAmount));
-                decimal buyerExpense = Math.Max(0, buyerRows.Sum(x => x.SignedAmount));
+                decimal sellerRevenue = Math.Max(0, sellerRows.Sum(x => presentationAmounts[x.Id]));
+                decimal buyerExpense = Math.Max(0, buyerRows.Sum(x => presentationAmounts[x.Id]));
                 decimal eliminated = Math.Min(sellerRevenue, buyerExpense);
-                entries.Add(new EnterpriseEliminationEntry(Guid.NewGuid(), runId, rule.Id, reference,
-                    sellerRevenue, buyerExpense, eliminated, sellerRevenue - buyerExpense, rule.BalancingTolerance,
+                decimal difference = sellerRevenue - buyerExpense;
+                decimal translationDifference = 0m;
+                DateOnly commonRateDate = default;
+                if (sellerRows.Concat(buyerRows).Any(x => x.Currency != currency))
+                {
+                    // Measure the mismatch with every row at the rates of one date, the latest date on
+                    // either side, so that rate movement between the two booking dates is reported
+                    // as a translation difference rather than as an intercompany exception.
+                    commonRateDate = sellerRows.Concat(buyerRows).Max(DateOfTransaction);
+                    decimal sellerAtCommonRate = Math.Max(0, sellerRows.Sum(x => translator.TranslateAt(x, commonRateDate)));
+                    decimal buyerAtCommonRate = Math.Max(0, buyerRows.Sum(x => translator.TranslateAt(x, commonRateDate)));
+                    translationDifference = difference - (sellerAtCommonRate - buyerAtCommonRate);
+                    difference -= translationDifference;
+                }
+                var entry = new EnterpriseEliminationEntry(Guid.NewGuid(), runId, rule.Id, reference,
+                    sellerRevenue, buyerExpense, eliminated, difference, rule.BalancingTolerance,
                     JsonSerializer.Serialize(sellerRows.Select(x => x.Id).Order()),
-                    JsonSerializer.Serialize(buyerRows.Select(x => x.Id).Order())));
+                    JsonSerializer.Serialize(buyerRows.Select(x => x.Id).Order()));
+                entries.Add(entry);
+                if (translationDifference != 0)
+                    translationDifferences.Add(new EnterpriseTranslationDifference(Guid.NewGuid(), runId, entry.Id,
+                        reference, commonRateDate, translationDifference));
             }
         }
 
-        decimal grossExpenses = transactions.Where(x => x.EntryType == FinanceEntryType.Expense).Sum(x => x.SignedAmount);
-        decimal grossRevenue = transactions.Where(x => x.EntryType == FinanceEntryType.Revenue).Sum(x => x.SignedAmount);
+        decimal grossExpenses = transactions.Where(x => x.EntryType == FinanceEntryType.Expense).Sum(x => presentationAmounts[x.Id]);
+        decimal grossRevenue = transactions.Where(x => x.EntryType == FinanceEntryType.Revenue).Sum(x => presentationAmounts[x.Id]);
         decimal eliminatedExpenses = entries.Sum(x => x.EliminatedAmount);
         decimal eliminatedRevenue = entries.Sum(x => x.EliminatedAmount);
-        string source = JsonSerializer.Serialize(new
-        {
-            organisationNodeId, periodStart, periodEnd, currency,
-            companies = companies.Select(x => new { x.Id, x.Version }).OrderBy(x => x.Id),
-            rules = rules.Select(x => new { x.Id, x.RuleVersion, x.Version }).OrderBy(x => x.Id),
-            transactions = transactions.Select(x => new { x.Id, x.Version, x.Amount, x.EntryType, x.ReversalOfId,
-                x.CounterpartyLegalCompanyId, x.IntercompanyReference }).OrderBy(x => x.Id)
-        });
+        var companySource = companies.Select(x => new { x.Id, x.Version }).OrderBy(x => x.Id);
+        var ruleSource = rules.Select(x => new { x.Id, x.RuleVersion, x.Version }).OrderBy(x => x.Id);
+        var transactionSource = transactions.Select(x => new { x.Id, x.Version, x.Amount, x.EntryType, x.ReversalOfId,
+            x.CounterpartyLegalCompanyId, x.IntercompanyReference }).OrderBy(x => x.Id);
+        // A run with no foreign-currency transaction keeps the original source shape, so its digest
+        // is unchanged from runs made before currency translation existed.
+        string source = translations.Count == 0
+            ? JsonSerializer.Serialize(new
+            {
+                organisationNodeId, periodStart, periodEnd, currency,
+                companies = companySource, rules = ruleSource, transactions = transactionSource
+            })
+            : JsonSerializer.Serialize(new
+            {
+                organisationNodeId, periodStart, periodEnd, currency,
+                companies = companySource, rules = ruleSource, transactions = transactionSource,
+                translations = translations.Select(x => new { x.FinanceTransactionId, x.SourceCurrency, x.OriginalAmount,
+                    x.ExchangeRateId, x.Rate, x.TranslatedAmount }).OrderBy(x => x.FinanceTransactionId),
+                exchangeRates = translator.UsedRates.Select(x => new { x.Id, x.Version }).OrderBy(x => x.Id)
+            });
         string sha = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(source))).ToLowerInvariant();
         var run = new EnterpriseConsolidationRun(runId, organisationNodeId, periodStart, periodEnd, currency,
             grossExpenses, grossRevenue, eliminatedExpenses, eliminatedRevenue, farmIds.Length, companies.Length,
             transactions.Length, entries.Count(x => x.Status == ConsolidationEntryStatus.Exception), sha, completedAt, requestedBy);
-        return new EnterpriseConsolidationBuild(run, entries.ToArray(), farmIds, companies.Select(x => x.Id).ToArray());
+        return new EnterpriseConsolidationBuild(run, entries.ToArray(), farmIds, companies.Select(x => x.Id).ToArray())
+        {
+            Translations = translations.ToArray(),
+            TranslationDifferences = translationDifferences.ToArray()
+        };
     }
+
+    private static DateOnly DateOfTransaction(FinanceTransaction transaction) => DateOnly.FromDateTime(transaction.OccurredAt.UtcDateTime);
 
     private static bool IsDescendant(string candidate, string root) => candidate.Equals(root, StringComparison.Ordinal)
         || candidate.StartsWith(root + ".", StringComparison.Ordinal);

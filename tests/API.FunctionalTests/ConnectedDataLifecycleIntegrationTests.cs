@@ -1,3 +1,4 @@
+using EdgIQ.MurimiOS.Infrastructure.Data.Enterprise;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -108,7 +109,7 @@ public sealed class ConnectedDataLifecycleIntegrationTests
         Guid policyId = (await policy.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
 
         var analytics = new PostgresAnalyticsMaintenanceStore(MurimiApiFactory.ConnectionString);
-        await AnalyticsEndToEndTests.DrainAsync(() => analytics.RunDueRetentionAsync(DateTimeOffset.UtcNow, 100, default));
+        await AnalyticsEndToEndTests.DrainAsync(() => analytics.RunDueRetentionAsync(DateTimeOffset.UtcNow, 100, WorkerTenantScope.Unrestricted("primary"), default));
         Assert.Equal(1, await AnalyticsEndToEndTests.CountForTenantAsync(tenantId,
             "select count(*) from analytics.retention_runs where policy_id=@id", policyId));
         await using (PlatformDbContext db = CreateDb(tenantId))
@@ -123,7 +124,7 @@ public sealed class ConnectedDataLifecycleIntegrationTests
         for (int index = 0; index < 50; index++)
         {
             ClaimedDerivedMedia? candidate = await lifecycle.ClaimDerivedMediaAsync(Guid.NewGuid(),
-                DateTimeOffset.UtcNow, 300, 8, default);
+                DateTimeOffset.UtcNow, 300, 8, WorkerTenantScope.Unrestricted("primary"), default);
             Assert.NotNull(candidate);
             Assert.Equal(1, await lifecycle.CompleteDerivedMediaAsync(candidate.AssetId, candidate.LeaseId,
                 DateTimeOffset.UtcNow, default));
