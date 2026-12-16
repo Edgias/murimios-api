@@ -2,6 +2,7 @@ using System.Data;
 using System.Diagnostics;
 using System.Text.Json;
 using EdgIQ.MurimiOS.Application.Common.Abstractions;
+using EdgIQ.MurimiOS.Application.Common.Rotation;
 using EdgIQ.MurimiOS.Domain.AuditEvent;
 using EdgIQ.MurimiOS.Domain.CropPlan;
 using EdgIQ.MurimiOS.Domain.CropProductApplicationRule;
@@ -37,13 +38,21 @@ public sealed class SubmitHandler(IPlatformDbContext db, IOrganisationScopeAcces
         int resources = await db.CropPlanResourceBudgets.CountAsync(x => x.PlanId == planId, cancellationToken);
         if (allocations == 0 || operations == 0 || resources == 0)
             return Bad("plan_incomplete", "A plan requires at least one allocation, operation, and resource budget before submission.");
+        CropPlanAllocation[] planned = await db.CropPlanAllocations.AsNoTracking().Where(x => x.PlanId == planId).ToArrayAsync(cancellationToken);
+        RotationEvaluationResponse rotation = await RotationPlanning.EvaluateAsync(db, plan.FarmId,
+            planned.GroupBy(x => x.FieldId).ToDictionary(group => (group.Key, plan.SeasonId),
+                group => (IReadOnlyList<string>)group.Select(x => x.Crop).Distinct(StringComparer.OrdinalIgnoreCase).ToArray()),
+            plan.Id, DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime), cancellationToken);
+        if (rotation.HasBlockingViolations)
+            return UseCaseResults.Conflict(new { code = "rotation_rules_blocking",
+                message = "The plan's allocations break blocking rotation rules and cannot be submitted.", rotation });
         try { plan.Submit(clock.GetUtcNow(), actor.Subject); }
         catch (InvalidOperationException ex) { return Conflict("invalid_plan_transition", ex.Message); }
         DateTimeOffset now = clock.GetUtcNow();
         AddLifecycleRecords(db, tenant, actor, plan, "PlanSubmitted", "CropPlan.Submitted", now, context);
         await db.SaveChangesAsync(cancellationToken);
         return UseCaseResults.Ok(ToSummary(plan, await db.CropPlanAllocations.Where(x => x.PlanId == plan.Id).ToArrayAsync(cancellationToken),
-            await db.CropPlanResourceBudgets.Where(x => x.PlanId == plan.Id).ToArrayAsync(cancellationToken)));
+            await db.CropPlanResourceBudgets.Where(x => x.PlanId == plan.Id).ToArrayAsync(cancellationToken)) with { Rotation = rotation });
     }
 
 
