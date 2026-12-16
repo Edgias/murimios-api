@@ -49,6 +49,7 @@ public static class ConnectedAgricultureEndpoints
         global::EdgIQ.MurimiOS.API.Endpoints.ConnectedAgriculture.ListTaskFiles.ListTaskFilesEndpoint.Map(connected);
         global::EdgIQ.MurimiOS.API.Endpoints.ConnectedAgriculture.CreateTaskFile.CreateTaskFileEndpoint.Map(connected);
         global::EdgIQ.MurimiOS.API.Endpoints.ConnectedAgriculture.ChangeTaskFile.ChangeTaskFileEndpoint.Map(connected);
+        global::EdgIQ.MurimiOS.API.Endpoints.ConnectedAgriculture.TaskData.TaskDataEndpoints.Map(connected);
         global::EdgIQ.MurimiOS.API.Endpoints.ConnectedAgriculture.ListBusinessDocuments.ListBusinessDocumentsEndpoint.Map(connected);
         global::EdgIQ.MurimiOS.API.Endpoints.ConnectedAgriculture.CreateBusinessDocument.CreateBusinessDocumentEndpoint.Map(connected);
         global::EdgIQ.MurimiOS.API.Endpoints.ConnectedAgriculture.ChangeBusinessDocument.ChangeBusinessDocumentEndpoint.Map(connected);

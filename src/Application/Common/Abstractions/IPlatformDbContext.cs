@@ -247,6 +247,7 @@ using LivestockSubject = global::EdgIQ.MurimiOS.Domain.LivestockSubject.Livestoc
 using LivestockTreatment = global::EdgIQ.MurimiOS.Domain.LivestockTreatment.LivestockTreatment;
 using MachineryCostEntry = global::EdgIQ.MurimiOS.Domain.MachineryCostEntry.MachineryCostEntry;
 using MachineryTaskFile = global::EdgIQ.MurimiOS.Domain.MachineryTaskFile.MachineryTaskFile;
+using MachineryTaskApplication = global::EdgIQ.MurimiOS.Domain.MachineryTaskFile.MachineryTaskApplication;
 using MachineryTelemetryRecord = global::EdgIQ.MurimiOS.Domain.MachineryTelemetryRecord.MachineryTelemetryRecord;
 using MasterDataImportJob = global::EdgIQ.MurimiOS.Domain.MasterDataImportJob.MasterDataImportJob;
 using MasterDataImportRow = global::EdgIQ.MurimiOS.Domain.MasterDataImportJob.MasterDataImportRow;
@@ -410,6 +411,7 @@ public interface IPlatformDbContext
     DbSet<SensorReading> SensorReadings { get; }
     DbSet<MachineryTelemetryRecord> MachineryTelemetry { get; }
     DbSet<MachineryTaskFile> MachineryTaskFiles { get; }
+    DbSet<MachineryTaskApplication> MachineryTaskApplications { get; }
     DbSet<BusinessDocumentExchange> BusinessDocumentExchanges { get; }
     DbSet<DerivedMediaAsset> DerivedMediaAssets { get; }
     DbSet<KpiDefinition> KpiDefinitions { get; }
