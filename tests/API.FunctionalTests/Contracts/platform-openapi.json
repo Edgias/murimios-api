@@ -589,6 +589,27 @@
         },
         "type": "object"
       },
+      "CompleteOAuthConnectionRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "nullable": true,
+            "type": "string"
+          },
+          "parameters": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "nullable": true,
+            "type": "object"
+          },
+          "state": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "CompleteWorkOrderRequest": {
         "additionalProperties": false,
         "properties": {
@@ -5785,7 +5806,8 @@
           1,
           2,
           3,
-          4
+          4,
+          5
         ],
         "format": "int32",
         "type": "integer"
@@ -15989,6 +16011,62 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/DisableIntegrationConnectionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Provider Integrations"
+        ]
+      }
+    },
+    "/api/v1/integrations/connections/{connectionId}/oauth/authorize": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Provider Integrations"
+        ]
+      }
+    },
+    "/api/v1/integrations/connections/{connectionId}/oauth/callback": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteOAuthConnectionRequest"
               }
             }
           },

@@ -23,4 +23,5 @@ public sealed record ProviderIngestionContext(
     DateTimeOffset? WindowStart,
     DateTimeOffset? WindowEnd,
     DateTimeOffset Now,
-    ProviderSpatialTarget? SpatialTarget);
+    ProviderSpatialTarget? SpatialTarget,
+    Guid? ConnectionId = null);

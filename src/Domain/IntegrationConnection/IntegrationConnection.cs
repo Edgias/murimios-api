@@ -44,8 +44,19 @@ public sealed class IntegrationConnection : TenantEntity
     }
     public void Activate(DateTimeOffset at)
     {
-        if (Status is not (IntegrationConnectionStatus.Draft or IntegrationConnectionStatus.Paused)) throw new InvalidOperationException("Only a draft or paused connection can be activated.");
+        if (Status is not (IntegrationConnectionStatus.Draft or IntegrationConnectionStatus.Paused or IntegrationConnectionStatus.NeedsReconnect))
+            throw new InvalidOperationException("Only a draft, paused or reconnected connection can be activated.");
         Status = IntegrationConnectionStatus.Active; ActivatedAt ??= at.ToUniversalTime();
+    }
+    /// <summary>
+    /// The provider refused the stored OAuth grant. Polling stops until a user authorises the connection again,
+    /// which reactivates it.
+    /// </summary>
+    public void RequireReconnect(DateTimeOffset at, string code, string message)
+    {
+        if (Status is IntegrationConnectionStatus.Disabled) throw new InvalidOperationException("A disabled connection cannot require a reconnect.");
+        Status = IntegrationConnectionStatus.NeedsReconnect; Health = IntegrationHealth.Degraded;
+        LastFailedAt = at.ToUniversalTime(); LastErrorCode = Text(code, nameof(code), 80); LastErrorMessage = Text(message, nameof(message), 2_000);
     }
     public void Pause() { if (Status != IntegrationConnectionStatus.Active) throw new InvalidOperationException("Only an active connection can be paused."); Status = IntegrationConnectionStatus.Paused; }
     public void Disable(DateTimeOffset at, string actor)

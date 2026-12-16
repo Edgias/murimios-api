@@ -169,7 +169,7 @@ public sealed class ProviderIngestionWorker(
             ProviderSpatialTarget? target = await ResolveTargetAsync(db, feed, cancellationToken);
             var context = new ProviderIngestionContext(claimed.TenantId, job.Id, feed.Id, feed.FarmId, feed.FeedType,
                 feed.TargetType, feed.TargetId, feed.ExternalSourceId, connection.ConfigurationJson, feed.ConfigurationJson,
-                feed.CheckpointJson, credential, job.WindowStart, job.WindowEnd, startedAt, target);
+                feed.CheckpointJson, credential, job.WindowStart, job.WindowEnd, startedAt, target, connection.Id);
             ProviderIngestionResult result = await adapter.IngestAsync(context, cancellationToken);
             DateTimeOffset completedAt = timeProvider.GetUtcNow();
             int accepted = await PersistRecordsAsync(db, job, feed, result.Records, target, completedAt, cancellationToken);

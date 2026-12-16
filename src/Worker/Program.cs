@@ -127,6 +127,7 @@ else
     throw new InvalidOperationException($"Unsupported Storage:Provider '{storageProvider}'.");
 }
 builder.Services.AddSingleton<ProviderCredentialReader>();
+builder.Services.AddMurimiOSOAuthConnections();
 // Ingestion, MQTT, analytics and lifecycle rows live in whichever database holds the tenant's primary
 // placement, so these workers also run one cycle per configured database key (task 07).
 builder.Services.AddSingleton(services => new TenantDatabaseStores<IScheduledIngestionStore>(
