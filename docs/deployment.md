@@ -67,9 +67,10 @@ cluster first.
 
 ## First-time setup
 
-You need: a DigitalOcean account, a domain you control, an SMTP account, an OpenID Connect
-identity provider (until task 17 lands, `Authentication:Authority` must be an external
-HTTPS issuer), and a machine with `gpg` for the backup key.
+You need: a DigitalOcean account, a domain you control, an SMTP account (account
+confirmation and invitation emails depend on it), and a machine with `gpg` for the backup
+key. MurimiOS hosts its own accounts (ASP.NET Core Identity, [authentication](authentication.md));
+an external OpenID Connect issuer is optional (`AUTH_AUTHORITY`).
 
 1. **Spaces.** Create two Spaces buckets: `murimios-media` in the droplet's region and
    `murimios-backups` in the other EU region. Create two Spaces access keys, one limited to
@@ -108,6 +109,10 @@ HTTPS issuer), and a machine with `gpg` for the backup key.
 8. **Backups on.** `sudo systemctl enable --now murimios-backup.timer`, then take one by
    hand (`/opt/murimios/deploy/scripts/backup.sh`) and check it appears in the backup
    bucket. Do a restore drill (below) within the first week.
+9. **First operator and tenant.** Register the address you put in
+   `PLATFORM_OPERATOR_EMAIL` (`POST /api/v1/auth/register`), confirm it from the email,
+   sign in and enrol TOTP. Then provision a tenant and invite its first owner as described
+   in [authentication, "First owner of a new tenant"](authentication.md).
 
 ## Releases
 
@@ -121,7 +126,8 @@ A tag matching `v*.*.*` starts `.github/workflows/release.yml`:
    and runs `deploy/scripts/deploy.sh <tag>`, which:
    - writes the new tag into `.env`, pulls the images;
    - takes a pre-release backup;
-   - runs the migrator; **on failure it restores the previous tag in `.env` and stops**
+   - runs the migrator (platform migrations, then Identity account migrations, each with
+     its own history table); **on failure it restores the previous tag in `.env` and stops**
      (the running containers were never touched);
    - starts the new containers with `docker compose up --wait`, which waits for the API
      and Worker health checks; **if they are not healthy within 5 minutes it puts the
@@ -233,11 +239,13 @@ scratch droplet against a real archive and record the timings here.
   is committed; `deploy/.gitignore` excludes `.env` and the backup key.
 - The API and Worker never receive the owner password. Only `migrate` and `backup` do.
 - Production startup checks fail closed and were not weakened: the API refuses to start
-  without an HTTPS identity authority, an audience, a 32-byte audit-pack signing key and
-  S3 credentials; the Worker refuses to start without an SMTP host, a from address and
+  with weak account settings (password length, lockout, unconfirmed email), an external
+  authority that is not HTTPS, a missing or short audit-pack signing key or missing S3
+  credentials; the Worker refuses to start without an SMTP host, a from address and
   TLS (`StartTls` or `SslOnConnect`).
-- **Key ring.** ASP.NET Core Data Protection keys protect integration credentials, queued
-  email payloads and tenant migration artifacts. API and Worker share the `keys` volume
+- **Key ring.** ASP.NET Core Data Protection keys protect access and refresh tokens,
+  integration credentials, queued email payloads and tenant migration artifacts. Losing
+  the ring signs every user out. API and Worker share the `keys` volume
   (application name `MurimiOS`); if they ever had different rings, the Worker could not
   decrypt what the API queued. The keys are stored unencrypted inside the volume (the
   Worker logs a warning about this at start); the volume is readable only by root and uid
@@ -289,6 +297,5 @@ curl -k https://localhost/health/live          # 200
 curl -k https://localhost/health/ready         # 404 from Caddy by design
 ```
 
-`local.env.example` sets `MURIMIOS_TLS=internal`, a placeholder identity authority (the
-API does not contact it until a bearer token arrives) and an SMTP host that is never
-contacted because nothing queues email.
+`local.env.example` sets `MURIMIOS_TLS=internal`, no external identity authority and an
+SMTP host that is never contacted unless something queues email (registration does).

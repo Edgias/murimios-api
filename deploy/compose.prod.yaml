@@ -76,9 +76,11 @@ services:
       ConnectionStrings__MurimiOS: Host=postgres;Port=5432;Database=murimios;Username=murimios_app;Password=${POSTGRES_APP_PASSWORD:?set POSTGRES_APP_PASSWORD}
       TenantDatabases__Connections__primary: MurimiOS
       RabbitMq__AppId: murimios-api
-      Authentication__Authority: ${AUTH_AUTHORITY:?set AUTH_AUTHORITY}
+      # MurimiOS issues its own tokens (ASP.NET Core Identity). An external OIDC authority is optional.
+      Authentication__Authority: ${AUTH_AUTHORITY:-}
       Authentication__Audience: ${AUTH_AUDIENCE:-murimios-api}
       Authentication__RequireHttpsMetadata: "true"
+      Authentication__Identity__PlatformOperatorEmails__0: ${PLATFORM_OPERATOR_EMAIL:?set PLATFORM_OPERATOR_EMAIL}
       Cors__Origins__0: ${CORS_ORIGIN:?set CORS_ORIGIN}
       ComplianceAuditPacks__SigningKeyBase64: ${COMPLIANCE_SIGNING_KEY_BASE64:?set COMPLIANCE_SIGNING_KEY_BASE64}
       ComplianceAuditPacks__SigningKeyId: ${COMPLIANCE_SIGNING_KEY_ID:?set COMPLIANCE_SIGNING_KEY_ID}

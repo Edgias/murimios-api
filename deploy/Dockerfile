@@ -29,14 +29,17 @@ FROM build AS publish-worker
 RUN dotnet publish src/Worker/Worker.csproj -c Release --no-restore -o /out/worker /p:UseAppHost=false
 
 FROM build AS publish-migrator
-# The bundle applies PlatformDbContext migrations; the connection string is passed at run time.
-RUN dotnet ef migrations bundle \
-      --project src/Infrastructure/Infrastructure.csproj \
-      --startup-project src/API/API.csproj \
-      --context PlatformDbContext \
-      --configuration Release \
-      --output /out/migrator/efbundle \
-      --force
+# One bundle per context: platform tables, then ASP.NET Core Identity accounts (own history table).
+# Connection strings are passed at run time.
+RUN for context in PlatformDbContext AccountIdentityDbContext; do \
+      dotnet ef migrations bundle \
+        --project src/Infrastructure/Infrastructure.csproj \
+        --startup-project src/API/API.csproj \
+        --context "$context" \
+        --configuration Release \
+        --output "/out/migrator/$context" \
+        --force || exit 1; \
+    done
 
 FROM mcr.microsoft.com/dotnet/aspnet:${DOTNET_VERSION} AS runtime-base
 # Shared state paths. Named volumes mounted here inherit this ownership on first use.
@@ -74,4 +77,4 @@ COPY --from=publish-migrator --chown=root:root /out/migrator ./migrator/
 WORKDIR /migrator
 USER app
 # Runs once per release as the database owner role; a non-zero exit aborts the release.
-ENTRYPOINT ["sh", "-c", "exec ./efbundle --connection \"$MIGRATION_CONNECTION\""]
+ENTRYPOINT ["sh", "-c", "set -e; for context in PlatformDbContext AccountIdentityDbContext; do echo \"Migrating $context\"; ./$context --connection \"$MIGRATION_CONNECTION\"; done"]
