@@ -153,6 +153,8 @@ public sealed class AnalyticsMaintenanceWorker(
             decimal quality = facts.Length == 0 ? 0 : decimal.Round(facts.Average(x => x.DataQualityPercent), 2);
             DateTimeOffset completedAt = timeProvider.GetUtcNow();
             AnalyticsDimensionSnapshot[] dimensions = dimensionBuilder.Build(run, facts);
+            AnalyticsPracticeDimension[] practices = await projectionEngine.BuildPracticeDimensionsAsync(run, facts, db,
+                cancellationToken);
             AnalyticsForecastEvaluation[] evaluations = await forecastEvaluator.EvaluateAsync(run, facts, db,
                 completedAt, cancellationToken);
             AnalyticsProjectionRun[] priorRuns = await db.AnalyticsProjectionRuns
@@ -164,6 +166,7 @@ public sealed class AnalyticsMaintenanceWorker(
             run.Succeed(completedAt, facts.Length, quality);
             db.AnalyticsFacts.AddRange(facts);
             db.AnalyticsDimensionSnapshots.AddRange(dimensions);
+            db.AnalyticsPracticeDimensions.AddRange(practices);
             db.AnalyticsForecastEvaluations.AddRange(evaluations);
             string payload = JsonSerializer.Serialize(new
             {
@@ -173,6 +176,7 @@ public sealed class AnalyticsMaintenanceWorker(
                 run.PeriodEnd,
                 facts = facts.Length,
                 dimensions = dimensions.Length,
+                practiceDimensions = practices.Length,
                 forecastEvaluations = evaluations.Length,
                 quality,
                 attempt = claimed.Attempt

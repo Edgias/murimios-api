@@ -212,9 +212,10 @@
       "code_paths": [
         "src/Application/Analytics",
         "src/Application/AnalyticsMaturity",
-        "src/Infrastructure/BackgroundJobs/Analytics"
+        "src/Infrastructure/BackgroundJobs/Analytics",
+        "src/Domain/ManagementPractice"
       ],
-      "next_action": "Add practice comparisons; calibrate/train approved models, validate drift controls and production data/volume. Warehouse is PostgreSQL."
+      "next_action": "Practice comparisons added (task 10, docs/practice-analytics.md). Calibrate/train approved models, validate drift controls and production data/volume. Warehouse is PostgreSQL."
     },
     {
       "id": "D012",

@@ -40,6 +40,9 @@ public static class AnalyticsEndpoints
         global::EdgIQ.MurimiOS.API.Endpoints.Analytics.FarmDashboard.FarmDashboardEndpoint.Map(analytics);
         global::EdgIQ.MurimiOS.API.Endpoints.Analytics.OrganisationDashboard.OrganisationDashboardEndpoint.Map(analytics);
         global::EdgIQ.MurimiOS.API.Endpoints.Analytics.CropComparison.CropComparisonEndpoint.Map(analytics);
+        global::EdgIQ.MurimiOS.API.Endpoints.Analytics.PracticeComparison.PracticeComparisonEndpoint.Map(analytics);
+        global::EdgIQ.MurimiOS.API.Endpoints.Analytics.ListPractices.ListPracticesEndpoint.Map(analytics);
+        global::EdgIQ.MurimiOS.API.Endpoints.Analytics.CreatePractice.CreatePracticeEndpoint.Map(analytics);
         global::EdgIQ.MurimiOS.API.Endpoints.Analytics.ListEnrollments.ListEnrollmentsEndpoint.Map(analytics);
         global::EdgIQ.MurimiOS.API.Endpoints.Analytics.EnrollBenchmark.EnrollBenchmarkEndpoint.Map(analytics);
         global::EdgIQ.MurimiOS.API.Endpoints.Analytics.RevokeEnrollment.RevokeEnrollmentEndpoint.Map(analytics);

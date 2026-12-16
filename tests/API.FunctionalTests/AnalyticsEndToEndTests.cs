@@ -21,10 +21,17 @@ using EdgIQ.MurimiOS.Infrastructure.Data.Interceptors;
 
 using EdgIQ.MurimiOS.Infrastructure.BackgroundJobs.Analytics;
 using Microsoft.EntityFrameworkCore;
+using NetTopologySuite.Geometries;
 using Npgsql;
 
 namespace EdgIQ.MurimiOS.API.FunctionalTests;
 using AnalyticsFact = global::EdgIQ.MurimiOS.Domain.AnalyticsProjectionRun.AnalyticsFact;
+using CropZone = global::EdgIQ.MurimiOS.Domain.CropZone.CropZone;
+using FarmField = global::EdgIQ.MurimiOS.Domain.FarmField.FarmField;
+using FieldBoundaryVersion = global::EdgIQ.MurimiOS.Domain.FarmField.FieldBoundaryVersion;
+using GrowingSeason = global::EdgIQ.MurimiOS.Domain.GrowingSeason.GrowingSeason;
+using GrowingSeasonStatus = global::EdgIQ.MurimiOS.Domain.GrowingSeason.GrowingSeasonStatus;
+using HarvestLot = global::EdgIQ.MurimiOS.Domain.HarvestLot.HarvestLot;
 using AnalyticsProjectionRun = global::EdgIQ.MurimiOS.Domain.AnalyticsProjectionRun.AnalyticsProjectionRun;
 using AnalyticsScheduleFrequency = global::EdgIQ.MurimiOS.Domain.AnalyticsProjectionSchedule.AnalyticsScheduleFrequency;
 using AnalyticsRefreshRequest = global::EdgIQ.MurimiOS.Domain.AnalyticsRefreshRequest.AnalyticsRefreshRequest;
@@ -178,6 +185,82 @@ public sealed class AnalyticsEndToEndTests
             "select count(*) from analytics.retention_runs where policy_id=@id", policyId));
         JsonElement policies = await client.GetFromJsonAsync<JsonElement>("/api/v1/analytics/retention-policies");
         Assert.NotEqual(JsonValueKind.Null, policies[0].GetProperty("lastRunAt").ValueKind);
+    }
+
+    [IntegrationFact]
+    public async Task Tagged_practices_flow_from_api_through_projection_to_practice_comparison()
+    {
+        await using var factory = new MurimiApiFactory();
+        Guid tenantId = Guid.NewGuid();
+        Guid farmId = Guid.NewGuid();
+        using HttpClient client = factory.CreateTenantClient(tenantId);
+        Assert.Equal(HttpStatusCode.Created, (await client.PostAsJsonAsync("/api/v1/farms", new
+        {
+            id = farmId,
+            name = "Practice Integration Farm",
+            code = $"PR{farmId:N}"[..12],
+            countryCode = "ZW",
+            timeZone = "Africa/Harare"
+        })).StatusCode);
+
+        Guid fieldId = Guid.NewGuid(), boundaryId = Guid.NewGuid(), seasonId = Guid.NewGuid();
+        Guid noTillZoneId = Guid.NewGuid(), untaggedZoneId = Guid.NewGuid();
+        await using (PlatformDbContext seed = CreateDb(tenantId))
+        {
+            var geometry = new GeometryFactory(new PrecisionModel(), 4326);
+            MultiPolygon boundary = geometry.CreateMultiPolygon([geometry.CreatePolygon([new(31.01, -17.81),
+                new(31.02, -17.81), new(31.02, -17.80), new(31.01, -17.80), new(31.01, -17.81)])]);
+            seed.FarmFields.Add(new FarmField(fieldId, farmId, "Block A"));
+            seed.FieldBoundaryVersions.Add(new FieldBoundaryVersion(boundaryId, fieldId, boundary, new DateOnly(2026, 1, 1), "test"));
+            seed.GrowingSeasons.Add(new GrowingSeason(seasonId, farmId, "Summer 2026", new DateOnly(2026, 1, 1),
+                new DateOnly(2026, 6, 30), GrowingSeasonStatus.Active));
+            seed.CropZones.Add(new CropZone(noTillZoneId, seasonId, fieldId, boundaryId, "No-till maize", "Maize", null, boundary));
+            seed.CropZones.Add(new CropZone(untaggedZoneId, seasonId, fieldId, boundaryId, "Other maize", "Maize", null, boundary));
+            DateTimeOffset harvested = DateTimeOffset.Parse("2026-05-15T10:00:00Z");
+            seed.HarvestLots.Add(new HarvestLot(Guid.NewGuid(), noTillZoneId, "PR-1", 9_000, "kg", harvested, Guid.NewGuid(), null));
+            seed.HarvestLots.Add(new HarvestLot(Guid.NewGuid(), untaggedZoneId, "PR-2", 6_000, "kg", harvested, Guid.NewGuid(), null));
+            await seed.SaveChangesAsync();
+        }
+
+        HttpResponseMessage tagged = await client.PutAsJsonAsync(
+            $"/api/v1/crop-zones/{noTillZoneId}/practices/tillage", new { practiceCode = "no_till", notes = "Direct drilled" });
+        Assert.Equal(HttpStatusCode.OK, tagged.StatusCode);
+        JsonElement practices = await client.GetFromJsonAsync<JsonElement>($"/api/v1/crop-zones/{noTillZoneId}/practices");
+        Assert.Equal("no_till", practices.GetProperty("practices")[0].GetProperty("practiceCode").GetString());
+
+        HttpResponseMessage projectionResponse = await client.PostAsJsonAsync($"/api/v1/analytics/farms/{farmId}/projections", new
+        {
+            periodStart = new DateOnly(2026, 1, 1),
+            periodEnd = new DateOnly(2026, 8, 31),
+            currency = "USD",
+            projectionVersion = "practice-integration-v1",
+            scheduledFor = DateTimeOffset.Parse("2000-01-01T00:00:00Z")
+        });
+        Assert.Equal(HttpStatusCode.Created, projectionResponse.StatusCode);
+        Guid runId = (await projectionResponse.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        await using (PlatformDbContext db = CreateDb(tenantId))
+        {
+            var engine = new AnalyticsProjectionEngine();
+            AnalyticsProjectionRun run = await db.AnalyticsProjectionRuns.SingleAsync(x => x.Id == runId);
+            run.Start(DateTimeOffset.UtcNow);
+            AnalyticsFact[] facts = await engine.BuildFactsAsync(run, db, default);
+            db.AnalyticsPracticeDimensions.AddRange(await engine.BuildPracticeDimensionsAsync(run, facts, db, default));
+            db.AnalyticsFacts.AddRange(facts);
+            run.Succeed(DateTimeOffset.UtcNow, facts.Length, 75);
+            await db.SaveChangesAsync();
+        }
+
+        JsonElement comparison = await client.GetFromJsonAsync<JsonElement>(
+            $"/api/v1/analytics/comparisons/practices?metricCode=crop.yield.kg_per_ha&category=tillage" +
+            $"&from=2026-01-01&to=2026-08-31&farmId={farmId}&crop=maize");
+        JsonElement[] groups = comparison.GetProperty("groups").EnumerateArray().ToArray();
+        Assert.Equal(2, groups.Length);
+        JsonElement noTill = groups.Single(x => x.GetProperty("practiceCode").GetString() == "no_till");
+        JsonElement unspecified = groups.Single(x => x.GetProperty("isUnspecified").GetBoolean());
+        Assert.True(noTill.GetProperty("average").GetDecimal() > unspecified.GetProperty("average").GetDecimal());
+        Assert.True(noTill.GetProperty("lowSample").GetBoolean());
+        Assert.Equal(1, noTill.GetProperty("cropZones").GetInt32());
+        Assert.Equal(0, comparison.GetProperty("excludedFactsWithoutPracticeDimension").GetInt32());
     }
 
     /// <summary>
