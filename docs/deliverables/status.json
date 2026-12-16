@@ -171,9 +171,12 @@
       ],
       "code_paths": [
         "src/Application/CropPlanning",
-        "tests/Infrastructure.IntegrationTests/CropPlanningTests.cs"
+        "src/Domain/RotationPlan",
+        "tests/Infrastructure.IntegrationTests/CropPlanningTests.cs",
+        "tests/Infrastructure.IntegrationTests/RotationPlannerTests.cs",
+        "tests/Domain.UnitTests/RotationRuleEvaluatorTests.cs"
       ],
-      "next_action": "Plan scenarios/budgets/approval/variance exist. Add multi-season sequence constraints/planner beyond current approved-plan rotation history."
+      "next_action": "Multi-season rotation planner added (task 11, docs/rotation-planner.md): versioned rules, revisioned rotation plans, rule evaluation against history, blocking checks on approval and crop plan submission. Agronomist review of real rule sets and client workflow remain."
     },
     {
       "id": "D009",

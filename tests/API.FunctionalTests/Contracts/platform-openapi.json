@@ -3869,6 +3869,87 @@
         },
         "type": "object"
       },
+      "CreateRotationPlanRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/RotationPlanEntryInput"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CreateRotationRevisionRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CreateRotationRuleRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "followingSubject": {
+            "nullable": true,
+            "type": "string"
+          },
+          "followingSubjectType": {
+            "$ref": "#/components/schemas/RotationSubjectType"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/RotationRuleKind"
+          },
+          "name": {
+            "nullable": true,
+            "type": "string"
+          },
+          "notes": {
+            "nullable": true,
+            "type": "string"
+          },
+          "ruleId": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "seasons": {
+            "format": "int32",
+            "nullable": true,
+            "type": "integer"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/RotationRuleSeverity"
+          },
+          "subject": {
+            "nullable": true,
+            "type": "string"
+          },
+          "subjectType": {
+            "$ref": "#/components/schemas/RotationSubjectType"
+          }
+        },
+        "type": "object"
+      },
       "CreateSaasPlanRequest": {
         "additionalProperties": false,
         "properties": {
@@ -6778,6 +6859,23 @@
         },
         "type": "object"
       },
+      "ReplaceRotationDraftRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/RotationPlanEntryInput"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "name": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ReplayIngestionJobRequest": {
         "additionalProperties": false,
         "properties": {
@@ -6895,6 +6993,45 @@
         },
         "type": "object"
       },
+      "ReviseRotationRuleRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "followingSubject": {
+            "nullable": true,
+            "type": "string"
+          },
+          "followingSubjectType": {
+            "$ref": "#/components/schemas/RotationSubjectType"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/RotationRuleKind"
+          },
+          "name": {
+            "nullable": true,
+            "type": "string"
+          },
+          "notes": {
+            "nullable": true,
+            "type": "string"
+          },
+          "seasons": {
+            "format": "int32",
+            "nullable": true,
+            "type": "integer"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/RotationRuleSeverity"
+          },
+          "subject": {
+            "nullable": true,
+            "type": "string"
+          },
+          "subjectType": {
+            "$ref": "#/components/schemas/RotationSubjectType"
+          }
+        },
+        "type": "object"
+      },
       "RevokeSupplyAccessRequest": {
         "additionalProperties": false,
         "properties": {
@@ -6989,6 +7126,54 @@
           }
         },
         "type": "object"
+      },
+      "RotationPlanEntryInput": {
+        "additionalProperties": false,
+        "properties": {
+          "crop": {
+            "nullable": true,
+            "type": "string"
+          },
+          "fieldId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "notes": {
+            "nullable": true,
+            "type": "string"
+          },
+          "seasonId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "RotationRuleKind": {
+        "enum": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "format": "int32",
+        "type": "integer"
+      },
+      "RotationRuleSeverity": {
+        "enum": [
+          1,
+          2
+        ],
+        "format": "int32",
+        "type": "integer"
+      },
+      "RotationSubjectType": {
+        "enum": [
+          1,
+          2
+        ],
+        "format": "int32",
+        "type": "integer"
       },
       "SaasPlanStatus": {
         "enum": [
@@ -10888,6 +11073,60 @@
         ]
       }
     },
+    "/api/v1/crop-planning/farms/{farmId}/rotation-plans": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "farmId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Crop Planning"
+        ]
+      },
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "farmId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRotationPlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Crop Planning"
+        ]
+      }
+    },
     "/api/v1/crop-planning/fields/{fieldId}/rotation": {
       "get": {
         "parameters": [
@@ -11200,6 +11439,238 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Crop Planning"
+        ]
+      }
+    },
+    "/api/v1/crop-planning/rotation-plans/{planId}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "planId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Crop Planning"
+        ]
+      }
+    },
+    "/api/v1/crop-planning/rotation-plans/{planId}/approve": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "planId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Crop Planning"
+        ]
+      }
+    },
+    "/api/v1/crop-planning/rotation-plans/{planId}/draft": {
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "planId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceRotationDraftRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Crop Planning"
+        ]
+      }
+    },
+    "/api/v1/crop-planning/rotation-plans/{planId}/evaluation": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "planId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Crop Planning"
+        ]
+      }
+    },
+    "/api/v1/crop-planning/rotation-plans/{planId}/revisions": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "planId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRotationRevisionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Crop Planning"
+        ]
+      }
+    },
+    "/api/v1/crop-planning/rotation-rules": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "includeHistory",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Crop Planning"
+        ]
+      },
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRotationRuleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Crop Planning"
+        ]
+      }
+    },
+    "/api/v1/crop-planning/rotation-rules/{ruleId}/retire": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ruleId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Crop Planning"
+        ]
+      }
+    },
+    "/api/v1/crop-planning/rotation-rules/{ruleId}/versions": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ruleId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviseRotationRuleRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "OK"

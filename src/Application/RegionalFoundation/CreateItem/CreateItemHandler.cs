@@ -24,7 +24,9 @@ public sealed class CreateItemHandler(IPlatformDbContext db) : IRequestHandler<C
         IPlatformDbContext db,
         CancellationToken cancellationToken)
     {
-        if (!await db.ReferenceCatalogues.AnyAsync(x => x.Id == catalogueId, cancellationToken))
+        string? catalogueKey = await db.ReferenceCatalogues.Where(x => x.Id == catalogueId).Select(x => x.Key)
+            .SingleOrDefaultAsync(cancellationToken);
+        if (catalogueKey is null)
             return UseCaseResults.NotFound();
         try
         {
@@ -32,6 +34,8 @@ public sealed class CreateItemHandler(IPlatformDbContext db) : IRequestHandler<C
             var item = new ReferenceCatalogueItem(
                 Guid.NewGuid(), catalogueId, request.Code, request.Name, request.Description,
                 attributesJson, request.EffectiveFrom, request.EffectiveTo);
+            if (catalogueKey == CropFamilies.CatalogueKey)
+                CropFamilies.FromAttributes(item.AttributesJson); // A crop's family, when given, must be a valid family code.
             if (await db.ReferenceCatalogueItems.AnyAsync(
                     x => x.CatalogueId == catalogueId && x.Code == item.Code, cancellationToken))
                 return UseCaseResults.Conflict(new { code = "reference_catalogue_item_exists", message = "This item code already exists in the catalogue." });
