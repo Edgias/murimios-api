@@ -10,6 +10,8 @@ using Microsoft.Extensions.Options;
 namespace EdgIQ.MurimiOS.Application.EnterpriseConsolidation.GetConsolidation;
 using EnterpriseConsolidationRun = global::EdgIQ.MurimiOS.Domain.EnterpriseConsolidationRun.EnterpriseConsolidationRun;
 using EnterpriseEliminationEntry = global::EdgIQ.MurimiOS.Domain.EnterpriseConsolidationRun.EnterpriseEliminationEntry;
+using EnterpriseCurrencyTranslation = global::EdgIQ.MurimiOS.Domain.EnterpriseConsolidationRun.EnterpriseCurrencyTranslation;
+using EnterpriseTranslationDifference = global::EdgIQ.MurimiOS.Domain.EnterpriseConsolidationRun.EnterpriseTranslationDifference;
 
 public sealed class GetConsolidationHandler(IPlatformDbContext db, IOrganisationScopeAccess scope) : IRequestHandler<GetConsolidationQuery, UseCaseResult>
 {
@@ -22,7 +24,12 @@ public sealed class GetConsolidationHandler(IPlatformDbContext db, IOrganisation
         if (run is null || !(await scope.ResolveAsync(ct)).AllowsNode(run.OrganisationNodeId)) return UseCaseResults.NotFound();
         EnterpriseEliminationEntry[] entries = await db.EnterpriseEliminationEntries.AsNoTracking()
             .Where(x => x.ConsolidationRunId == id).OrderBy(x => x.IntercompanyReference).ToArrayAsync(ct);
-        return UseCaseResults.Ok(new { run, entries });
+        EnterpriseCurrencyTranslation[] translations = await db.EnterpriseCurrencyTranslations.AsNoTracking()
+            .Where(x => x.ConsolidationRunId == id).OrderBy(x => x.FinanceTransactionId).ToArrayAsync(ct);
+        if (translations.Length == 0) return UseCaseResults.Ok(new { run, entries });
+        EnterpriseTranslationDifference[] translationDifferences = await db.EnterpriseTranslationDifferences.AsNoTracking()
+            .Where(x => x.ConsolidationRunId == id).OrderBy(x => x.IntercompanyReference).ToArrayAsync(ct);
+        return UseCaseResults.Ok(new { run, entries, translations, translationDifferences });
     }
 
 

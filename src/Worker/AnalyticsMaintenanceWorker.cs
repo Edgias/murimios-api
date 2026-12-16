@@ -14,6 +14,7 @@ using EdgIQ.MurimiOS.Infrastructure.Data.Interceptors;
 using EdgIQ.MurimiOS.Application.Common.Abstractions;
 using EdgIQ.MurimiOS.Infrastructure.BackgroundJobs.Analytics;
 using EdgIQ.MurimiOS.Infrastructure.BackgroundJobs.Messaging;
+using EdgIQ.MurimiOS.Infrastructure.Data.Enterprise;
 using EdgIQ.MurimiOS.Domain.OutboxMessage;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -52,7 +53,9 @@ public sealed class AnalyticsMaintenanceOptions
 }
 
 public sealed class AnalyticsMaintenanceWorker(
-    IAnalyticsMaintenanceStore store,
+    TenantDatabaseStores<IAnalyticsMaintenanceStore> stores,
+    ITenantPlacementDirectory placements,
+    TenantDatabaseRouteResolver routes,
     IServiceScopeFactory scopeFactory,
     AnalyticsProjectionEngine projectionEngine,
     AnalyticsDimensionSnapshotBuilder dimensionBuilder,
@@ -62,6 +65,7 @@ public sealed class AnalyticsMaintenanceWorker(
     ILogger<AnalyticsMaintenanceWorker> logger) : BackgroundService
 {
     private readonly AnalyticsMaintenanceOptions options = configuredOptions.Value;
+    private readonly Dictionary<string, DateTimeOffset> nextWarehouseRefresh = new(StringComparer.OrdinalIgnoreCase);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -71,34 +75,17 @@ public sealed class AnalyticsMaintenanceWorker(
             return;
         }
 
-        DateTimeOffset nextWarehouseRefresh = DateTimeOffset.MinValue;
+        TimeSpan pollDelay = TimeSpan.FromMilliseconds(options.PollMilliseconds);
         while (!stoppingToken.IsCancellationRequested)
         {
             try
             {
-                DateTimeOffset now = timeProvider.GetUtcNow();
-                int scheduled = await store.ScheduleDueAsync(now, options.ScheduleBatchSize, stoppingToken);
-                if (scheduled > 0) logger.LogInformation("Scheduled {Count} analytics projection runs.", scheduled);
-                int eventScheduled = await store.ScheduleEventRefreshesAsync(now, options.ScheduleBatchSize, stoppingToken);
-                if (eventScheduled > 0) logger.LogInformation("Scheduled {Count} event-driven analytics refreshes.", eventScheduled);
-
-                ClaimedAnalyticsProjection? claimed = await store.ClaimAsync(Guid.NewGuid(), now, options.LockSeconds,
-                    options.MaximumAttempts, stoppingToken);
-                if (claimed is not null)
-                {
-                    await ProcessProjectionAsync(claimed, stoppingToken);
-                    continue;
-                }
-
-                if (now >= nextWarehouseRefresh)
-                {
-                    int aggregates = await store.RefreshWarehouseAsync(now, stoppingToken);
-                    logger.LogInformation("Refreshed {Count} analytics warehouse aggregates.", aggregates);
-                    nextWarehouseRefresh = now.AddMinutes(options.WarehouseRefreshMinutes);
-                }
-
-                int retentionRuns = await store.RunDueRetentionAsync(now, options.RetentionBatchSize, stoppingToken);
-                if (retentionRuns > 0) logger.LogInformation("Completed {Count} analytics retention runs.", retentionRuns);
+                TenantPlacementSnapshot snapshot = await placements.LoadAsync(stoppingToken);
+                TenantDatabaseCycleResult cycle = await stores.ForEachDatabaseAsync("analytics_maintenance",
+                    (databaseKey, store, ct) => RunDatabaseCycleAsync(databaseKey, store, snapshot.ScopeFor(databaseKey), ct),
+                    pollDelay, logger, stoppingToken);
+                // A claimed projection means more may be waiting: poll again at once, as before.
+                if (cycle.Processed > 0) continue;
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -109,11 +96,48 @@ public sealed class AnalyticsMaintenanceWorker(
                 logger.LogError(exception, "Analytics maintenance iteration failed.");
             }
 
-            await Task.Delay(TimeSpan.FromMilliseconds(options.PollMilliseconds), timeProvider, stoppingToken);
+            await Task.Delay(pollDelay, timeProvider, stoppingToken);
         }
     }
 
-    private async Task ProcessProjectionAsync(ClaimedAnalyticsProjection claimed, CancellationToken cancellationToken)
+    private async Task<int> RunDatabaseCycleAsync(string databaseKey, IAnalyticsMaintenanceStore store,
+        WorkerTenantScope scope, CancellationToken cancellationToken)
+    {
+        DateTimeOffset now = timeProvider.GetUtcNow();
+        int scheduled = await store.ScheduleDueAsync(now, options.ScheduleBatchSize, scope, cancellationToken);
+        if (scheduled > 0) logger.LogInformation("Scheduled {Count} analytics projection runs in database {DatabaseKey}.", scheduled, databaseKey);
+        int eventScheduled = await store.ScheduleEventRefreshesAsync(now, options.ScheduleBatchSize, scope, cancellationToken);
+        if (eventScheduled > 0) logger.LogInformation("Scheduled {Count} event-driven analytics refreshes in database {DatabaseKey}.", eventScheduled, databaseKey);
+
+        ClaimedAnalyticsProjection? claimed = await store.ClaimAsync(Guid.NewGuid(), now, options.LockSeconds,
+            options.MaximumAttempts, scope, cancellationToken);
+        if (claimed is not null)
+        {
+            // The projection's DbContext is routed by placement; never act on a run claimed from another database.
+            if (!await routes.IsPlacedInAsync(claimed.TenantId, databaseKey, cancellationToken))
+            {
+                logger.LogWarning("Analytics projection {RunId} was claimed in database {DatabaseKey}, which no longer holds the tenant's primary placement; leaving it for rollback.",
+                    claimed.RunId, databaseKey);
+                return 0;
+            }
+            await ProcessProjectionAsync(claimed, store, scope, cancellationToken);
+            return 1;
+        }
+
+        if (!nextWarehouseRefresh.TryGetValue(databaseKey, out DateTimeOffset dueAt) || now >= dueAt)
+        {
+            int aggregates = await store.RefreshWarehouseAsync(now, scope, cancellationToken);
+            logger.LogInformation("Refreshed {Count} analytics warehouse aggregates in database {DatabaseKey}.", aggregates, databaseKey);
+            nextWarehouseRefresh[databaseKey] = now.AddMinutes(options.WarehouseRefreshMinutes);
+        }
+
+        int retentionRuns = await store.RunDueRetentionAsync(now, options.RetentionBatchSize, scope, cancellationToken);
+        if (retentionRuns > 0) logger.LogInformation("Completed {Count} analytics retention runs in database {DatabaseKey}.", retentionRuns, databaseKey);
+        return 0;
+    }
+
+    private async Task ProcessProjectionAsync(ClaimedAnalyticsProjection claimed, IAnalyticsMaintenanceStore store,
+        WorkerTenantScope tenantScope, CancellationToken cancellationToken)
     {
         try
         {
@@ -129,6 +153,8 @@ public sealed class AnalyticsMaintenanceWorker(
             decimal quality = facts.Length == 0 ? 0 : decimal.Round(facts.Average(x => x.DataQualityPercent), 2);
             DateTimeOffset completedAt = timeProvider.GetUtcNow();
             AnalyticsDimensionSnapshot[] dimensions = dimensionBuilder.Build(run, facts);
+            AnalyticsPracticeDimension[] practices = await projectionEngine.BuildPracticeDimensionsAsync(run, facts, db,
+                cancellationToken);
             AnalyticsForecastEvaluation[] evaluations = await forecastEvaluator.EvaluateAsync(run, facts, db,
                 completedAt, cancellationToken);
             AnalyticsProjectionRun[] priorRuns = await db.AnalyticsProjectionRuns
@@ -140,6 +166,7 @@ public sealed class AnalyticsMaintenanceWorker(
             run.Succeed(completedAt, facts.Length, quality);
             db.AnalyticsFacts.AddRange(facts);
             db.AnalyticsDimensionSnapshots.AddRange(dimensions);
+            db.AnalyticsPracticeDimensions.AddRange(practices);
             db.AnalyticsForecastEvaluations.AddRange(evaluations);
             string payload = JsonSerializer.Serialize(new
             {
@@ -149,6 +176,7 @@ public sealed class AnalyticsMaintenanceWorker(
                 run.PeriodEnd,
                 facts = facts.Length,
                 dimensions = dimensions.Length,
+                practiceDimensions = practices.Length,
                 forecastEvaluations = evaluations.Length,
                 quality,
                 attempt = claimed.Attempt
@@ -157,7 +185,7 @@ public sealed class AnalyticsMaintenanceWorker(
                 "AnalyticsProjectionCompleted", payload, completedAt));
             await db.SaveChangesAsync(cancellationToken);
             await store.CompleteAsync(run.Id, claimed.LeaseId, completedAt, cancellationToken);
-            await store.RefreshWarehouseAsync(completedAt, cancellationToken);
+            await store.RefreshWarehouseAsync(completedAt, tenantScope, cancellationToken);
             logger.LogInformation("Analytics projection {RunId} completed with {FactCount} facts.", run.Id, facts.Length);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

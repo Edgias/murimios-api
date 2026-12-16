@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Buffers;
 using System.Text;
 using System.Text.Json;
+using EdgIQ.MurimiOS.Infrastructure.Data.Enterprise;
 using EdgIQ.MurimiOS.Infrastructure.Integrations;
 using EdgIQ.MurimiOS.Application.Common.Abstractions;
 using MQTTnet;
@@ -13,11 +14,15 @@ using MqttSubscriptionDescriptor = global::EdgIQ.MurimiOS.Infrastructure.Integra
 using MqttSubscriptionConfiguration = global::EdgIQ.MurimiOS.Infrastructure.Integrations.MqttSubscriptionConfiguration;
 using IMqttSubscriptionStore = global::EdgIQ.MurimiOS.Infrastructure.Integrations.IMqttSubscriptionStore;
 
-public sealed class MqttSubscriptionWorker(IMqttSubscriptionStore store, MqttSubscriptionLoader loader,
+public sealed class MqttSubscriptionWorker(TenantDatabaseStores<IMqttSubscriptionStore> stores,
+    ITenantPlacementDirectory placements, MqttSubscriptionLoader loader,
     ProviderCredentialReader credentials, MqttMessageProcessor processor, ILogger<MqttSubscriptionWorker> logger) : BackgroundService
 {
-    private sealed record Session(MqttSubscriptionDescriptor Descriptor, CancellationTokenSource Stop, Task Task);
-    private readonly ConcurrentDictionary<Guid, Session> sessions = new();
+    // A feed keeps its id when its tenant moves database, so sessions are keyed by tenant and feed, and
+    // remember the database they were discovered in so a cutover restarts them against the new placement.
+    private readonly record struct SessionKey(Guid TenantId, Guid FeedId);
+    private sealed record Session(string DatabaseKey, MqttSubscriptionDescriptor Descriptor, CancellationTokenSource Stop, Task Task);
+    private readonly ConcurrentDictionary<SessionKey, Session> sessions = new();
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -25,17 +30,43 @@ public sealed class MqttSubscriptionWorker(IMqttSubscriptionStore store, MqttSub
         {
             try
             {
-                IReadOnlyList<MqttSubscriptionDescriptor> active = await store.ListActiveAsync(stoppingToken);
-                var activeIds = active.Select(x => x.FeedId).ToHashSet();
-                foreach ((Guid feedId, Session session) in sessions.Where(x => !activeIds.Contains(x.Key)).ToArray())
-                    if (sessions.TryRemove(feedId, out _)) session.Stop.Cancel();
-                foreach (MqttSubscriptionDescriptor descriptor in active)
+                TenantPlacementSnapshot snapshot = await placements.LoadAsync(stoppingToken);
+                var active = new Dictionary<SessionKey, (string DatabaseKey, MqttSubscriptionDescriptor Descriptor)>();
+                TenantDatabaseCycleResult cycle = await stores.ForEachDatabaseAsync("mqtt_discovery",
+                    async (databaseKey, store, ct) =>
+                    {
+                        WorkerTenantScope scope = snapshot.ScopeFor(databaseKey);
+                        int found = 0;
+                        foreach (MqttSubscriptionDescriptor descriptor in await store.ListActiveAsync(ct))
+                        {
+                            // Rows outside the tenant's primary placement are kept for rollback, not subscribed.
+                            if (!scope.Allows(descriptor.TenantId)) continue;
+                            if (!active.TryAdd(new SessionKey(descriptor.TenantId, descriptor.FeedId), (databaseKey, descriptor)))
+                            {
+                                logger.LogWarning("MQTT feed {FeedId} was found in more than one tenant database; keeping the first.", descriptor.FeedId);
+                                continue;
+                            }
+                            found++;
+                        }
+                        return found;
+                    },
+                    // No extra backoff: discovery already waits 30 seconds, and a skipped database would look empty.
+                    TimeSpan.Zero, logger, stoppingToken);
+                var failedDatabases = cycle.FailedDatabaseKeys.ToHashSet(StringComparer.OrdinalIgnoreCase);
+                foreach ((SessionKey key, Session session) in sessions.ToArray())
                 {
-                    if (sessions.TryGetValue(descriptor.FeedId, out Session? current) && current.Descriptor == descriptor) continue;
-                    if (current is not null && sessions.TryRemove(descriptor.FeedId, out _)) current.Stop.Cancel();
+                    // A database that could not be read this cycle keeps its sessions until it answers again.
+                    if (active.ContainsKey(key) || failedDatabases.Contains(session.DatabaseKey)) continue;
+                    if (sessions.TryRemove(key, out _)) session.Stop.Cancel();
+                }
+                foreach ((SessionKey key, (string databaseKey, MqttSubscriptionDescriptor descriptor)) in active)
+                {
+                    if (sessions.TryGetValue(key, out Session? current) && current.Descriptor == descriptor
+                        && string.Equals(current.DatabaseKey, databaseKey, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (current is not null && sessions.TryRemove(key, out _)) current.Stop.Cancel();
                     var stop = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
                     Task task = RunSubscriptionAsync(descriptor, stop.Token);
-                    sessions[descriptor.FeedId] = new Session(descriptor, stop, task);
+                    sessions[key] = new Session(databaseKey, descriptor, stop, task);
                 }
                 await Task.Delay(TimeSpan.FromSeconds(30), stoppingToken);
             }

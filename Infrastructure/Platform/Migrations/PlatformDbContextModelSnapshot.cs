@@ -566,6 +566,11 @@ namespace Edgias.MurimiOS.Infrastructure.Platform.Migrations
                         .HasColumnType("date")
                         .HasColumnName("period_start");
 
+                    b.Property<string>("PracticeTaxonomyVersion")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("practice_taxonomy_version");
+
                     b.Property<string>("ProjectionVersion")
                         .IsRequired()
                         .HasMaxLength(60)
@@ -7089,6 +7094,251 @@ namespace Edgias.MurimiOS.Infrastructure.Platform.Migrations
                     b.ToTable("consolidation_elimination_entries", "finance");
                 });
 
+            modelBuilder.Entity("EdgIQ.MurimiOS.Domain.EnterpriseConsolidationRun.EnterpriseCurrencyTranslation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ConsolidationRunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("consolidation_run_id");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("ExchangeRateId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("exchange_rate_id");
+
+                    b.Property<Guid>("FinanceTransactionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("finance_transaction_id");
+
+                    b.Property<decimal>("OriginalAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("original_amount");
+
+                    b.Property<string>("PresentationCurrency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character(3)")
+                        .HasColumnName("presentation_currency")
+                        .IsFixedLength();
+
+                    b.Property<decimal>("Rate")
+                        .HasPrecision(28, 10)
+                        .HasColumnType("numeric(28,10)")
+                        .HasColumnName("rate");
+
+                    b.Property<DateOnly>("RateEffectiveDate")
+                        .HasColumnType("date")
+                        .HasColumnName("rate_effective_date");
+
+                    b.Property<string>("SourceCurrency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character(3)")
+                        .HasColumnName("source_currency")
+                        .IsFixedLength();
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateOnly>("TransactionDate")
+                        .HasColumnType("date")
+                        .HasColumnName("transaction_date");
+
+                    b.Property<decimal>("TranslatedAmount")
+                        .HasPrecision(28, 2)
+                        .HasColumnType("numeric(28,2)")
+                        .HasColumnName("translated_amount");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_consolidation_currency_translations");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_consolidation_currency_translations_tenant_id");
+
+                    b.HasIndex("TenantId", "ExchangeRateId")
+                        .HasDatabaseName("ix_consolidation_currency_translations_tenant_id_exchange_rate");
+
+                    b.HasIndex("TenantId", "FinanceTransactionId")
+                        .HasDatabaseName("ix_consolidation_currency_translations_tenant_id_finance_trans");
+
+                    b.HasIndex("TenantId", "ConsolidationRunId", "FinanceTransactionId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_consolidation_currency_translations_tenant_id_consolidation");
+
+                    b.ToTable("consolidation_currency_translations", "finance");
+                });
+
+            modelBuilder.Entity("EdgIQ.MurimiOS.Domain.EnterpriseConsolidationRun.EnterpriseTranslationDifference", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(28, 2)
+                        .HasColumnType("numeric(28,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<DateOnly>("CommonRateDate")
+                        .HasColumnType("date")
+                        .HasColumnName("common_rate_date");
+
+                    b.Property<Guid>("ConsolidationRunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("consolidation_run_id");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("EliminationEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("elimination_entry_id");
+
+                    b.Property<string>("IntercompanyReference")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("intercompany_reference");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_consolidation_translation_differences");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_consolidation_translation_differences_tenant_id");
+
+                    b.HasIndex("TenantId", "ConsolidationRunId", "EliminationEntryId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_consolidation_translation_differences_tenant_id_consolidati");
+
+                    b.ToTable("consolidation_translation_differences", "finance");
+                });
+
+            modelBuilder.Entity("EdgIQ.MurimiOS.Domain.ExchangeRate.ExchangeRate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("BaseCurrency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character(3)")
+                        .HasColumnName("base_currency")
+                        .IsFixedLength();
+
+                    b.Property<string>("CorrectionReason")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("correction_reason");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<DateOnly>("EffectiveDate")
+                        .HasColumnType("date")
+                        .HasColumnName("effective_date");
+
+                    b.Property<string>("QuoteCurrency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character(3)")
+                        .HasColumnName("quote_currency")
+                        .IsFixedLength();
+
+                    b.Property<decimal>("Rate")
+                        .HasPrecision(28, 10)
+                        .HasColumnType("numeric(28,10)")
+                        .HasColumnName("rate");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recorded_at");
+
+                    b.Property<string>("RecordedBy")
+                        .IsRequired()
+                        .HasMaxLength(240)
+                        .HasColumnType("character varying(240)")
+                        .HasColumnName("recorded_by");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("source");
+
+                    b.Property<Guid?>("SupersededById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("superseded_by_id");
+
+                    b.Property<Guid?>("SupersedesId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("supersedes_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_exchange_rates");
+
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_finance_exchange_rates_tenant_id_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_exchange_rates_tenant_id");
+
+                    b.HasIndex("TenantId", "SupersedesId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_exchange_rates_tenant_id_supersedes_id")
+                        .HasFilter("supersedes_id IS NOT NULL");
+
+                    b.HasIndex("TenantId", "BaseCurrency", "QuoteCurrency", "EffectiveDate")
+                        .HasDatabaseName("ix_exchange_rates_tenant_id_base_currency_quote_currency_effec");
+
+                    b.ToTable("exchange_rates", "finance");
+                });
+
             modelBuilder.Entity("Edgias.MurimiOS.Domain.Platform.Finance.FinanceOpeningBalance", b =>
                 {
                     b.Property<Guid>("Id")
@@ -12453,6 +12703,225 @@ namespace Edgias.MurimiOS.Infrastructure.Platform.Migrations
                         .HasDatabaseName("ix_medicine_stock_lots_tenant_id_medicine_id_received_on");
 
                     b.ToTable("medicine_stock_lots", "livestock");
+                });
+
+            modelBuilder.Entity("EdgIQ.MurimiOS.Domain.AnalyticsDimensionSnapshot.AnalyticsPracticeDimension", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("category");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("CropZoneId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("crop_zone_id");
+
+                    b.Property<Guid>("FarmId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("farm_id");
+
+                    b.Property<string>("PracticeCode")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("practice_code");
+
+                    b.Property<Guid>("ProjectionRunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("projection_run_id");
+
+                    b.Property<string>("TaxonomyVersion")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("taxonomy_version");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_practice_dimensions");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_practice_dimensions_tenant_id");
+
+                    b.HasIndex("TenantId", "FarmId")
+                        .HasDatabaseName("ix_practice_dimensions_tenant_id_farm_id");
+
+                    b.HasIndex("TenantId", "Category", "PracticeCode")
+                        .HasDatabaseName("ix_practice_dimensions_tenant_id_category_practice_code");
+
+                    b.HasIndex("TenantId", "ProjectionRunId", "CropZoneId", "Category")
+                        .IsUnique()
+                        .HasDatabaseName("ix_practice_dimensions_tenant_id_projection_run_id_crop_zone_i");
+
+                    b.ToTable("practice_dimensions", "analytics");
+                });
+
+            modelBuilder.Entity("EdgIQ.MurimiOS.Domain.ManagementPractice.CropZonePractice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("category");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("CropZoneId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("crop_zone_id");
+
+                    b.Property<Guid>("FarmId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("farm_id");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("notes");
+
+                    b.Property<string>("PracticeCode")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("practice_code");
+
+                    b.Property<int>("Source")
+                        .HasColumnType("integer")
+                        .HasColumnName("source");
+
+                    b.Property<DateTimeOffset>("TaggedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("tagged_at");
+
+                    b.Property<string>("TaggedBy")
+                        .IsRequired()
+                        .HasMaxLength(240)
+                        .HasColumnType("character varying(240)")
+                        .HasColumnName("tagged_by");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_crop_zone_practices");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_crop_zone_practices_tenant_id");
+
+                    b.HasIndex("TenantId", "CropZoneId", "Category")
+                        .IsUnique()
+                        .HasDatabaseName("ix_crop_zone_practices_tenant_id_crop_zone_id_category");
+
+                    b.HasIndex("TenantId", "FarmId", "Category", "PracticeCode")
+                        .HasDatabaseName("ix_crop_zone_practices_tenant_id_farm_id_category_practice_code");
+
+                    b.ToTable("crop_zone_practices", "production");
+                });
+
+            modelBuilder.Entity("EdgIQ.MurimiOS.Domain.ManagementPractice.PracticeDefinition", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("category");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(240)
+                        .HasColumnType("character varying(240)")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("name");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_practice_definitions");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_practice_definitions_tenant_id");
+
+                    b.HasIndex("TenantId", "Category", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_practice_definitions_tenant_id_category_code");
+
+                    b.ToTable("practice_definitions", "production");
                 });
 
             modelBuilder.Entity("EdgIQ.MurimiOS.Domain.NotificationDelivery.NotificationDelivery", b =>
@@ -19234,6 +19703,54 @@ namespace Edgias.MurimiOS.Infrastructure.Platform.Migrations
                         .HasConstraintName("fk_consolidation_elimination_entries_intercompany_elimination_");
                 });
 
+            modelBuilder.Entity("EdgIQ.MurimiOS.Domain.EnterpriseConsolidationRun.EnterpriseCurrencyTranslation", b =>
+                {
+                    b.HasOne("Edgias.MurimiOS.Domain.Platform.Finance.EnterpriseConsolidationRun", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ConsolidationRunId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_consolidation_currency_translations_consolidation_runs_tena");
+
+                    b.HasOne("EdgIQ.MurimiOS.Domain.ExchangeRate.ExchangeRate", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ExchangeRateId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_consolidation_currency_translations_exchange_rates_tenant_i");
+
+                    b.HasOne("Edgias.MurimiOS.Domain.Platform.Finance.FinanceTransaction", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "FinanceTransactionId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_consolidation_currency_translations_finance_transactions_te");
+                });
+
+            modelBuilder.Entity("EdgIQ.MurimiOS.Domain.EnterpriseConsolidationRun.EnterpriseTranslationDifference", b =>
+                {
+                    b.HasOne("Edgias.MurimiOS.Domain.Platform.Finance.EnterpriseConsolidationRun", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ConsolidationRunId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_consolidation_translation_differences_consolidation_runs_te");
+                });
+
+            modelBuilder.Entity("EdgIQ.MurimiOS.Domain.ExchangeRate.ExchangeRate", b =>
+                {
+                    b.HasOne("EdgIQ.MurimiOS.Domain.ExchangeRate.ExchangeRate", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "SupersedesId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_exchange_rates_exchange_rates_tenant_id_supersedes_id");
+                });
+
             modelBuilder.Entity("Edgias.MurimiOS.Domain.Platform.Finance.FinanceOpeningBalance", b =>
                 {
                     b.HasOne("Edgias.MurimiOS.Domain.Platform.Farms.Farm", null)
@@ -20260,6 +20777,44 @@ namespace Edgias.MurimiOS.Infrastructure.Platform.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_medicine_stock_lots_medicines_tenant_id_medicine_id");
+                });
+
+            modelBuilder.Entity("EdgIQ.MurimiOS.Domain.AnalyticsDimensionSnapshot.AnalyticsPracticeDimension", b =>
+                {
+                    b.HasOne("Edgias.MurimiOS.Domain.Platform.Farms.Farm", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "FarmId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_practice_dimensions_farms_tenant_id_farm_id");
+
+                    b.HasOne("Edgias.MurimiOS.Domain.Platform.Analytics.AnalyticsProjectionRun", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ProjectionRunId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_practice_dimensions_projection_runs_tenant_id_projection_ru");
+                });
+
+            modelBuilder.Entity("EdgIQ.MurimiOS.Domain.ManagementPractice.CropZonePractice", b =>
+                {
+                    b.HasOne("Edgias.MurimiOS.Domain.Platform.Production.CropZone", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CropZoneId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_crop_zone_practices_crop_zones_tenant_id_crop_zone_id");
+
+                    b.HasOne("Edgias.MurimiOS.Domain.Platform.Farms.Farm", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "FarmId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_crop_zone_practices_farms_tenant_id_farm_id");
                 });
 
             modelBuilder.Entity("EdgIQ.MurimiOS.Domain.NotificationDelivery.NotificationDeliveryEvent", b =>

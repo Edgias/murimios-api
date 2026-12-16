@@ -36,14 +36,36 @@ public sealed class CreateConsolidationHandler(IPlatformDbContext db, Enterprise
             EnterpriseConsolidationBuild result = await engine.BuildAsync(runId, organisationNodeId,
                 request.PeriodStart, request.PeriodEnd, currency, actor.Subject, now, db, ct);
             db.EnterpriseConsolidationRuns.Add(result.Run); db.EnterpriseEliminationEntries.AddRange(result.Entries);
-            AddRecords(db, tenant, actor, "EnterpriseConsolidationCompleted", "Enterprise.ConsolidationCompleted",
-                nameof(EnterpriseConsolidationRun), runId, organisationNodeId,
-                new { result.Run.Id, result.Run.PeriodStart, result.Run.PeriodEnd, result.Run.Currency,
+            db.EnterpriseCurrencyTranslations.AddRange(result.Translations);
+            db.EnterpriseTranslationDifferences.AddRange(result.TranslationDifferences);
+            bool translated = result.Translations.Length > 0;
+            object auditPayload = !translated
+                ? new { result.Run.Id, result.Run.PeriodStart, result.Run.PeriodEnd, result.Run.Currency,
                     result.Run.GrossExpenses, result.Run.GrossRevenue, result.Run.EliminatedExpenses,
                     result.Run.EliminatedRevenue, result.Run.ConsolidatedExpenses, result.Run.ConsolidatedRevenue,
-                    result.Run.ConsolidatedMargin, result.Run.ExceptionCount, result.Run.SourceSha256 }, now, context);
+                    result.Run.ConsolidatedMargin, result.Run.ExceptionCount, result.Run.SourceSha256 }
+                : new { result.Run.Id, result.Run.PeriodStart, result.Run.PeriodEnd, result.Run.Currency,
+                    result.Run.GrossExpenses, result.Run.GrossRevenue, result.Run.EliminatedExpenses,
+                    result.Run.EliminatedRevenue, result.Run.ConsolidatedExpenses, result.Run.ConsolidatedRevenue,
+                    result.Run.ConsolidatedMargin, result.Run.ExceptionCount, result.Run.SourceSha256,
+                    TranslatedTransactionCount = result.Translations.Length,
+                    ExchangeRateIds = result.Translations.Select(x => x.ExchangeRateId).Distinct().Order().ToArray(),
+                    TranslationDifferenceTotal = result.TranslationDifferences.Sum(x => x.Amount) };
+            AddRecords(db, tenant, actor, "EnterpriseConsolidationCompleted", "Enterprise.ConsolidationCompleted",
+                nameof(EnterpriseConsolidationRun), runId, organisationNodeId, auditPayload, now, context);
             await db.SaveChangesAsync(ct);
-            return UseCaseResults.Created($"/api/v1/enterprise/consolidations/{runId}", new { result.Run, result.Entries });
+            // Runs with no foreign-currency transaction keep their original response shape.
+            object body = !translated ? new { result.Run, result.Entries }
+                : new { result.Run, result.Entries, result.Translations, result.TranslationDifferences };
+            return UseCaseResults.Created($"/api/v1/enterprise/consolidations/{runId}", body);
+        }
+        catch (MissingExchangeRateException ex)
+        {
+            return UseCaseResults.Conflict(new
+            {
+                code = "exchange_rate_missing", message = ex.Message,
+                missingRates = ex.Missing.Select(x => new { x.BaseCurrency, x.QuoteCurrency, x.Date }).ToArray()
+            });
         }
         catch (ArgumentException ex) { return Bad("consolidation_invalid", ex.Message); }
         catch (InvalidOperationException ex) { return Conflict("consolidation_unavailable", ex.Message); }

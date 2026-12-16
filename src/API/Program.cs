@@ -74,6 +74,10 @@ builder.Services.AddScoped<IOrganisationScopeAccess>(services => services.GetReq
 builder.Services.AddScoped<IMutableTenantContext>(services => services.GetRequiredService<HttpTenantContext>());
 builder.Services.AddSingleton<IIntegrationCredentialProtector>(services => services.GetRequiredService<IntegrationCredentialProtector>());
 builder.Services.AddNotificationDeliveryRequests(builder.Configuration);
+builder.Services.AddOptions<EdgIQ.MurimiOS.Application.Common.Analytics.PracticeComparisonOptions>()
+    .Bind(builder.Configuration.GetSection(EdgIQ.MurimiOS.Application.Common.Analytics.ManagementPractices.OptionsSection))
+    .Validate(options => options.MinimumCropZones >= 1, "Analytics:PracticeComparison:MinimumCropZones must be at least 1.")
+    .ValidateOnStart();
 builder.Services.AddTransient<IIcarAdeExchangeAdapter>(services => services.GetRequiredService<IcarAdeExchangeAdapter>());
 builder.Services.AddTransient<IScotEidMovementAdapter>(services => services.GetRequiredService<ScotEidMovementAdapter>());
 builder.Services.AddScoped<IComplianceAuditPackGenerator>(services => services.GetRequiredService<ComplianceAuditPackGenerator>());

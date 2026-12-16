@@ -38,6 +38,7 @@ using EdgIQ.MurimiOS.Application.Common.Abstractions;
 using EdgIQ.MurimiOS.Infrastructure.Integrations;
 
 using EdgIQ.MurimiOS.Infrastructure.BackgroundJobs.Messaging;
+using EdgIQ.MurimiOS.Infrastructure.Data.Enterprise;
 using EdgIQ.MurimiOS.Domain.OutboxMessage;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -95,7 +96,9 @@ using WeatherForecastValue = global::EdgIQ.MurimiOS.Application.Common.Abstracti
 using WeatherObservationValue = global::EdgIQ.MurimiOS.Application.Common.Abstractions.WeatherObservationValue;
 
 public sealed class ProviderIngestionWorker(
-    IScheduledIngestionStore store,
+    TenantDatabaseStores<IScheduledIngestionStore> stores,
+    ITenantPlacementDirectory placements,
+    TenantDatabaseRouteResolver routes,
     IServiceScopeFactory scopeFactory,
     IOptions<ProviderIngestionOptions> options,
     TimeProvider timeProvider,
@@ -108,16 +111,17 @@ public sealed class ProviderIngestionWorker(
         ProviderIngestionOptions settings = options.Value;
         if (!settings.Enabled) { logger.LogInformation("Provider ingestion worker is disabled."); return; }
         TimeSpan idleDelay = TimeSpan.FromMilliseconds(settings.PollMilliseconds);
-        logger.LogInformation("Provider ingestion worker {WorkerId} started.", workerId);
+        logger.LogInformation("Provider ingestion worker {WorkerId} started for {DatabaseCount} tenant database(s).",
+            workerId, stores.DatabaseKeys.Count);
         while (!stoppingToken.IsCancellationRequested)
         {
             try
             {
-                DateTimeOffset now = timeProvider.GetUtcNow();
-                await store.ScheduleDueAsync(now, settings.ScheduleBatchSize, settings.MaximumAttempts, stoppingToken);
-                ClaimedIngestionJob? claimed = await store.ClaimAsync(workerId, now, settings.LockSeconds, stoppingToken);
-                if (claimed is null) await Task.Delay(idleDelay, stoppingToken);
-                else await ProcessAsync(claimed, stoppingToken);
+                TenantPlacementSnapshot snapshot = await placements.LoadAsync(stoppingToken);
+                TenantDatabaseCycleResult cycle = await stores.ForEachDatabaseAsync("provider_ingestion",
+                    (databaseKey, store, ct) => RunDatabaseCycleAsync(databaseKey, store, snapshot.ScopeFor(databaseKey), ct),
+                    idleDelay, logger, stoppingToken);
+                if (cycle.Processed == 0) await Task.Delay(idleDelay, stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
             catch (Exception exception)
@@ -126,6 +130,25 @@ public sealed class ProviderIngestionWorker(
                 await Task.Delay(idleDelay, stoppingToken);
             }
         }
+    }
+
+    private async Task<int> RunDatabaseCycleAsync(string databaseKey, IScheduledIngestionStore store,
+        WorkerTenantScope scope, CancellationToken cancellationToken)
+    {
+        ProviderIngestionOptions settings = options.Value;
+        DateTimeOffset now = timeProvider.GetUtcNow();
+        await store.ScheduleDueAsync(now, settings.ScheduleBatchSize, settings.MaximumAttempts, scope, cancellationToken);
+        ClaimedIngestionJob? claimed = await store.ClaimAsync(workerId, now, settings.LockSeconds, scope, cancellationToken);
+        if (claimed is null) return 0;
+        // The job's DbContext is routed by placement; never act on a row claimed from another database.
+        if (!await routes.IsPlacedInAsync(claimed.TenantId, databaseKey, cancellationToken))
+        {
+            logger.LogWarning("Ingestion job {JobId} was claimed in database {DatabaseKey}, which no longer holds the tenant's primary placement; leaving it for rollback.",
+                claimed.JobId, databaseKey);
+            return 0;
+        }
+        await ProcessAsync(claimed, cancellationToken);
+        return 1;
     }
 
     private async Task ProcessAsync(ClaimedIngestionJob claimed, CancellationToken cancellationToken)

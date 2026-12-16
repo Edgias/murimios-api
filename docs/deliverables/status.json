@@ -184,9 +184,10 @@
       ],
       "code_paths": [
         "src/Application/Finance",
-        "src/Application/EnterpriseConsolidation"
+        "src/Application/EnterpriseConsolidation",
+        "src/Application/Common/Finance"
       ],
-      "next_action": "Core balanced allocations, costing, consolidation and reconciliation exist. Automatic currency translation and named accounting integration remain."
+      "next_action": "Core balanced allocations, costing, consolidation and reconciliation exist. Consolidation translates foreign-currency transactions at tenant-recorded, append-only exchange rates (task 09) and fails with exchange_rate_missing when a rate is absent. Named accounting integration (QuickBooks, task 19) remains."
     },
     {
       "id": "D010",
@@ -212,9 +213,10 @@
       "code_paths": [
         "src/Application/Analytics",
         "src/Application/AnalyticsMaturity",
-        "src/Infrastructure/BackgroundJobs/Analytics"
+        "src/Infrastructure/BackgroundJobs/Analytics",
+        "src/Domain/ManagementPractice"
       ],
-      "next_action": "Add practice comparisons; calibrate/train approved models, validate drift controls and production data/volume. Warehouse is PostgreSQL."
+      "next_action": "Practice comparisons added (task 10, docs/practice-analytics.md). Calibrate/train approved models, validate drift controls and production data/volume. Warehouse is PostgreSQL."
     },
     {
       "id": "D012",
@@ -375,11 +377,16 @@
         "src/Worker/TenantMigrationWorker.cs",
         "src/Worker/OutboxWorker.cs",
         "src/Worker/WebhookWorker.cs",
+        "src/Worker/ProviderIngestionWorker.cs",
+        "src/Worker/MqttSubscriptionWorker.cs",
+        "src/Worker/AnalyticsMaintenanceWorker.cs",
+        "src/Worker/ConnectedDataLifecycleWorker.cs",
         "src/Infrastructure/Data/Enterprise",
+        "Infrastructure/Platform/Migrations/20261215203000_ScopeWorkerClaimsToTenantPlacement.cs",
         "tests/API.FunctionalTests/WorkerDatabaseRoutingIntegrationTests.cs",
         "docs/tenant-database-routing-and-migration.md"
       ],
-      "next_action": "Outbox and webhook workers now poll every configured database key through TenantDatabaseStores<T>, proved by an opt-in two-database test (task 06). Route provider ingestion, MQTT subscriptions, analytics maintenance and connected-data lifecycle the same way and add their cross-database tests (task 07)."
+      "next_action": "Every worker store now runs per configured database key through TenantDatabaseStores<T> (outbox/webhooks task 06; ingestion, MQTT, analytics and lifecycle task 07). Ingestion, MQTT, analytics and derived-media claims are limited to tenants whose active primary placement is that database, so rows left in a migration source after cutover are not processed; proved by opt-in two-database tests. Remaining: apply the same placement scope to outbox and webhook claims (they still process every row in each database), then accept with a real dedicated-database deployment."
     },
     {
       "id": "D023",
