@@ -40,13 +40,25 @@ public sealed class ArchitectureRulesTests
             .Select(ns => ns![prefix.Length..].Split('.'))
             .Where(parts => parts.Length >= 2 && parts[0] != "Common" && parts[1] != "Shared")
             .Select(parts => prefix + parts[0] + "." + parts[1]).Distinct().Order().ToArray();
-        Assert.Equal(484, slices.Length);
+        Assert.Equal(490, slices.Length);
         foreach (string slice in slices)
         {
             string[] otherSlices = slices.Where(other => other != slice).Select(other => other + ".").ToArray();
             AssertRule(Types.InAssembly(ApplicationAssembly).That().ResideInNamespaceMatching("^" + Regex.Escape(slice) + @"(?:\.|$)")
                 .ShouldNot().HaveDependencyOnAny(otherSlices).GetResult(), slice);
         }
+    }
+
+    [Fact]
+    public void Stripe_types_stay_inside_the_stripe_adapter_folder()
+    {
+        const string adapterNamespace = "EdgIQ.MurimiOS.Infrastructure.Payments.Stripe";
+        Assembly[] assemblies = [typeof(TenantEntity).Assembly, ApplicationAssembly,
+            typeof(EdgIQ.MurimiOS.Infrastructure.Data.PlatformDbContext).Assembly, typeof(Program).Assembly];
+        AssertRule(Types.InAssemblies(assemblies).That().DoNotResideInNamespace(adapterNamespace)
+            .ShouldNot().HaveDependencyOn("Stripe").GetResult(), "Stripe.net");
+        Assert.NotEmpty(Types.InAssembly(typeof(EdgIQ.MurimiOS.Infrastructure.Data.PlatformDbContext).Assembly)
+            .That().ResideInNamespace(adapterNamespace).And().HaveDependencyOn("Stripe").GetTypes());
     }
 
     private static void AssertRule(TestResult result, string? scope = null) => Assert.True(result.IsSuccessful,

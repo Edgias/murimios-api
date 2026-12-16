@@ -1,0 +1,9 @@
+Hello,
+
+We could not collect payment of {{amountDue}} {{currency}} for MurimiOS invoice {{invoiceNumber}}.
+
+Please update your payment method or pay the invoice before {{graceEndsAt}}. After that date the subscription is suspended until the invoice is paid.
+
+Manage billing: {{billingUrl}}
+
+If you have already paid, you can ignore this email.

@@ -57,7 +57,7 @@ public sealed class RecordUsageHandler(IPlatformDbContext db, TenantDatabaseRout
 
 
     private static Task<TenantSubscription?> CurrentSubscription(IPlatformDbContext db, DateTimeOffset now, CancellationToken ct)
-        => db.TenantSubscriptions.Where(x => (x.Status == SubscriptionStatus.Active || x.Status == SubscriptionStatus.Trialing)
+        => db.TenantSubscriptions.Where(x => (x.Status == SubscriptionStatus.Active || x.Status == SubscriptionStatus.Trialing || x.Status == SubscriptionStatus.PastDue)
             && x.StartsAt <= now && x.CurrentPeriodEndsAt > now).OrderByDescending(x => x.StartsAt).FirstOrDefaultAsync(ct);
 
 

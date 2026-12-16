@@ -447,6 +447,11 @@ public interface IPlatformDbContext
     DbSet<UsageMeterPeriod> UsageMeterPeriods { get; }
     DbSet<BillingAccount> BillingAccounts { get; }
     DbSet<BillingInvoice> BillingInvoices { get; }
+    DbSet<global::EdgIQ.MurimiOS.Domain.PaymentWebhookEvent.PaymentWebhookEvent> PaymentWebhookEvents { get; }
+    DbSet<global::EdgIQ.MurimiOS.Domain.DunningCase.DunningCase> DunningCases { get; }
+    DbSet<global::EdgIQ.MurimiOS.Domain.DunningCase.DunningStep> DunningSteps { get; }
+    DbSet<global::EdgIQ.MurimiOS.Domain.BillingReconciliationRun.BillingReconciliationRun> BillingReconciliationRuns { get; }
+    DbSet<global::EdgIQ.MurimiOS.Domain.BillingReconciliationRun.BillingDiscrepancy> BillingDiscrepancies { get; }
     DbSet<ApiRateLimitPolicy> ApiRateLimitPolicies { get; }
     DbSet<ApiCredentialRotationPolicy> ApiCredentialRotationPolicies { get; }
     DbSet<IdentityDevice> IdentityDevices { get; }

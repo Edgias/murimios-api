@@ -7139,6 +7139,20 @@
         "format": "int32",
         "type": "integer"
       },
+      "StartCheckoutRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "billingEmail": {
+            "nullable": true,
+            "type": "string"
+          },
+          "planVersionId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "StringStringInt32ArrayStringArray\u003C\u003Ef__AnonymousType248": {
         "additionalProperties": false,
         "properties": {
@@ -18701,6 +18715,36 @@
         ]
       }
     },
+    "/api/v1/payments/webhooks/{provider}": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
     "/api/v1/platform": {
       "get": {
         "responses": {
@@ -19550,6 +19594,28 @@
         ]
       }
     },
+    "/api/v1/saas/billing/checkout": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartCheckoutRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
     "/api/v1/saas/billing/invoices": {
       "get": {
         "parameters": [
@@ -19630,6 +19696,18 @@
         },
         "tags": [
           "SaaS control plane"
+        ]
+      }
+    },
+    "/api/v1/saas/billing/portal": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Payments"
         ]
       }
     },
