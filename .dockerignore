@@ -1,0 +1,16 @@
+# Build context for deploy/Dockerfile is the repository root.
+**/bin/
+**/obj/
+**/App_Data/
+**/TestResults/
+**/.vs/
+**/.vscode/
+**/node_modules/
+**/*.log
+**/.env
+**/.env.*
+.git/
+.github/
+output/
+artifacts/
+tmp/

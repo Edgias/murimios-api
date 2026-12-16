@@ -1,0 +1,5 @@
+# Droplet-local files that must never be committed
+.env
+backup-public.asc
+restore-work/
+.previous-tag

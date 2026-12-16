@@ -1,0 +1,32 @@
+# TLS: MURIMIOS_TLS is the ACME account email in production (Let's Encrypt, automatic renewal),
+# or the word `internal` for a local run with Caddy's own certificate authority.
+{$MURIMIOS_DOMAIN} {
+	tls {$MURIMIOS_TLS}
+
+	encode zstd gzip
+
+	request_body {
+		max_size 300MB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+
+	# Readiness detail (dependency names, timings) stays on the droplet; liveness is public.
+	@internal_health path /health /health/ready
+	respond @internal_health 404
+
+	reverse_proxy api:8080 {
+		health_uri /health/live
+		health_interval 15s
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}

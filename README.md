@@ -149,7 +149,11 @@ Set `MURIMIOS_TEST_CONNECTION` to use a dedicated migrated test database. The bo
 - **Build and test**: restores, builds `MurimiOS.sln` with NuGet vulnerability warnings `NU1902` and `NU1903` treated as errors, and runs the default test run, which includes the OpenAPI contract baseline check.
 - **Database tests**: starts a `postgis/postgis:17-3.5` service container, applies `docker/postgres/init/10-app-role.sql`, runs `dotnet ef database update`, fails if `dotnet ef migrations has-pending-model-changes` finds an un-migrated model change, then runs `tests/API.FunctionalTests` as `murimios_app` with `MURIMIOS_RUN_INTEGRATION_TESTS=1` (the load test is excluded).
 
-NuGet packages are cached on the project files. When a test step fails, the `.trx` results are uploaded as a workflow artifact. CI does not deploy, publish containers or use secrets; CD, infrastructure code and release security are still open (status D026).
+NuGet packages are cached on the project files. When a test step fails, the `.trx` results are uploaded as a workflow artifact. CI does not deploy, publish containers or use secrets.
+
+## Deployment
+
+Production runs on one DigitalOcean droplet with Docker Compose (ADR 0015). A version tag (`v1.2.3`) starts `.github/workflows/release.yml`, which pushes images to GitHub Container Registry and, after approval on the `production` environment, deploys over SSH: migrations first, then a health-gated restart with automatic rollback. Images, the production compose file, TLS, backups, restore and droplet hardening are in `deploy/`; the runbook is [docs/deployment.md](docs/deployment.md).
 
 ## API surface
 
