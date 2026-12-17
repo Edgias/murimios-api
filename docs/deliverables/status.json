@@ -414,9 +414,13 @@
         "D001"
       ],
       "code_paths": [
-        "src/Application/SaasControlPlane"
+        "src/Application/SaasControlPlane",
+        "src/Application/Payments",
+        "src/Application/Common/Payments",
+        "src/Infrastructure/Payments",
+        "docs/payments.md"
       ],
-      "next_action": "Provider-neutral lifecycle/billing/entitlements/usage exist; choose processor and implement renewal, dunning, settlement/reconciliation and commercial acceptance."
+      "next_action": "Stripe adapter behind IPaymentProvider with hosted checkout/portal, verified idempotent webhooks, dunning, grace-period suspension and daily reconciliation exists (task 18), tested offline only. Remaining: live Stripe account setup and commercial acceptance with real payments, per-country providers (task 28), operator plan-change/cancel/refund endpoints."
     },
     {
       "id": "D025",

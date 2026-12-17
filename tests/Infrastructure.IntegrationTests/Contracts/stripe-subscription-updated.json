@@ -1,0 +1,45 @@
+{
+  "id": "evt_1QsubUpdated0000001",
+  "object": "event",
+  "api_version": "2026-11-18.endive",
+  "created": 1796313700,
+  "livemode": false,
+  "pending_webhooks": 1,
+  "type": "customer.subscription.updated",
+  "data": {
+    "object": {
+      "id": "sub_1Qsubscription01",
+      "object": "subscription",
+      "cancel_at": null,
+      "cancel_at_period_end": false,
+      "created": 1793631600,
+      "currency": "usd",
+      "customer": "cus_Rtest000001",
+      "ended_at": null,
+      "items": {
+        "object": "list",
+        "data": [
+          {
+            "id": "si_Rtest000001",
+            "object": "subscription_item",
+            "current_period_start": 1796310000,
+            "current_period_end": 1798988400,
+            "price": { "id": "price_1Qproducer01", "object": "price", "currency": "usd", "unit_amount": 2500, "lookup_key": "murimios:producer:v1:usd:monthly" },
+            "quantity": 1,
+            "subscription": "sub_1Qsubscription01"
+          }
+        ],
+        "has_more": false,
+        "url": "/v1/subscription_items?subscription=sub_1Qsubscription01"
+      },
+      "metadata": {
+        "murimios_tenant_id": "6f4ddc7c-4b8f-4c06-9a52-111111111111",
+        "murimios_plan_version_id": "0d3b2c1a-9f8e-4d7c-8b6a-222222222222"
+      },
+      "start_date": 1793631600,
+      "status": "past_due",
+      "trial_end": null
+    },
+    "previous_attributes": { "status": "active" }
+  }
+}

@@ -37,6 +37,20 @@ public sealed class TenantSubscription : TenantEntity
     public DateTimeOffset? CancelAt { get; private set; }
     public DateTimeOffset? EndedAt { get; private set; }
     public string? StatusReason { get; private set; }
+    /// <summary>Provider time of the newest subscription state applied from a payment provider.</summary>
+    public DateTimeOffset? ProviderStateAt { get; private set; }
+
+    /// <summary>
+    /// Accepts provider state stamped <paramref name="occurredAt"/> unless newer state was already applied,
+    /// so webhooks delivered out of order cannot roll the subscription back.
+    /// </summary>
+    public bool TryAcceptProviderState(DateTimeOffset occurredAt)
+    {
+        DateTimeOffset at = occurredAt.ToUniversalTime();
+        if (ProviderStateAt > at) return false;
+        ProviderStateAt = at;
+        return true;
+    }
 
     public void Activate(DateTimeOffset at)
     {
@@ -63,11 +77,12 @@ public sealed class TenantSubscription : TenantEntity
 
     public void Renew(DateTimeOffset periodStartsAt, DateTimeOffset periodEndsAt)
     {
-        if (Status is not (SubscriptionStatus.Active or SubscriptionStatus.Trialing) || periodStartsAt < CurrentPeriodEndsAt || periodEndsAt <= periodStartsAt)
+        // A past-due subscription still advances: providers start the next period while they retry payment.
+        if (Status is not (SubscriptionStatus.Active or SubscriptionStatus.Trialing or SubscriptionStatus.PastDue) || periodStartsAt < CurrentPeriodEndsAt || periodEndsAt <= periodStartsAt)
             throw new InvalidOperationException("Only a current subscription can advance to a valid next period.");
         CurrentPeriodStartsAt = periodStartsAt.ToUniversalTime();
         CurrentPeriodEndsAt = periodEndsAt.ToUniversalTime();
-        if (TrialEndsAt <= periodStartsAt) Status = SubscriptionStatus.Active;
+        if (Status == SubscriptionStatus.Trialing && TrialEndsAt <= periodStartsAt) Status = SubscriptionStatus.Active;
         if (CancelAt <= periodStartsAt) Cancel(periodStartsAt, "Scheduled cancellation reached.");
     }
 

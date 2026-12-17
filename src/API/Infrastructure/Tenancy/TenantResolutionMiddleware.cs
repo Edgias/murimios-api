@@ -150,5 +150,7 @@ public sealed class TenantResolutionMiddleware(RequestDelegate next)
         || path.StartsWithSegments("/openapi")
         || path.StartsWithSegments("/api/public/v1")
         // Account routes are tenant-free; users are global and pick a tenant per request.
-        || path.StartsWithSegments("/api/v1/auth");
+        || path.StartsWithSegments("/api/v1/auth")
+        // Payment provider webhooks carry no tenant; the handler resolves it from the provider customer.
+        || path.StartsWithSegments("/api/v1/payments/webhooks");
 }

@@ -34,7 +34,8 @@ public sealed class SaasTenantLifecycleMiddleware(RequestDelegate next)
             if (account?.Status == TenantAccountStatus.Active)
             {
                 currentSubscription = await db.TenantSubscriptions.AsNoTracking().AnyAsync(x =>
-                    (x.Status == SubscriptionStatus.Active || x.Status == SubscriptionStatus.Trialing)
+                    // Past due is the dunning grace period: access continues until dunning suspends the subscription.
+                    (x.Status == SubscriptionStatus.Active || x.Status == SubscriptionStatus.Trialing || x.Status == SubscriptionStatus.PastDue)
                     && x.StartsAt <= now && x.CurrentPeriodEndsAt > now, context.RequestAborted);
             }
         }

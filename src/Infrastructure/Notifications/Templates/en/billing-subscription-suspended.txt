@@ -1,0 +1,5 @@
+Hello,
+
+Invoice {{invoiceNumber}} for {{amountDue}} {{currency}} is still unpaid after the grace period, so your MurimiOS subscription has been suspended.
+
+Pay the invoice or update your payment method to restore access: {{billingUrl}}
