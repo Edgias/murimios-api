@@ -71,6 +71,25 @@ public sealed class OAuthConnectionTests
     }
 
     [Fact]
+    public async Task Request_body_client_authentication_sends_credentials_as_form_fields_not_basic()
+    {
+        var handler = new QueueHandler(
+            Json(HttpStatusCode.OK, """{"access_token":"a1","expires_in":3600,"refresh_token":"r2"}"""),
+            Json(HttpStatusCode.OK, """{"access_token":"a2","expires_in":3600}"""));
+        var client = new OAuthTokenEndpointClient(new HttpClient(handler), new FixedClock(Now));
+        OAuthClientSettings settings = Settings();
+        settings.ClientAuthentication = OAuthClientAuthentication.RequestBody;
+
+        await client.ExchangeCodeAsync(settings, "code-1", "verifier", CancellationToken.None);
+        await client.RefreshAsync(settings, "r1", CancellationToken.None);
+        Assert.All(handler.Authorizations, x => Assert.Equal(string.Empty, x));
+        Assert.All(handler.Forms, form => Assert.Equal((settings.ClientId, settings.ClientSecret, settings.RedirectUri),
+            (form["client_id"], form["client_secret"], form["redirect_uri"])));
+        Assert.Equal(("authorization_code", "code-1"), (handler.Forms[0]["grant_type"], handler.Forms[0]["code"]));
+        Assert.Equal(("refresh_token", "r1"), (handler.Forms[1]["grant_type"], handler.Forms[1]["refresh_token"]));
+    }
+
+    [Fact]
     public void Authorization_uri_carries_pkce_state_and_scopes()
     {
         Uri uri = Settings().AuthorizationUri("st", "challenge", [new("prompt", "login")]);

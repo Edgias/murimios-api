@@ -28,17 +28,25 @@ public sealed class OAuthTokenEndpointClient(HttpClient httpClient, TimeProvider
         return SendAsync(client, form, null, cancellationToken);
     }
 
-    public Task<OAuthTokenResponse> RefreshAsync(OAuthClientSettings client, string refreshToken, CancellationToken cancellationToken) =>
-        SendAsync(client, [new("grant_type", "refresh_token"), new("refresh_token", refreshToken)], refreshToken, cancellationToken);
+    public Task<OAuthTokenResponse> RefreshAsync(OAuthClientSettings client, string refreshToken, CancellationToken cancellationToken)
+    {
+        var form = new List<KeyValuePair<string, string>> { new("grant_type", "refresh_token"), new("refresh_token", refreshToken) };
+        // Providers that take client credentials in the body (Auth0, for CNH) also expect the registered redirect URI here.
+        if (client.ClientAuthentication == OAuthClientAuthentication.RequestBody) form.Add(new("redirect_uri", client.RedirectUri));
+        return SendAsync(client, form, refreshToken, cancellationToken);
+    }
 
     private async Task<OAuthTokenResponse> SendAsync(OAuthClientSettings client, IEnumerable<KeyValuePair<string, string>> form,
         string? previousRefreshToken, CancellationToken cancellationToken)
     {
         client.EnsureConfigured();
+        bool inBody = client.ClientAuthentication == OAuthClientAuthentication.RequestBody;
+        if (inBody) form = form.Concat([new("client_id", client.ClientId), new("client_secret", client.ClientSecret)]);
         using var request = new HttpRequestMessage(HttpMethod.Post, client.TokenEndpoint) { Content = new FormUrlEncodedContent(form) };
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-        request.Headers.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(
-            Encoding.UTF8.GetBytes($"{Uri.EscapeDataString(client.ClientId)}:{Uri.EscapeDataString(client.ClientSecret)}")));
+        if (!inBody)
+            request.Headers.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(
+                Encoding.UTF8.GetBytes($"{Uri.EscapeDataString(client.ClientId)}:{Uri.EscapeDataString(client.ClientSecret)}")));
         DateTimeOffset now = clock.GetUtcNow();
         using HttpResponseMessage response = await httpClient.SendAsync(request, cancellationToken);
         string body = await response.Content.ReadAsStringAsync(cancellationToken);
@@ -89,6 +97,8 @@ public sealed class OAuthClientSettings
     /// <summary>The page that receives the provider redirect (normally the PWA), registered with the provider.</summary>
     public string RedirectUri { get; set; } = string.Empty;
     public string Scopes { get; set; } = string.Empty;
+    /// <summary>How the token endpoint receives the client credentials: HTTP Basic (default) or form fields in the body.</summary>
+    public OAuthClientAuthentication ClientAuthentication { get; set; } = OAuthClientAuthentication.Basic;
 
     public bool IsConfigured => !string.IsNullOrWhiteSpace(ClientId) && !string.IsNullOrWhiteSpace(ClientSecret)
         && Https(AuthorizationEndpoint) && Https(TokenEndpoint) && Uri.TryCreate(RedirectUri, UriKind.Absolute, out _);
@@ -121,4 +131,13 @@ public sealed class OAuthClientSettings
     }
 
     private static bool Https(string value) => Uri.TryCreate(value, UriKind.Absolute, out Uri? uri) && uri.Scheme == Uri.UriSchemeHttps;
+}
+
+/// <summary>RFC 6749 section 2.3.1 client authentication at the token endpoint.</summary>
+public enum OAuthClientAuthentication
+{
+    /// <summary><c>client_secret_basic</c>: an HTTP Basic Authorization header.</summary>
+    Basic = 0,
+    /// <summary><c>client_secret_post</c>: <c>client_id</c> and <c>client_secret</c> form fields.</summary>
+    RequestBody = 1
 }
