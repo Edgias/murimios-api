@@ -1,7 +1,10 @@
 using System.Net;
 using System.Text;
 using EdgIQ.MurimiOS.Application.Common.Payments;
+using EdgIQ.MurimiOS.Infrastructure.DependencyInjection;
+using EdgIQ.MurimiOS.Infrastructure.Payments;
 using EdgIQ.MurimiOS.Infrastructure.Payments.Fake;
+using EdgIQ.MurimiOS.Infrastructure.Payments.FakeMobileMoney;
 using EdgIQ.MurimiOS.Infrastructure.Payments.Stripe;
 using Microsoft.Extensions.Logging.Abstractions;
 using Stripe;
@@ -11,8 +14,9 @@ using BillingInterval = global::EdgIQ.MurimiOS.Domain.TenantSubscription.Billing
 using PaymentEventType = global::EdgIQ.MurimiOS.Domain.PaymentWebhookEvent.PaymentEventType;
 
 /// <summary>
-/// Behaviour every <see cref="IPaymentProvider"/> must have. A new provider adds a subclass that seeds its own
-/// state (see docs/payments.md).
+/// Behaviour every <see cref="IPaymentProvider"/> must have, card or not (tasks 18 and 28). A new provider adds
+/// a subclass (see docs/payments.md): it supplies a signed delivery in its own format and a way to move its
+/// clock. Card providers also derive from <see cref="CardPaymentProviderContractTests"/>.
 /// </summary>
 public abstract class PaymentProviderContractTests
 {
@@ -21,12 +25,89 @@ public abstract class PaymentProviderContractTests
     protected static readonly PaymentPlanPrice Plan = new(Guid.Parse("0d3b2c1a-9f8e-4d7c-8b6a-222222222222"), "producer", 1, BillingInterval.Monthly, 25m, "USD");
 
     protected abstract IPaymentProvider Provider { get; }
-    protected abstract void SeedSubscription(PaymentSubscriptionSnapshot subscription);
-    protected abstract void SeedInvoice(PaymentInvoiceSnapshot invoice);
-    protected abstract PaymentWebhookDelivery SignedDelivery(PaymentProviderEvent paymentEvent);
+
+    /// <summary>A delivery the provider must accept, with the event id and neutral type it must map to.</summary>
+    protected abstract (PaymentWebhookDelivery Delivery, string EventId, PaymentEventType Type) SignedDelivery();
+
+    /// <summary>Moves the provider's clock; providers without time-dependent state may ignore it.</summary>
+    protected abstract void AdvanceClock(TimeSpan by);
 
     [Fact]
-    public void Provider_name_is_a_lower_case_code() => Assert.Matches("^[a-z0-9-]+$", Provider.Name);
+    public void Provider_name_is_a_lower_case_key_and_capabilities_are_valid()
+    {
+        Assert.Matches("^[a-z0-9-]+$", Provider.Name);
+        Provider.Capabilities.Validate(Provider.Name);
+    }
+
+    [Fact]
+    public async Task Operations_outside_the_declared_capabilities_fail_as_provider_errors()
+    {
+        PaymentProviderCapabilities capabilities = Provider.Capabilities;
+        string customer = await Provider.UpsertCustomerAsync(new PaymentCustomer(TenantId, "billing@example.test", "Murimi Farms", "ZW"), CancellationToken.None);
+        Assert.False(string.IsNullOrWhiteSpace(customer));
+        if (!capabilities.HostedCheckout)
+            await Assert.ThrowsAsync<PaymentProviderException>(() => Provider.StartCheckoutAsync(new PaymentCheckoutRequest(TenantId, customer, Plan,
+                new Uri("https://app.murimios.test/done"), new Uri("https://app.murimios.test/"), "checkout-x"), CancellationToken.None));
+        if (!capabilities.CustomerPortal)
+            await Assert.ThrowsAsync<PaymentProviderException>(() => Provider.OpenCustomerPortalAsync(customer, new Uri("https://app.murimios.test/"), CancellationToken.None));
+        if (!capabilities.Refunds)
+            await Assert.ThrowsAsync<PaymentProviderException>(() => Provider.RefundAsync(new PaymentRefundRequest("inv-x", null, "USD", "x", "refund-x"), CancellationToken.None));
+        if (!capabilities.PaymentRequests)
+        {
+            await Assert.ThrowsAsync<PaymentProviderException>(() => Provider.CreatePaymentRequestAsync(Request(customer, "request-x"), CancellationToken.None));
+            Assert.Null(await Provider.GetPaymentRequestAsync("missing-request", CancellationToken.None));
+        }
+    }
+
+    [Fact]
+    public async Task Unknown_provider_objects_read_as_null()
+    {
+        Assert.Null(await Provider.GetSubscriptionAsync("missing-subscription", CancellationToken.None));
+        Assert.Null(await Provider.GetInvoiceAsync("missing-invoice", CancellationToken.None));
+        Assert.Null(await Provider.GetPaymentRequestAsync("missing-request", CancellationToken.None));
+        Assert.Empty(await Provider.ListSubscriptionsAsync("missing-customer", CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Payment_requests_are_idempotent_pending_until_settled_and_expire()
+    {
+        if (!Provider.Capabilities.PaymentRequests) return;
+        string customer = await Provider.UpsertCustomerAsync(new PaymentCustomer(TenantId, "billing@example.test", "Murimi Farms", "ZW"), CancellationToken.None);
+        string currency = Provider.Capabilities.Currencies.FirstOrDefault() ?? "USD";
+        PaymentRequestSnapshot created = await Provider.CreatePaymentRequestAsync(Request(customer, "request-1", currency), CancellationToken.None);
+        Assert.Equal(PaymentRequestState.Pending, created.State);
+        Assert.Equal((12.5m, currency), (created.Amount, created.Currency));
+        Assert.True(created.ExpiresAt > Now);
+        Assert.Equal(created.Reference, (await Provider.CreatePaymentRequestAsync(Request(customer, "request-1", currency), CancellationToken.None)).Reference);
+        Assert.NotEqual(created.Reference, (await Provider.CreatePaymentRequestAsync(Request(customer, "request-2", currency), CancellationToken.None)).Reference);
+
+        PaymentRequestSnapshot? read = await Provider.GetPaymentRequestAsync(created.Reference, CancellationToken.None);
+        Assert.Equal(PaymentRequestState.Pending, read?.State);
+        AdvanceClock(created.ExpiresAt - Now + TimeSpan.FromSeconds(1));
+        Assert.Equal(PaymentRequestState.Expired, (await Provider.GetPaymentRequestAsync(created.Reference, CancellationToken.None))?.State);
+    }
+
+    [Fact]
+    public async Task Webhooks_are_accepted_only_with_a_valid_signature()
+    {
+        (PaymentWebhookDelivery delivery, string eventId, PaymentEventType type) = SignedDelivery();
+        PaymentWebhookParseResult accepted = await Provider.ParseWebhookAsync(delivery, CancellationToken.None);
+        Assert.True(accepted.IsAccepted, accepted.RejectionReason);
+        Assert.Equal((Provider.Name, eventId, type), (accepted.Event!.Provider, accepted.Event.EventId, accepted.Event.Type));
+
+        Assert.True((await Provider.ParseWebhookAsync(delivery with { Body = delivery.Body.Replace("2", "3") }, CancellationToken.None)).IsRejected);
+        Assert.True((await Provider.ParseWebhookAsync(delivery with { Headers = new Dictionary<string, string>() }, CancellationToken.None)).IsRejected);
+    }
+
+    private static PaymentRequestCreate Request(string customer, string key, string currency = "USD")
+        => new(TenantId, customer, "MOS-20261203-0001", 12.5m, currency, "MurimiOS invoice MOS-20261203-0001", null, key);
+}
+
+/// <summary>Card providers: hosted checkout and portal, provider-side subscriptions and refunds.</summary>
+public abstract class CardPaymentProviderContractTests : PaymentProviderContractTests
+{
+    protected abstract void SeedSubscription(PaymentSubscriptionSnapshot subscription);
+    protected abstract void SeedInvoice(PaymentInvoiceSnapshot invoice);
 
     [Fact]
     public async Task Customer_upsert_is_stable_and_checkout_and_portal_are_hosted_https_pages()
@@ -47,15 +128,6 @@ public abstract class PaymentProviderContractTests
         PaymentRedirect portal = await Provider.OpenCustomerPortalAsync(customer, new Uri("https://app.murimios.test/billing"), CancellationToken.None);
         Assert.Equal(Uri.UriSchemeHttps, portal.Url.Scheme);
     }
-
-    [Fact]
-    public async Task Unknown_provider_objects_read_as_null()
-    {
-        Assert.Null(await Provider.GetSubscriptionAsync("missing-subscription", CancellationToken.None));
-        Assert.Null(await Provider.GetInvoiceAsync("missing-invoice", CancellationToken.None));
-        Assert.Empty(await Provider.ListSubscriptionsAsync("missing-customer", CancellationToken.None));
-    }
-
     [Fact]
     public async Task Subscriptions_can_be_listed_changed_and_cancelled()
     {
@@ -73,7 +145,6 @@ public abstract class PaymentProviderContractTests
         PaymentSubscriptionSnapshot cancelled = await Provider.CancelSubscriptionAsync("sub-contract", atPeriodEnd: false, CancellationToken.None);
         Assert.Equal(PaymentSubscriptionState.Cancelled, cancelled.State);
     }
-
     [Fact]
     public async Task Refund_is_idempotent_and_limited_to_the_paid_total()
     {
@@ -85,39 +156,24 @@ public abstract class PaymentProviderContractTests
         await Assert.ThrowsAsync<PaymentProviderException>(() => Provider.RefundAsync(
             new PaymentRefundRequest("inv-contract", 100m, "USD", "too much", "refund-2"), CancellationToken.None));
     }
-
-    [Fact]
-    public async Task Webhooks_are_accepted_only_with_a_valid_signature()
-    {
-        var paymentEvent = new PaymentProviderEvent(Provider.Name, "evt-contract-1", PaymentEventType.PaymentFailed, "invoice.payment_failed", Now, "cus",
-            new PaymentInvoiceSnapshot("inv-1", "cus", "sub-1", "INV-1", PaymentInvoiceState.Open, 28.75m, 3.75m, 28.75m, "USD", Now, null, null));
-        PaymentWebhookDelivery delivery = SignedDelivery(paymentEvent);
-
-        PaymentWebhookParseResult accepted = await Provider.ParseWebhookAsync(delivery, CancellationToken.None);
-        Assert.True(accepted.IsAccepted);
-        Assert.Equal("evt-contract-1", accepted.Event!.EventId);
-        Assert.Equal(PaymentEventType.PaymentFailed, accepted.Event.Type);
-        Assert.Equal(28.75m, accepted.Event.Invoice!.Total);
-        Assert.Equal(3.75m, accepted.Event.Invoice.Tax);
-        Assert.Equal("sub-1", accepted.Event.SubscriptionReference);
-
-        Assert.True((await Provider.ParseWebhookAsync(delivery with { Body = delivery.Body.Replace("28.75", "0.01").Replace("2875", "1") }, CancellationToken.None)).IsRejected);
-        Assert.True((await Provider.ParseWebhookAsync(delivery with { Headers = new Dictionary<string, string>() }, CancellationToken.None)).IsRejected);
-    }
 }
 
-public sealed class FakePaymentProviderContractTests : PaymentProviderContractTests
+public sealed class FakePaymentProviderContractTests : CardPaymentProviderContractTests
 {
     private readonly FakePaymentProvider fake = new(new FakePaymentOptions(), new FixedClock(Now));
 
     protected override IPaymentProvider Provider => fake;
     protected override void SeedSubscription(PaymentSubscriptionSnapshot subscription) => fake.Seed(subscription);
     protected override void SeedInvoice(PaymentInvoiceSnapshot invoice) => fake.Seed(invoice);
+    protected override void AdvanceClock(TimeSpan by) { }
 
-    protected override PaymentWebhookDelivery SignedDelivery(PaymentProviderEvent paymentEvent)
+    protected override (PaymentWebhookDelivery, string, PaymentEventType) SignedDelivery()
     {
+        var paymentEvent = new PaymentProviderEvent(Provider.Name, "evt-contract-1", PaymentEventType.PaymentFailed, "invoice.payment_failed", Now, "cus",
+            new PaymentInvoiceSnapshot("inv-1", "cus", "sub-1", "INV-1", PaymentInvoiceState.Open, 28.75m, 3.75m, 28.75m, "USD", Now, null, null));
         (string body, string signature) = fake.CreateWebhook(paymentEvent);
-        return new PaymentWebhookDelivery(body, new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { [FakePaymentProvider.SignatureHeader] = signature }, Now);
+        return (new PaymentWebhookDelivery(body, new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { [FakePaymentProvider.SignatureHeader] = signature }, Now),
+            "evt-contract-1", PaymentEventType.PaymentFailed);
     }
 
     [Fact]
@@ -128,6 +184,89 @@ public sealed class FakePaymentProviderContractTests : PaymentProviderContractTe
             new Dictionary<string, string> { [FakePaymentProvider.SignatureHeader] = signature }, Now), CancellationToken.None);
         Assert.False(result.IsAccepted);
         Assert.False(result.IsRejected);
+    }
+}
+
+/// <summary>The Stripe adapter against the shared contract, with recorded payloads and a stub HTTP client.</summary>
+public sealed class StripePaymentProviderContractTests : PaymentProviderContractTests
+{
+    private const string Secret = "whsec_test_murimios_recorded_payloads";
+    private static readonly DateTimeOffset ReceivedAt = DateTimeOffset.FromUnixTimeSeconds(1796313600 + 30);
+    private readonly StripePaymentProvider stripe;
+
+    public StripePaymentProviderContractTests()
+    {
+        var options = new StripePaymentOptions { SecretKey = "sk_test_recorded_no_network", WebhookSigningSecret = Secret };
+        var http = new StubStripeHttpClient();
+        http.Responses["POST /v1/customers"] = """{"id":"cus_Rcontract0001","object":"customer"}""";
+        http.Responses["GET /v1/subscriptions"] = """{"object":"list","data":[],"has_more":false,"url":"/v1/subscriptions"}""";
+        stripe = new StripePaymentProvider(options, new StripeClient(apiKey: options.SecretKey, httpClient: http), NullLogger<StripePaymentProvider>.Instance);
+    }
+
+    protected override IPaymentProvider Provider => stripe;
+    protected override void AdvanceClock(TimeSpan by) { }
+
+    protected override (PaymentWebhookDelivery, string, PaymentEventType) SignedDelivery()
+    {
+        string body = System.IO.File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Contracts", "stripe-invoice-payment-failed.json"));
+        var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["Stripe-Signature"] = EventUtility.GenerateSignatureHeader(body, Secret, ReceivedAt.ToUnixTimeSeconds()) };
+        return (new PaymentWebhookDelivery(body, headers, ReceivedAt), "evt_1QpaymentFailed0001", PaymentEventType.PaymentFailed);
+    }
+}
+
+/// <summary>
+/// The pay-by-approval template provider (task 28) against the shared contract, plus what a real mobile money
+/// adapter must do: asynchronous outcomes in its own callback format, charged and settled amounts, declines.
+/// </summary>
+public sealed class FakeMobileMoneyProviderContractTests : PaymentProviderContractTests
+{
+    private readonly FixedClock clock = new(Now);
+    private readonly FakeMobileMoneyProvider mobile;
+
+    public FakeMobileMoneyProviderContractTests() => mobile = new FakeMobileMoneyProvider(new FakeMobileMoneyOptions(), clock);
+
+    protected override IPaymentProvider Provider => mobile;
+    protected override void AdvanceClock(TimeSpan by) => clock.Now += by;
+
+    protected override (PaymentWebhookDelivery, string, PaymentEventType) SignedDelivery()
+    {
+        PaymentRequestSnapshot request = mobile.CreatePaymentRequestAsync(new PaymentRequestCreate(TenantId, "fmm_cus_1", "MOS-2", 20m, "USD", "x", null, "sig-1"), default).Result;
+        FakeMobileMoneyCallback callback = mobile.Approve(request.Reference)!;
+        string eventId = System.Text.Json.JsonDocument.Parse(callback.Body).RootElement.GetProperty("id").GetString()!;
+        return (new PaymentWebhookDelivery(callback.Body, new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            { [FakeMobileMoneyProvider.SignatureHeader] = callback.Signature }, Now), eventId, PaymentEventType.PaymentRequestUpdated);
+    }
+
+    [Fact]
+    public async Task Approval_and_decline_arrive_as_neutral_request_events_with_charged_and_settled_amounts()
+    {
+        PaymentRequestSnapshot request = await mobile.CreatePaymentRequestAsync(new PaymentRequestCreate(TenantId, "fmm_cus_1", "MOS-3", 100m, "UGX", "x", null, "a-1"), default);
+        clock.Now = Now.AddMinutes(2);
+        FakeMobileMoneyCallback approved = mobile.Approve(request.Reference)!;
+        PaymentRequestSnapshot settled = (await mobile.ParseWebhookAsync(new PaymentWebhookDelivery(approved.Body,
+            new Dictionary<string, string> { [FakeMobileMoneyProvider.SignatureHeader] = approved.Signature }, clock.Now), default)).Event!.PaymentRequest!;
+        Assert.Equal((PaymentRequestState.Succeeded, 100m, 98.5m, "UGX", "fmm_cus_1"),
+            (settled.State, settled.Charged!.Amount, settled.Settled!.Amount, settled.Settled.Currency, settled.CustomerReference!));
+        Assert.Throws<PaymentProviderException>(() => mobile.Approve(request.Reference));
+
+        PaymentRequestSnapshot other = await mobile.CreatePaymentRequestAsync(new PaymentRequestCreate(TenantId, "fmm_cus_1", "MOS-4", 5m, "KES", "x", null, "a-2"), default);
+        mobile.Decline(other.Reference, "Insufficient funds.");
+        PaymentRequestSnapshot? declined = await mobile.GetPaymentRequestAsync(other.Reference, default);
+        Assert.Equal((PaymentRequestState.Failed, "Insufficient funds."), (declined!.State, declined.FailureReason!));
+        await Assert.ThrowsAsync<PaymentProviderException>(() => mobile.CreatePaymentRequestAsync(
+            new PaymentRequestCreate(TenantId, "fmm_cus_1", "MOS-5", 5m, "EUR", "x", null, "a-3"), default));
+    }
+
+    [Fact]
+    public void Adapter_registrations_are_discovered_by_key_so_a_new_provider_needs_no_edit_to_existing_code()
+    {
+        IReadOnlyDictionary<string, IPaymentProviderRegistration> found = PaymentServiceCollectionExtensions.DiscoverRegistrations();
+        Assert.Equal(["fake", "fake-mobile-money", "stripe"], found.Keys.Order(StringComparer.Ordinal).ToArray());
+        // The whole footprint of the template provider: its folder holds the adapter and its registration.
+        Type[] footprint = typeof(FakeMobileMoneyProvider).Assembly.GetTypes()
+            .Where(x => x.Namespace == typeof(FakeMobileMoneyProvider).Namespace && !x.Name.StartsWith('<')).ToArray();
+        Assert.Contains(typeof(FakeMobileMoneyRegistration), footprint);
+        Assert.All(footprint, x => Assert.StartsWith("FakeMobileMoney", x.Name));
     }
 }
 

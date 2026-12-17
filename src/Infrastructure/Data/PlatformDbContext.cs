@@ -563,6 +563,9 @@ public sealed class PlatformDbContext(
     public DbSet<global::EdgIQ.MurimiOS.Domain.PaymentWebhookEvent.PaymentWebhookEvent> PaymentWebhookEvents => Set<global::EdgIQ.MurimiOS.Domain.PaymentWebhookEvent.PaymentWebhookEvent>();
     public DbSet<global::EdgIQ.MurimiOS.Domain.DunningCase.DunningCase> DunningCases => Set<global::EdgIQ.MurimiOS.Domain.DunningCase.DunningCase>();
     public DbSet<global::EdgIQ.MurimiOS.Domain.DunningCase.DunningStep> DunningSteps => Set<global::EdgIQ.MurimiOS.Domain.DunningCase.DunningStep>();
+    public DbSet<global::EdgIQ.MurimiOS.Domain.PaymentRoute.PaymentRoute> PaymentRoutes => Set<global::EdgIQ.MurimiOS.Domain.PaymentRoute.PaymentRoute>();
+    public DbSet<global::EdgIQ.MurimiOS.Domain.TenantPaymentProvider.TenantPaymentProvider> TenantPaymentProviders => Set<global::EdgIQ.MurimiOS.Domain.TenantPaymentProvider.TenantPaymentProvider>();
+    public DbSet<global::EdgIQ.MurimiOS.Domain.PaymentRequest.PaymentRequest> PaymentRequests => Set<global::EdgIQ.MurimiOS.Domain.PaymentRequest.PaymentRequest>();
     public DbSet<global::EdgIQ.MurimiOS.Domain.BillingReconciliationRun.BillingReconciliationRun> BillingReconciliationRuns => Set<global::EdgIQ.MurimiOS.Domain.BillingReconciliationRun.BillingReconciliationRun>();
     public DbSet<global::EdgIQ.MurimiOS.Domain.BillingReconciliationRun.BillingDiscrepancy> BillingDiscrepancies => Set<global::EdgIQ.MurimiOS.Domain.BillingReconciliationRun.BillingDiscrepancy>();
     public DbSet<ApiRateLimitPolicy> ApiRateLimitPolicies => Set<ApiRateLimitPolicy>();

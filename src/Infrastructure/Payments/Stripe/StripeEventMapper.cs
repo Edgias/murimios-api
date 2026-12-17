@@ -89,7 +89,9 @@ internal static class StripeEventMapper
             currency.ToUpperInvariant(),
             Utc(invoice.EffectiveAt ?? invoice.Created),
             invoice.DueDate is { } due ? Utc(due) : null,
-            invoice.Status == "paid" ? paidAt : null);
+            invoice.Status == "paid" ? paidAt : null,
+            // Stripe reports what it collected in the invoice currency; settlement (net of fees) is on the balance transaction, not read here.
+            invoice.Status == "paid" ? new PaymentMoney(ToAmount(invoice.AmountPaid, currency), currency.ToUpperInvariant()) : null);
     }
 
     public static PaymentSubscriptionState ToState(string? status) => status switch

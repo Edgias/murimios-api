@@ -420,7 +420,7 @@
         "src/Infrastructure/Payments",
         "docs/payments.md"
       ],
-      "next_action": "Stripe adapter behind IPaymentProvider with hosted checkout/portal, verified idempotent webhooks, dunning, grace-period suspension and daily reconciliation exists (task 18), tested offline only. Remaining: live Stripe account setup and commercial acceptance with real payments, per-country providers (task 28), operator plan-change/cancel/refund endpoints."
+      "next_action": "Stripe adapter behind IPaymentProvider (task 18) plus country payment routing (task 28): provider registry with capabilities, operator-managed routing table, audited tenant provider assignment, payment requests with polling and managed renewal for non-card providers, fake mobile money provider; all tested offline only. Remaining: live Stripe account setup and commercial acceptance with real payments, real per-country African provider adapters and merchant accounts, operator plan-change/cancel/refund endpoints."
     },
     {
       "id": "D025",

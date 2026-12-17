@@ -22,6 +22,8 @@ context.ConfigureTenantEntity(subscription);
 
         subscription.Property(x => x.StatusReason).HasMaxLength(1_000);
 
+        subscription.Property(x => x.ManagedRenewalProvider).HasMaxLength(40);
+
         subscription.HasIndex(x => new { x.TenantId, x.Status });
 
         subscription.HasIndex(x => new { x.TenantId, x.ProviderSubscriptionReference }).IsUnique()

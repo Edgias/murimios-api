@@ -10,8 +10,11 @@ public sealed class TenantSubscription : TenantEntity
     private TenantSubscription() { }
 
     public TenantSubscription(Guid id, Guid planVersionId, DateTimeOffset startsAt, DateTimeOffset currentPeriodEndsAt,
-        DateTimeOffset? trialEndsAt, string? providerSubscriptionReference, DateTimeOffset createdAt, string createdBy) : base(id)
+        DateTimeOffset? trialEndsAt, string? providerSubscriptionReference, DateTimeOffset createdAt, string createdBy,
+        string? managedRenewalProvider = null) : base(id)
     {
+        if (providerSubscriptionReference is not null && managedRenewalProvider is not null)
+            throw new ArgumentException("A subscription is renewed either by its provider or by MurimiOS, not both.");
         if (planVersionId == Guid.Empty || currentPeriodEndsAt <= startsAt || trialEndsAt <= startsAt || trialEndsAt > currentPeriodEndsAt)
             throw new ArgumentException("Subscription plan, period, or trial is invalid.");
         PlanVersionId = planVersionId;
@@ -23,6 +26,7 @@ public sealed class TenantSubscription : TenantEntity
         CreatedAt = createdAt.ToUniversalTime();
         CreatedBy = TenantAccount.Text(createdBy, 240);
         Status = TrialEndsAt.HasValue ? SubscriptionStatus.Trialing : SubscriptionStatus.Active;
+        ManagedRenewalProvider = string.IsNullOrWhiteSpace(managedRenewalProvider) ? null : TenantAccount.Code(managedRenewalProvider, 40);
     }
 
     public Guid PlanVersionId { get; private set; }
@@ -39,6 +43,11 @@ public sealed class TenantSubscription : TenantEntity
     public string? StatusReason { get; private set; }
     /// <summary>Provider time of the newest subscription state applied from a payment provider.</summary>
     public DateTimeOffset? ProviderStateAt { get; private set; }
+    /// <summary>
+    /// Set when the provider cannot charge automatically (task 28): MurimiOS issues an invoice and a payment
+    /// request at this provider at each period end. Null for provider-renewed and operator-managed subscriptions.
+    /// </summary>
+    public string? ManagedRenewalProvider { get; private set; }
 
     /// <summary>
     /// Accepts provider state stamped <paramref name="occurredAt"/> unless newer state was already applied,

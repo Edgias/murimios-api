@@ -46,6 +46,14 @@ public static class PaymentDirectory
     public static Task<List<Guid>> TenantsWithDueDunningAsync(IPlatformDbContext db, DateTimeOffset now, CancellationToken cancellationToken)
         => db.Database.SqlQuery<Guid>($"select tenant_id as \"Value\" from saas.due_dunning_tenants({now.ToUniversalTime()})").ToListAsync(cancellationToken);
 
+    /// <summary>Tenants with a MurimiOS-renewed subscription whose period has ended (task 28).</summary>
+    public static Task<List<Guid>> TenantsWithDueManagedRenewalsAsync(IPlatformDbContext db, DateTimeOffset now, CancellationToken cancellationToken)
+        => db.Database.SqlQuery<Guid>($"select tenant_id as \"Value\" from saas.due_managed_renewal_tenants({now.ToUniversalTime()})").ToListAsync(cancellationToken);
+
+    /// <summary>Tenants with a pending payment request that is due for a status query or has expired (task 28).</summary>
+    public static Task<List<Guid>> TenantsWithDuePaymentRequestsAsync(IPlatformDbContext db, DateTimeOffset now, CancellationToken cancellationToken)
+        => db.Database.SqlQuery<Guid>($"select tenant_id as \"Value\" from saas.due_payment_request_tenants({now.ToUniversalTime()})").ToListAsync(cancellationToken);
+
     /// <summary>Tenants with an open billing account at the provider.</summary>
     public static Task<List<Guid>> TenantsBilledByAsync(IPlatformDbContext db, string provider, CancellationToken cancellationToken)
         => db.Database.SqlQuery<Guid>($"select tenant_id as \"Value\" from saas.payment_provider_tenants({provider})").ToListAsync(cancellationToken);

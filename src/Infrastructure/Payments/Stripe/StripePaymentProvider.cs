@@ -29,6 +29,19 @@ public sealed class StripePaymentProvider : IPaymentProvider
 
     public string Name => StripeEventMapper.ProviderName;
 
+    /// <summary>
+    /// Card subscriptions renewed by Stripe. Countries and currencies are not restricted here: which markets the
+    /// Stripe account serves is decided by the routing table (task 28).
+    /// </summary>
+    public PaymentProviderCapabilities Capabilities { get; } = new([], [], [PaymentMethodKind.Card],
+        AutomaticRecurring: true, HostedCheckout: true, CustomerPortal: true, Refunds: true, PaymentRequests: false, StatusPollInterval: null);
+
+    public Task<PaymentRequestSnapshot> CreatePaymentRequestAsync(PaymentRequestCreate request, CancellationToken cancellationToken)
+        => throw new PaymentProviderException("Stripe renews subscriptions automatically and takes no payment requests.");
+
+    public Task<PaymentRequestSnapshot?> GetPaymentRequestAsync(string reference, CancellationToken cancellationToken)
+        => Task.FromResult<PaymentRequestSnapshot?>(null);
+
     public Task<string> UpsertCustomerAsync(PaymentCustomer customer, CancellationToken cancellationToken) => CallAsync(async () =>
     {
         var metadata = new Dictionary<string, string> { [StripeEventMapper.TenantMetadataKey] = customer.TenantId.ToString() };
