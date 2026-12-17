@@ -3,6 +3,7 @@ using EdgIQ.Dispatcher;
 using EdgIQ.MurimiOS.Application.Common.Abstractions;
 using EdgIQ.MurimiOS.Application.Common.Notifications;
 using EdgIQ.MurimiOS.Application.Common.Payments;
+using EdgIQ.MurimiOS.Application.Payments.Shared;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -16,6 +17,8 @@ using DunningCaseStatus = global::EdgIQ.MurimiOS.Domain.DunningCase.DunningCaseS
 using DunningStep = global::EdgIQ.MurimiOS.Domain.DunningCase.DunningStep;
 using DunningStepKind = global::EdgIQ.MurimiOS.Domain.DunningCase.DunningStepKind;
 using NotificationDelivery = global::EdgIQ.MurimiOS.Domain.NotificationDelivery.NotificationDelivery;
+using PaymentRequestPurpose = global::EdgIQ.MurimiOS.Domain.PaymentRequest.PaymentRequestPurpose;
+using PaymentRequestStatus = global::EdgIQ.MurimiOS.Domain.PaymentRequest.PaymentRequestStatus;
 using SubscriptionStatus = global::EdgIQ.MurimiOS.Domain.TenantSubscription.SubscriptionStatus;
 
 public sealed record RunDunningCommand : IRequest<RunDunningResult>;
@@ -25,7 +28,9 @@ public sealed record RunDunningResult(int RemindersSent, int Suspended);
 /// <summary>
 /// Advances the current tenant's open dunning cases: queues each due reminder email (task 14 delivery) and,
 /// once the grace period has ended, suspends the subscription through its existing lifecycle, which the
-/// tenant lifecycle middleware then enforces. Every step is recorded on the case.
+/// tenant lifecycle middleware then enforces. Every step is recorded on the case. For a subscription MurimiOS
+/// renews itself (a provider without automatic charging, task 28) each reminder also issues a new payment
+/// request when none is pending, so the payer gets a fresh prompt with each reminder.
 /// </summary>
 public sealed class RunDunningHandler(IPlatformDbContext db, ITenantContext tenant, TenantDatabaseRoutingScope routing,
     INotificationPayloadProtector protector, IOptions<NotificationLinkOptions> links, PaymentProviders providers, TimeProvider time,
@@ -51,6 +56,7 @@ public sealed class RunDunningHandler(IPlatformDbContext db, ITenantContext tena
                 db.DunningSteps.Add(new DunningStep(Guid.NewGuid(), dunning.Id, DunningStepKind.ReminderSent, now,
                     $"Reminder {dunning.RemindersSent} of {dunning.ReminderOffsetHours.Length} queued for invoice {invoice.InvoiceNumber}.", delivery.Id));
                 reminders++;
+                await RequestPaymentAsync(account, invoice, dunning, now, cancellationToken);
             }
             else
             {
@@ -74,6 +80,24 @@ public sealed class RunDunningHandler(IPlatformDbContext db, ITenantContext tena
         if (reminders + suspended > 0)
             logger.LogInformation("Dunning for tenant {TenantId}: {Reminders} reminder(s), {Suspended} suspension(s).", tenant.TenantId, reminders, suspended);
         return new RunDunningResult(reminders, suspended);
+    }
+
+    private async Task RequestPaymentAsync(BillingAccount account, BillingInvoice invoice, DunningCase dunning, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (dunning.SubscriptionId is not { } subscriptionId) return;
+        var subscription = await db.TenantSubscriptions.AsNoTracking().SingleOrDefaultAsync(x => x.Id == subscriptionId, cancellationToken);
+        IPaymentProvider? provider = providers.Find(subscription?.ManagedRenewalProvider);
+        if (provider is null || !provider.Capabilities.PaymentRequests || account.Provider != provider.Name) return;
+        if (await db.PaymentRequests.AnyAsync(x => x.InvoiceId == invoice.Id && x.Status == PaymentRequestStatus.Pending, cancellationToken)) return;
+        try
+        {
+            await ManagedBilling.IssueRequestAsync(db, provider, tenant.TenantId, account, invoice, PaymentRequestPurpose.Renewal, subscriptionId, null, now, cancellationToken);
+        }
+        catch (PaymentProviderException exception)
+        {
+            // The reminder still goes out; the next reminder or a checkout issues the request.
+            logger.LogWarning("Payment provider {Provider} refused a payment request for invoice {InvoiceNumber}: {Reason}", provider.Name, invoice.InvoiceNumber, exception.Message);
+        }
     }
 
     private NotificationDelivery Email(string template, BillingAccount account, BillingInvoice invoice, DunningCase dunning, DateTimeOffset now)

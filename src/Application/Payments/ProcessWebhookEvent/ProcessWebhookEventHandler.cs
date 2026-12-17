@@ -51,6 +51,7 @@ public sealed class ProcessWebhookEventHandler(IPlatformDbContext db, TenantData
             PaymentEventType.PaymentSucceeded => await PaymentSucceededAsync(paymentEvent, record.Provider, now, cancellationToken),
             PaymentEventType.PaymentFailed => await PaymentFailedAsync(paymentEvent, record.Provider, now, cancellationToken),
             PaymentEventType.DisputeOpened => DisputeOpened(paymentEvent),
+            PaymentEventType.PaymentRequestUpdated => await PaymentRequestUpdatedAsync(paymentEvent, record.Provider, now, cancellationToken),
             _ => (false, $"Unsupported payment event type {paymentEvent.Type}.")
         };
         if (applied) record.MarkProcessed(now, detail);
@@ -179,29 +180,26 @@ public sealed class ProcessWebhookEventHandler(IPlatformDbContext db, TenantData
         if (invoice is null) return (false, "No billing account matches the invoice customer.");
         if (invoice.Status == BillingInvoiceStatus.Paid) return (false, $"Invoice {invoice.InvoiceNumber} is already paid.");
         if (invoice.Status != BillingInvoiceStatus.Open) return (false, $"Invoice {invoice.InvoiceNumber} is {invoice.Status}; payment not applied.");
-        invoice.MarkPaid(paymentEvent.Invoice?.PaidAt ?? paymentEvent.OccurredAt);
-        var notes = new List<string> { $"Invoice {invoice.InvoiceNumber} paid" };
+        PaymentInvoiceSnapshot? snapshot = paymentEvent.Invoice;
+        invoice.RecordProviderAmounts(snapshot?.Charged?.Amount, snapshot?.Charged?.Currency, snapshot?.Settled?.Amount, snapshot?.Settled?.Currency);
+        string notes = await PaymentSettlement.InvoicePaidAsync(db, invoice, snapshot?.PaidAt ?? paymentEvent.OccurredAt, now, ct);
+        string difference = PaymentSettlement.ChargedDifference(invoice);
+        if (difference.Length > 0)
+            logger.LogWarning("Invoice {InvoiceNumber}: {Difference}.", invoice.InvoiceNumber, difference);
+        return (true, notes + (difference.Length > 0 ? "; " + difference : "") + ".");
+    }
 
-        DunningCase[] cases = await OpenCasesAsync(x => x.InvoiceId == invoice.Id, ct);
-        foreach (DunningCase dunning in cases)
-        {
-            dunning.Resolve(now);
-            db.DunningSteps.Add(new DunningStep(Guid.NewGuid(), dunning.Id, DunningStepKind.Resolved, now, $"Invoice {invoice.InvoiceNumber} paid."));
-        }
-        if (cases.Length > 0) notes.Add("dunning resolved");
-
-        if (invoice.SubscriptionId is { } subscriptionId)
-        {
-            TenantSubscription? subscription = await db.TenantSubscriptions.SingleOrDefaultAsync(x => x.Id == subscriptionId, ct);
-            Guid[] resolved = cases.Select(x => x.Id).ToArray();
-            bool otherDebt = await db.DunningCases.AnyAsync(x => x.SubscriptionId == subscriptionId && x.Status == DunningCaseStatus.Open && !resolved.Contains(x.Id), ct);
-            if (subscription?.Status is SubscriptionStatus.PastDue or SubscriptionStatus.Suspended && !otherDebt)
-            {
-                subscription!.Activate(now);
-                notes.Add("subscription reactivated");
-            }
-        }
-        return (true, string.Join("; ", notes) + ".");
+    private async Task<(bool, string)> PaymentRequestUpdatedAsync(PaymentProviderEvent paymentEvent, string provider, DateTimeOffset now, CancellationToken ct)
+    {
+        PaymentRequestSnapshot? snapshot = paymentEvent.PaymentRequest;
+        if (snapshot is null) return (false, "The event carries no payment request.");
+        var request = await db.PaymentRequests.SingleOrDefaultAsync(x => x.Provider == provider && x.ProviderReference == snapshot.Reference, ct);
+        if (request is null) return (false, $"No local payment request has the reference {snapshot.Reference}.");
+        (bool applied, string detail) = await PaymentSettlement.ApplyRequestAsync(db, request, snapshot, now, ct);
+        if (applied && request.ChargedAmount is { } charged && (charged != request.Amount || request.ChargedCurrency != request.Currency))
+            logger.LogWarning("Payment request {Reference} charged {Charged} {ChargedCurrency} for {Amount} {Currency}.", request.ProviderReference,
+                charged, request.ChargedCurrency, request.Amount, request.Currency);
+        return (applied, detail);
     }
 
     private async Task<(bool, string)> PaymentFailedAsync(PaymentProviderEvent paymentEvent, string provider, DateTimeOffset now, CancellationToken ct)

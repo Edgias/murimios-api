@@ -32,6 +32,15 @@ public sealed class FakePaymentProvider(FakePaymentOptions options, TimeProvider
 
     public string Name => ProviderName;
 
+    public PaymentProviderCapabilities Capabilities { get; } = new([], [], [PaymentMethodKind.Card],
+        AutomaticRecurring: true, HostedCheckout: true, CustomerPortal: true, Refunds: true, PaymentRequests: false, StatusPollInterval: null);
+
+    public Task<PaymentRequestSnapshot> CreatePaymentRequestAsync(PaymentRequestCreate request, CancellationToken cancellationToken)
+        => throw new PaymentProviderException("The fake card provider renews automatically and takes no payment requests.");
+
+    public Task<PaymentRequestSnapshot?> GetPaymentRequestAsync(string reference, CancellationToken cancellationToken)
+        => Task.FromResult<PaymentRequestSnapshot?>(null);
+
     public IReadOnlyDictionary<string, PaymentCustomer> Customers => customers;
     public IReadOnlyDictionary<string, PaymentCheckoutRequest> Checkouts => checkouts;
 

@@ -13,7 +13,8 @@ using BillingInvoiceStatus = global::EdgIQ.MurimiOS.Domain.BillingInvoice.Billin
 using BillingReconciliationRun = global::EdgIQ.MurimiOS.Domain.BillingReconciliationRun.BillingReconciliationRun;
 using SubscriptionStatus = global::EdgIQ.MurimiOS.Domain.TenantSubscription.SubscriptionStatus;
 
-public sealed record ReconcileBillingCommand(DateOnly RunDate) : IRequest<ReconcileBillingResult>;
+/// <param name="Provider">The provider to reconcile; the platform default when null.</param>
+public sealed record ReconcileBillingCommand(DateOnly RunDate, string? Provider = null) : IRequest<ReconcileBillingResult>;
 
 public sealed record ReconcileBillingResult(bool Ran, Guid? RunId, int Discrepancies, string? Error = null);
 
@@ -29,8 +30,9 @@ public sealed class ReconcileBillingHandler(IPlatformDbContext db, ITenantContex
 
     public async Task<ReconcileBillingResult> Handle(ReconcileBillingCommand message, CancellationToken cancellationToken)
     {
-        IPaymentProvider? provider = providers.Active;
-        if (provider is null) return new(false, null, 0);
+        IPaymentProvider? provider = message.Provider is null ? providers.Default : providers.Find(message.Provider);
+        // Providers without automatic recurring charges have no provider-side subscriptions; their requests are polled instead.
+        if (provider is null || !provider.Capabilities.AutomaticRecurring) return new(false, null, 0);
         using IDisposable control = routing.EnterControlPlane();
         if (await db.BillingReconciliationRuns.AnyAsync(x => x.Provider == provider.Name && x.RunDate == message.RunDate, cancellationToken))
             return new(false, null, 0);

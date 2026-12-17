@@ -5,8 +5,18 @@ public sealed class PaymentOptions
 {
     public const string SectionName = "Payments";
 
-    /// <summary><c>stripe</c>, <c>fake</c> (Development and tests only), or empty for none.</summary>
+    /// <summary>
+    /// The platform default provider key: <c>stripe</c>, <c>fake</c> (Development and tests only), or empty
+    /// for none. Used for a tenant whose country and currency match no row in <c>saas.payment_routes</c>
+    /// (task 28) and no platform default row.
+    /// </summary>
     public string Provider { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Further provider keys to register besides <see cref="Provider"/>, for example
+    /// <c>fake-mobile-money</c> in Development. Routing rows can only name registered providers.
+    /// </summary>
+    public string[]? Providers { get; set; }
 
     /// <summary>App paths (under <c>Notifications:Links:BaseUrl</c>) the hosted pages return to.</summary>
     public string CheckoutSuccessPath { get; set; } = "/billing/checkout/complete";
@@ -20,6 +30,10 @@ public sealed class PaymentOptions
 
     public bool Enabled => !string.IsNullOrWhiteSpace(Provider);
     public string ProviderName => Provider.Trim().ToLowerInvariant();
+
+    /// <summary>Every provider key to register: the default first, then <see cref="Providers"/>, without duplicates.</summary>
+    public IReadOnlyList<string> RegisteredProviderNames => new[] { Provider }.Concat(Providers ?? [])
+        .Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim().ToLowerInvariant()).Distinct(StringComparer.Ordinal).ToArray();
 
     public void Validate()
     {

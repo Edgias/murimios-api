@@ -42,7 +42,7 @@ public sealed class PaymentIntegrationTests
         Assert.Equal(HttpStatusCode.Created, (await client.PostAsJsonAsync("/api/v1/saas/account", new
         {
             legalName = "Payments Integration Farm", displayName = "Payments Farm", slug = $"payments-{marker:N}",
-            countryCode = "ZA", billingCurrency = "USD", timeZone = "Africa/Johannesburg"
+            countryCode = "US", billingCurrency = "USD", timeZone = "America/Chicago"
         })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/v1/saas/account/activate", new { reason = "" })).StatusCode);
         HttpResponseMessage planCreated = await client.PostAsJsonAsync("/api/v1/saas/plans", new

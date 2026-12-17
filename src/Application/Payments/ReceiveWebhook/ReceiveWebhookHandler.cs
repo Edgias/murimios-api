@@ -27,8 +27,9 @@ public sealed class ReceiveWebhookHandler(IPlatformDbContext db, IMutableTenantC
 
     public async Task<UseCaseResult> Handle(ReceiveWebhookCommand message, CancellationToken cancellationToken)
     {
-        IPaymentProvider? provider = providers.Active;
-        if (provider is null || !string.Equals(provider.Name, message.Provider, StringComparison.OrdinalIgnoreCase))
+        // Dispatched by provider key to the matching registered adapter; an unknown key is rejected.
+        IPaymentProvider? provider = providers.Find(message.Provider);
+        if (provider is null)
             return UseCaseResults.NotFound(new { code = "payment_provider_unknown", message = "No such payment provider is configured." });
 
         DateTimeOffset now = time.GetUtcNow();

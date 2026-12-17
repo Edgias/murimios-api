@@ -49,5 +49,6 @@ public static class SaasControlPlaneEndpoints
         global::EdgIQ.MurimiOS.API.Endpoints.SaasControlPlane.ListInvoices.ListInvoicesEndpoint.Map(group);
         global::EdgIQ.MurimiOS.API.Endpoints.SaasControlPlane.CreateInvoice.CreateInvoiceEndpoint.Map(group);
         global::EdgIQ.MurimiOS.API.Endpoints.SaasControlPlane.ChangeInvoice.ChangeInvoiceEndpoint.Map(group);
+        global::EdgIQ.MurimiOS.API.Endpoints.SaasControlPlane.PaymentRouting.PaymentRoutingEndpoints.Map(group);
     }
 }

@@ -491,6 +491,20 @@
         },
         "type": "object"
       },
+      "ChangeTenantPaymentProviderRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "provider": {
+            "nullable": true,
+            "type": "string"
+          },
+          "reason": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ClaimIngestionJobRequest": {
         "additionalProperties": false,
         "properties": {
@@ -6983,6 +6997,24 @@
         },
         "type": "object"
       },
+      "RetirePaymentRouteRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "countryCode": {
+            "nullable": true,
+            "type": "string"
+          },
+          "currency": {
+            "nullable": true,
+            "type": "string"
+          },
+          "reason": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ReverseFinanceTransactionRequest": {
         "additionalProperties": false,
         "properties": {
@@ -7276,6 +7308,28 @@
       "SecurityReasonRequest": {
         "additionalProperties": false,
         "properties": {
+          "reason": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SetPaymentRouteRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "countryCode": {
+            "nullable": true,
+            "type": "string"
+          },
+          "currency": {
+            "nullable": true,
+            "type": "string"
+          },
+          "provider": {
+            "nullable": true,
+            "type": "string"
+          },
           "reason": {
             "nullable": true,
             "type": "string"
@@ -20212,8 +20266,103 @@
         ]
       }
     },
+    "/api/v1/saas/billing/provider": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "SaaS control plane"
+        ]
+      },
+      "put": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeTenantPaymentProviderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "SaaS control plane"
+        ]
+      }
+    },
     "/api/v1/saas/entitlements": {
       "get": {
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "SaaS control plane"
+        ]
+      }
+    },
+    "/api/v1/saas/payments/routes": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "includeRetired",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "SaaS control plane"
+        ]
+      },
+      "put": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPaymentRouteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "SaaS control plane"
+        ]
+      }
+    },
+    "/api/v1/saas/payments/routes/retire": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetirePaymentRouteRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "OK"

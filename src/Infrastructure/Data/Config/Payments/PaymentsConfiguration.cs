@@ -8,9 +8,12 @@ using BillingReconciliationRun = global::EdgIQ.MurimiOS.Domain.BillingReconcilia
 using DunningCase = global::EdgIQ.MurimiOS.Domain.DunningCase.DunningCase;
 using DunningStep = global::EdgIQ.MurimiOS.Domain.DunningCase.DunningStep;
 using PaymentWebhookEvent = global::EdgIQ.MurimiOS.Domain.PaymentWebhookEvent.PaymentWebhookEvent;
+using PaymentRequest = global::EdgIQ.MurimiOS.Domain.PaymentRequest.PaymentRequest;
+using PaymentRoute = global::EdgIQ.MurimiOS.Domain.PaymentRoute.PaymentRoute;
+using TenantPaymentProvider = global::EdgIQ.MurimiOS.Domain.TenantPaymentProvider.TenantPaymentProvider;
 using TenantSubscription = global::EdgIQ.MurimiOS.Domain.TenantSubscription.TenantSubscription;
 
-/// <summary>Task 18 tables in the <c>saas</c> schema of the control database.</summary>
+/// <summary>Task 18 and task 28 tables in the <c>saas</c> schema of the control database.</summary>
 internal static class PaymentsConfiguration
 {
     internal static void Configure(ModelBuilder modelBuilder, PlatformDbContext context)
@@ -70,6 +73,59 @@ internal static class PaymentsConfiguration
         discrepancy.HasIndex(x => new { x.TenantId, x.RunId });
         discrepancy.HasOne<BillingReconciliationRun>().WithMany()
             .HasForeignKey(x => new { x.TenantId, x.RunId })
+            .HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+
+        ConfigureRouting(modelBuilder, context);
+    }
+
+    private static void ConfigureRouting(ModelBuilder modelBuilder, PlatformDbContext context)
+    {
+        // Platform configuration: no tenant id, no query filter, no RLS (see PaymentRoute).
+        var route = modelBuilder.Entity<PaymentRoute>();
+        route.ToTable("payment_routes", "saas");
+        route.HasKey(x => x.Id);
+        route.Property(x => x.CountryCode).HasMaxLength(2).IsFixedLength();
+        route.Property(x => x.Currency).HasMaxLength(3).IsFixedLength();
+        route.Property(x => x.Provider).HasMaxLength(40);
+        route.Property(x => x.Reason).HasMaxLength(1_000);
+        route.Property(x => x.CreatedBy).HasMaxLength(240);
+        route.Property(x => x.RetiredBy).HasMaxLength(240);
+        route.Property(x => x.RetiredReason).HasMaxLength(1_000);
+        route.HasIndex(x => new { x.CountryCode, x.Currency, x.RetiredAt });
+
+        var assignment = modelBuilder.Entity<TenantPaymentProvider>();
+        assignment.ToTable("tenant_payment_providers", "saas");
+        context.ConfigureTenantEntity(assignment);
+        assignment.Property(x => x.Provider).HasMaxLength(40);
+        assignment.Property(x => x.Reason).HasMaxLength(1_000);
+        assignment.Property(x => x.AssignedBy).HasMaxLength(240);
+        assignment.Property(x => x.EndedBy).HasMaxLength(240);
+        assignment.HasIndex(x => x.TenantId, "current").IsUnique().HasFilter("ended_at IS NULL").HasDatabaseName("ix_tenant_payment_providers_current");
+        assignment.HasIndex(x => new { x.TenantId, x.AssignedAt });
+
+        var request = modelBuilder.Entity<PaymentRequest>();
+        request.ToTable("payment_requests", "saas");
+        context.ConfigureTenantEntity(request);
+        request.Property(x => x.Provider).HasMaxLength(40);
+        request.Property(x => x.ProviderReference).HasMaxLength(200);
+        request.Property(x => x.ApprovalUrl).HasMaxLength(2_000);
+        request.Property(x => x.Amount).HasPrecision(18, 2);
+        request.Property(x => x.Currency).HasMaxLength(3).IsFixedLength();
+        request.Property(x => x.ChargedAmount).HasPrecision(19, 4);
+        request.Property(x => x.ChargedCurrency).HasMaxLength(3).IsFixedLength();
+        request.Property(x => x.SettledAmount).HasPrecision(19, 4);
+        request.Property(x => x.SettledCurrency).HasMaxLength(3).IsFixedLength();
+        request.Property(x => x.FailureReason).HasMaxLength(1_000);
+        // A provider reference identifies one request at that provider, whichever tenant it belongs to.
+        request.HasIndex(x => new { x.Provider, x.ProviderReference }).IsUnique();
+        request.HasIndex(x => new { x.TenantId, x.InvoiceId }, "pending").IsUnique().HasFilter("status = 1").HasDatabaseName("ix_payment_requests_pending_invoice");
+        request.HasIndex(x => new { x.Status, x.NextPollAt });
+        request.HasIndex(x => new { x.Status, x.ExpiresAt });
+        request.HasOne<BillingInvoice>().WithMany()
+            .HasForeignKey(x => new { x.TenantId, x.InvoiceId })
+            .HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        request.HasOne<TenantSubscription>().WithMany()
+            .HasForeignKey(x => new { x.TenantId, x.SubscriptionId })
             .HasPrincipalKey(x => new { x.TenantId, x.Id }).OnDelete(DeleteBehavior.Restrict);
     }
 }

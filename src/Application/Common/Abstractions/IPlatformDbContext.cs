@@ -453,6 +453,9 @@ public interface IPlatformDbContext
     DbSet<global::EdgIQ.MurimiOS.Domain.PaymentWebhookEvent.PaymentWebhookEvent> PaymentWebhookEvents { get; }
     DbSet<global::EdgIQ.MurimiOS.Domain.DunningCase.DunningCase> DunningCases { get; }
     DbSet<global::EdgIQ.MurimiOS.Domain.DunningCase.DunningStep> DunningSteps { get; }
+    DbSet<global::EdgIQ.MurimiOS.Domain.PaymentRoute.PaymentRoute> PaymentRoutes { get; }
+    DbSet<global::EdgIQ.MurimiOS.Domain.TenantPaymentProvider.TenantPaymentProvider> TenantPaymentProviders { get; }
+    DbSet<global::EdgIQ.MurimiOS.Domain.PaymentRequest.PaymentRequest> PaymentRequests { get; }
     DbSet<global::EdgIQ.MurimiOS.Domain.BillingReconciliationRun.BillingReconciliationRun> BillingReconciliationRuns { get; }
     DbSet<global::EdgIQ.MurimiOS.Domain.BillingReconciliationRun.BillingDiscrepancy> BillingDiscrepancies { get; }
     DbSet<ApiRateLimitPolicy> ApiRateLimitPolicies { get; }

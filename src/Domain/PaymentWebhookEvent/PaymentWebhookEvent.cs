@@ -9,7 +9,9 @@ public enum PaymentEventType
     SubscriptionUpdated = 3,
     SubscriptionCancelled = 4,
     InvoiceFinalised = 5,
-    DisputeOpened = 6
+    DisputeOpened = 6,
+    /// <summary>A pay-by-approval payment request changed state (task 28).</summary>
+    PaymentRequestUpdated = 7
 }
 
 public enum PaymentWebhookEventStatus

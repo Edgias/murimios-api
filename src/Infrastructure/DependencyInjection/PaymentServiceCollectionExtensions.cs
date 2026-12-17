@@ -1,17 +1,17 @@
+using System.Reflection;
 using EdgIQ.MurimiOS.Application.Common.Payments;
-using EdgIQ.MurimiOS.Infrastructure.Payments.Fake;
-using EdgIQ.MurimiOS.Infrastructure.Payments.Stripe;
+using EdgIQ.MurimiOS.Infrastructure.Payments;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 
 namespace EdgIQ.MurimiOS.Infrastructure.DependencyInjection;
 
 public static class PaymentServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the provider chosen by <c>Payments:Provider</c>: <c>stripe</c>, <c>fake</c> (Development only)
-    /// or none. Invalid configuration stops the host at startup; secrets are never logged.
+    /// Registers the providers listed in <c>Payments:Provider</c> (the platform default) and
+    /// <c>Payments:Providers</c>, each through its adapter's <see cref="IPaymentProviderRegistration"/>.
+    /// Unknown keys and invalid configuration stop the host at startup; secrets are never logged.
     /// </summary>
     public static IServiceCollection AddMurimiOSPayments(this IServiceCollection services, IConfiguration configuration, bool isDevelopment)
     {
@@ -21,31 +21,28 @@ public static class PaymentServiceCollectionExtensions
         services.AddOptions<PaymentOptions>().Bind(configuration.GetSection(PaymentOptions.SectionName));
         services.AddSingleton<PaymentProviders>();
 
-        string provider = options.ProviderName;
-        if (provider.Length == 0) return services;
-        if (provider == StripeEventMapper.ProviderName)
+        IReadOnlyDictionary<string, IPaymentProviderRegistration> registrations = DiscoverRegistrations();
+        foreach (string key in options.RegisteredProviderNames)
         {
-            var stripe = new StripePaymentOptions();
-            configuration.GetSection(StripePaymentOptions.SectionName).Bind(stripe);
-            stripe.Validate();
-            services.AddSingleton(stripe);
-            services.AddHttpClient(StripeEventMapper.ProviderName, client => client.Timeout = TimeSpan.FromSeconds(80));
-            services.AddSingleton<IPaymentProvider>(sp => new StripePaymentProvider(stripe,
-                StripePaymentProvider.CreateClient(stripe, sp.GetRequiredService<IHttpClientFactory>().CreateClient(StripeEventMapper.ProviderName)),
-                sp.GetRequiredService<ILogger<StripePaymentProvider>>()));
-        }
-        else if (provider == FakePaymentProvider.ProviderName)
-        {
-            if (!isDevelopment) throw new InvalidOperationException("Payments:Provider 'fake' is only allowed in Development.");
-            var fake = new FakePaymentOptions();
-            configuration.GetSection(FakePaymentOptions.SectionName).Bind(fake);
-            services.AddSingleton(sp => new FakePaymentProvider(fake, sp.GetRequiredService<TimeProvider>()));
-            services.AddSingleton<IPaymentProvider>(sp => sp.GetRequiredService<FakePaymentProvider>());
-        }
-        else
-        {
-            throw new InvalidOperationException($"Unsupported Payments:Provider '{options.Provider}'.");
+            if (!registrations.TryGetValue(key, out IPaymentProviderRegistration? registration))
+                throw new InvalidOperationException($"Unsupported payment provider '{key}' in Payments:Provider or Payments:Providers.");
+            registration.Register(services, configuration, isDevelopment);
         }
         return services;
+    }
+
+    /// <summary>Every adapter registration in this assembly, by key.</summary>
+    public static IReadOnlyDictionary<string, IPaymentProviderRegistration> DiscoverRegistrations()
+    {
+        var found = new Dictionary<string, IPaymentProviderRegistration>(StringComparer.Ordinal);
+        foreach (Type type in typeof(IPaymentProviderRegistration).Assembly.GetTypes()
+            .Where(x => x is { IsClass: true, IsAbstract: false } && typeof(IPaymentProviderRegistration).IsAssignableFrom(x)))
+        {
+            var registration = (IPaymentProviderRegistration)(Activator.CreateInstance(type)
+                ?? throw new InvalidOperationException($"{type.Name} needs a public parameterless constructor."));
+            if (!found.TryAdd(registration.Key, registration))
+                throw new InvalidOperationException($"Payment provider key '{registration.Key}' has two registrations.");
+        }
+        return found;
     }
 }
