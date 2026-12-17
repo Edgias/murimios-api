@@ -93,9 +93,10 @@ part may be empty; the most specific active route wins (country and currency, th
 then currency, then the empty "default" route), and without any route the configured platform
 default is used. A route with no provider means "no payment provider for this country". The
 table is global (not per tenant), append-only apart from retirement, and changed only through
-the operator endpoints, each change recording who and why. The migration seeds no-provider
-routes for ZW, ZA, BW, ZM, TZ, UG and KE, so those tenants are invoiced manually until a
-provider is added.
+the operator endpoints, each change recording who and why. The migrations seed no-provider
+routes for ZW, BW, ZM, TZ, UG and KE, so those tenants are invoiced manually until a
+provider is added. South Africa has no route and uses the platform default (Stripe in
+production), by owner decision.
 
 **Tenant assignment.** A tenant has one current provider in `saas.tenant_payment_providers`.
 It is fixed from routing at the first checkout, or set by an operator. A change ends the old
