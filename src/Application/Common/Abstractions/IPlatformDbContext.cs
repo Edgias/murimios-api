@@ -465,6 +465,7 @@ public interface IPlatformDbContext
     DbSet<SecurityEvent> SecurityEvents { get; }
     DbSet<AccountRecoveryRequest> AccountRecoveryRequests { get; }
     DbSet<IntegrationCredential> IntegrationCredentials { get; }
+    DbSet<global::EdgIQ.MurimiOS.Domain.IntegrationConnection.ProviderEntityLink> ProviderEntityLinks { get; }
     DbSet<IntegrationFeed> IntegrationFeeds { get; }
     DbSet<IngestionJob> IngestionJobs { get; }
     DbSet<IngestionAttempt> IngestionAttempts { get; }
