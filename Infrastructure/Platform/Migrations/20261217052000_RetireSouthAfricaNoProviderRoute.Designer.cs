@@ -13,7 +13,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Edgias.MurimiOS.Infrastructure.Platform.Migrations;
 
 [DbContext(typeof(PlatformDbContext))]
-[Migration("20261217050000_RetireSouthAfricaNoProviderRoute")]
+[Migration("20261217052000_RetireSouthAfricaNoProviderRoute")]
 partial class RetireSouthAfricaNoProviderRoute
 {
     /// <inheritdoc />
@@ -9306,6 +9306,86 @@ partial class RetireSouthAfricaNoProviderRoute
                     .HasDatabaseName("ix_credential_versions_tenant_id_connection_id_status");
 
                 b.ToTable("credential_versions", "integrations");
+            });
+
+        modelBuilder.Entity("EdgIQ.MurimiOS.Domain.IntegrationConnection.ProviderEntityLink", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("ConnectionId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("connection_id");
+
+                b.Property<string>("ContentSha256")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character(64)")
+                    .HasColumnName("content_sha256")
+                    .IsFixedLength();
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at_utc");
+
+                b.Property<string>("ExternalId")
+                    .IsRequired()
+                    .HasMaxLength(240)
+                    .HasColumnType("character varying(240)")
+                    .HasColumnName("external_id");
+
+                b.Property<DateTimeOffset>("FirstSyncedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("first_synced_at");
+
+                b.Property<DateTimeOffset>("LastSyncedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("last_synced_at");
+
+                b.Property<Guid>("LocalEntityId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("local_entity_id");
+
+                b.Property<string>("LocalEntityType")
+                    .IsRequired()
+                    .HasMaxLength(120)
+                    .HasColumnType("character varying(120)")
+                    .HasColumnName("local_entity_type");
+
+                b.Property<string>("ResourceType")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("resource_type");
+
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.Property<DateTimeOffset>("UpdatedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at_utc");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_provider_entity_links");
+
+                b.HasIndex("TenantId")
+                    .HasDatabaseName("ix_provider_entity_links_tenant_id");
+
+                b.HasIndex("TenantId", "LocalEntityType", "LocalEntityId")
+                    .HasDatabaseName("ix_provider_entity_links_tenant_id_local_entity_type_local_ent");
+
+                b.HasIndex("TenantId", "ConnectionId", "ResourceType", "ExternalId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_provider_entity_links_tenant_id_connection_id_resource_type");
+
+                b.ToTable("provider_entity_links", "integrations");
             });
 
         modelBuilder.Entity("EdgIQ.MurimiOS.Domain.IntegrationFeed.IntegrationFeed", b =>
@@ -21139,6 +21219,17 @@ partial class RetireSouthAfricaNoProviderRoute
                     .HasPrincipalKey("TenantId", "Id")
                     .OnDelete(DeleteBehavior.Restrict)
                     .HasConstraintName("fk_credential_versions_credential_versions_tenant_id_supersede");
+            });
+
+        modelBuilder.Entity("EdgIQ.MurimiOS.Domain.IntegrationConnection.ProviderEntityLink", b =>
+            {
+                b.HasOne("EdgIQ.MurimiOS.Domain.IntegrationConnection.IntegrationConnection", null)
+                    .WithMany()
+                    .HasForeignKey("TenantId", "ConnectionId")
+                    .HasPrincipalKey("TenantId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_provider_entity_links_connections_tenant_id_connection_id");
             });
 
         modelBuilder.Entity("EdgIQ.MurimiOS.Domain.IntegrationFeed.IntegrationFeed", b =>

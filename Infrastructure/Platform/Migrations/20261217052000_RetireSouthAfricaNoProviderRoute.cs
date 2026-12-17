@@ -18,7 +18,7 @@ public partial class RetireSouthAfricaNoProviderRoute : Migration
         migrationBuilder.Sql("""
             UPDATE saas.payment_routes
             SET retired_at = now(),
-                retired_by = 'migration:20261217050000',
+                retired_by = 'migration:20261217052000',
                 retired_reason = 'Owner decision: South Africa uses the platform default provider (Stripe) from launch.'
             WHERE country_code = 'ZA' AND currency IS NULL AND provider IS NULL AND retired_at IS NULL
                 AND created_by = 'migration:20261217040538';
@@ -32,8 +32,8 @@ public partial class RetireSouthAfricaNoProviderRoute : Migration
         migrationBuilder.Sql("""
             INSERT INTO saas.payment_routes (id, country_code, currency, provider, reason, created_at, created_by)
             SELECT gen_random_uuid(), 'ZA', NULL, NULL,
-                'Restored by rolling back 20261217050000: no payment provider for South Africa.',
-                now(), 'migration:20261217050000'
+                'Restored by rolling back 20261217052000: no payment provider for South Africa.',
+                now(), 'migration:20261217052000'
             WHERE NOT EXISTS (SELECT 1 FROM saas.payment_routes WHERE country_code = 'ZA' AND currency IS NULL AND retired_at IS NULL);
             """);
     }
