@@ -40,6 +40,9 @@ public sealed class PutSettingsHandler(IPlatformDbContext db) : IRequestHandler<
                     request.CropYearStartMonth, request.AreaUnit, request.MassUnit, request.VolumeUnit, request.TemperatureUnit);
             }
 
+            // Left out, the secondary currencies stay as they are; an empty list clears them.
+            if (request.SecondaryCurrencies is not null) settings.SetSecondaryCurrencies(request.SecondaryCurrencies);
+
             await db.SaveChangesAsync(cancellationToken);
             return UseCaseResults.Ok(ToResponse(settings));
         }
@@ -53,7 +56,9 @@ public sealed class PutSettingsHandler(IPlatformDbContext db) : IRequestHandler<
     private static RegionalSettingsResponse ToResponse(TenantRegionalSettings settings) => new(
         settings.Id, settings.CountryCode, settings.CurrencyCode, settings.Locale, settings.TimeZone,
         settings.CropYearStartMonth, settings.AreaUnit, settings.MassUnit, settings.VolumeUnit,
-        settings.TemperatureUnit, settings.Version);
+        settings.TemperatureUnit, settings.Version, settings.SecondaryCurrencies,
+        settings.AcceptedCurrencies.ToDictionary(code => code, Iso4217.MinorUnits, StringComparer.Ordinal),
+        settings.MarketProfileVersion);
 
 
     private static ReferenceCatalogueResponse ToResponse(ReferenceCatalogue catalogue) => new(

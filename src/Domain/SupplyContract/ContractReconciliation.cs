@@ -19,8 +19,8 @@ public sealed class ContractReconciliation : TenantEntity
     {
         if (contractId == Guid.Empty || priceRuleId == Guid.Empty || revision < 1 || fulfilledQuantity < 0
             || acceptedQuantity < 0 || rejectedQuantity < 0 || acceptedQuantity + rejectedQuantity != fulfilledQuantity
-            || unitPrice < 0 || grossAmount != decimal.Round(acceptedQuantity * unitPrice, 2, MidpointRounding.AwayFromZero)
-            || payableAmount != decimal.Round(grossAmount + qualityAdjustmentAmount + otherAdjustmentAmount, 2, MidpointRounding.AwayFromZero)
+            || unitPrice < 0 || grossAmount != Iso4217.Round(acceptedQuantity * unitPrice, currency)
+            || payableAmount != Iso4217.Round(grossAmount + qualityAdjustmentAmount + otherAdjustmentAmount, currency)
             || payableAmount < 0 || !Enum.IsDefined(status))
             throw new ArgumentException("The contract reconciliation quantities or amounts are inconsistent.");
         ContractId = contractId;

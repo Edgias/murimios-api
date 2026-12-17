@@ -256,7 +256,9 @@ scratch droplet against a real archive and record the timings here.
   `docker compose -f compose.prod.yaml up -d api worker`. RabbitMQ: change it with
   `rabbitmqctl change_password`, then update `.env` and restart. Signing key: add the old
   key under `ComplianceAuditPacks:VerificationKeys` before switching so old packs still
-  verify. SMTP and Spaces keys: update `.env` and restart the affected service.
+  verify. SMTP, Spaces and Stripe keys: update `.env` and restart the affected service
+  (Stripe secret key and webhook signing secret go to both API and Worker; see
+  [payments.md](payments.md)).
 
 ## Observability
 

@@ -5,6 +5,7 @@ using EdgIQ.MurimiOS.Domain.Common;
 
 
 using EdgIQ.MurimiOS.Domain.TenantRegionalSettings;
+using EdgIQ.MurimiOS.Domain.MarketProfile;
 using EdgIQ.MurimiOS.Domain.ReferenceCatalogue;
 using EdgIQ.MurimiOS.Domain.FarmField;
 using EdgIQ.MurimiOS.Domain.Farm;
@@ -298,6 +299,62 @@ for (int tenantNumber = 1; tenantNumber <= seedOptions.TenantCount; tenantNumber
     Console.WriteLine($"Tenant {tenantNumber:00}: {tenantId} ({changes} database changes)");
 }
 
+// One sample tenant per launch region group, each with its market profile applied, so every profile
+// shape (US customary units, EU, East Africa, Southern Africa with a second currency) is exercised.
+(string Country, string Label)[] marketSamples =
+[
+    ("US", "United States"),
+    ("DE", "European Union"),
+    ("KE", "East Africa"),
+    ("ZW", "Southern Africa")
+];
+foreach ((string country, string label) in marketSamples)
+{
+    MarketProfile profile = MarketProfiles.Find(country)
+        ?? throw new InvalidOperationException($"No market profile for {country}.");
+    Guid tenantId = StableGuid($"market-tenant:{seedOptions.Seed}:{country}");
+    var tenantContext = new SeedTenantContext(tenantId);
+    var dbOptions = new DbContextOptionsBuilder<PlatformDbContext>()
+        .UseNpgsql(seedOptions.ConnectionString, npgsql => npgsql.UseNetTopologySuite())
+        .UseSnakeCaseNamingConvention()
+        .AddInterceptors(new TenantConnectionInterceptor(tenantContext))
+        .Options;
+
+    await using var db = new PlatformDbContext(dbOptions, tenantContext);
+    await db.Database.OpenConnectionAsync();
+    await using var transaction = await db.Database.BeginTransactionAsync();
+
+    Guid rootNodeId = StableGuid($"org-root:{tenantId}");
+    string code = country.ToLowerInvariant();
+    await AddIfMissingAsync(
+        db.OrganisationNodes,
+        rootNodeId,
+        () => new OrganisationNode(rootNodeId, $"Murimi Market Sample {label}", OrganisationNodeType.Organisation, $"seed_market_{code}"));
+
+    Guid ownerMembershipId = StableGuid($"membership-owner:{tenantId}");
+    await AddIfMissingAsync(
+        db.TenantMemberships,
+        ownerMembershipId,
+        () => new TenantMembership(
+            ownerMembershipId,
+            $"seed-market-owner-{code}",
+            $"Market Sample Owner {country}",
+            $"owner-{code}@seed.murimios.local",
+            TenantRole.Owner,
+            MembershipStatus.Active,
+            rootNodeId));
+
+    Guid regionalSettingsId = StableGuid($"regional-settings:{tenantId}");
+    await AddIfMissingAsync(
+        db.TenantRegionalSettings,
+        regionalSettingsId,
+        () => TenantRegionalSettings.FromMarketProfile(regionalSettingsId, profile));
+
+    int changes = await db.SaveChangesAsync();
+    await transaction.CommitAsync();
+    Console.WriteLine($"Market sample {country} ({label}): {tenantId} ({changes} database changes)");
+}
+
 Console.WriteLine("Seed generation completed. Running the same command again is safe and does not duplicate records.");
 return 0;
 
@@ -365,6 +422,9 @@ file sealed record SeedOptions(
           --animals-per-farm <0-1000>  Livestock subjects per farm (default: 20).
           --seed <value>               Stable identity namespace (default: murimios-demo-v1).
           --help                       Show this help.
+
+        Four market-sample tenants (US, DE, KE, ZW) are always added, one per launch region group,
+        with their market profile applied to regional settings.
 
         The generator is additive and idempotent. It never truncates or deletes data.
         """;

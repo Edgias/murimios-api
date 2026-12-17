@@ -1,3 +1,4 @@
+using EdgIQ.MurimiOS.Domain.Common;
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
@@ -44,9 +45,9 @@ public sealed class ReconcileHandler(IPlatformDbContext db, ITenantContext tenan
         {
             ContractPriceQuote quote = ContractPricing.Resolve(contract, rules, fulfilled, request.QualityGrade,
                 request.EffectiveOn ?? DateOnly.FromDateTime(now.UtcDateTime));
-            decimal gross = decimal.Round(request.AcceptedQuantity * quote.UnitPrice, 2, MidpointRounding.AwayFromZero);
-            decimal payable = decimal.Round(gross + request.QualityAdjustmentAmount + request.OtherAdjustmentAmount,
-                2, MidpointRounding.AwayFromZero);
+            decimal gross = Iso4217.Round(request.AcceptedQuantity * quote.UnitPrice, quote.Currency);
+            decimal payable = Iso4217.Round(gross + request.QualityAdjustmentAmount + request.OtherAdjustmentAmount,
+                quote.Currency);
             if (payable < 0) return Bad("reconciliation_payable_negative", "Adjustments cannot produce a negative payable amount.");
             int revision = (await db.ContractReconciliations.Where(x => x.ContractId == contractId)
                 .MaxAsync(x => (int?)x.Revision, ct) ?? 0) + 1;

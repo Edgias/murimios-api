@@ -63,7 +63,8 @@ public sealed class IssueSelfServiceHandler(IPlatformDbContext db, ITenantContex
                     ["contactName"] = supplier.ContactName,
                     ["actionUrl"] = links.Build(links.SupplierSelfServicePath, raw),
                     ["expiresAt"] = token.ExpiresAt.UtcDateTime.ToString("yyyy-MM-dd HH:mm 'UTC'", System.Globalization.CultureInfo.InvariantCulture)
-                }, ["actionUrl"], SubjectType: "SupplierSelfServiceToken", SubjectId: token.Id), now);
+                }, ["actionUrl"], Culture: await NotificationDeliveryRequests.TenantCultureAsync(db, ct),
+                SubjectType: "SupplierSelfServiceToken", SubjectId: token.Id), now);
         await db.SaveChangesAsync(ct);
         return UseCaseResults.Created($"/api/v1/supplier-portal/self-service-actions/{token.Id}", new
         {

@@ -43,7 +43,8 @@ public sealed class CreateInvitationHandler(IPlatformDbContext db, ITenantContex
                         ["supplierName"] = invitation.SupplierName,
                         ["actionUrl"] = links.Build(links.SupplierInvitationPath, rawToken),
                         ["expiresAt"] = invitation.ExpiresAt.UtcDateTime.ToString("yyyy-MM-dd HH:mm 'UTC'", System.Globalization.CultureInfo.InvariantCulture)
-                    }, ["actionUrl"], SubjectType: "SupplierInvitation", SubjectId: invitation.Id), DateTimeOffset.UtcNow);
+                    }, ["actionUrl"], Culture: await NotificationDeliveryRequests.TenantCultureAsync(db, ct),
+                    SubjectType: "SupplierInvitation", SubjectId: invitation.Id), DateTimeOffset.UtcNow);
             await db.SaveChangesAsync(ct);
             return UseCaseResults.Created($"/api/v1/supplier-portal/invitations/{invitation.Id}", new { invitation, token = rawToken });
         }

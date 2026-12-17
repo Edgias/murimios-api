@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using EdgIQ.MurimiOS.Domain.Common;
 using EdgIQ.MurimiOS.Application.Common.Abstractions;
 
 namespace EdgIQ.MurimiOS.Application.Common.Finance;
@@ -47,15 +48,18 @@ internal sealed class CurrencyTranslator
         return rate;
     }
 
-    /// <summary>Translates a signed amount; rounding follows the money rules of finance transactions.</summary>
-    public static decimal Translate(decimal amount, decimal rate) =>
-        decimal.Round(amount * rate, 2, MidpointRounding.AwayFromZero);
+    /// <summary>
+    /// Translates a signed amount into <paramref name="presentationCurrency"/>; rounding follows that
+    /// currency's ISO 4217 minor units, as for finance transactions.
+    /// </summary>
+    public static decimal Translate(decimal amount, decimal rate, string presentationCurrency) =>
+        Iso4217.Round(amount * rate, presentationCurrency);
 
     public decimal TranslateAt(FinanceTransaction transaction, DateOnly date)
     {
         if (transaction.Currency == presentationCurrency) return transaction.SignedAmount;
         ExchangeRate rate = RateFor(transaction.Currency, date)
             ?? throw new InvalidOperationException($"No {transaction.Currency}/{presentationCurrency} rate is effective on {date:yyyy-MM-dd}.");
-        return Translate(transaction.SignedAmount, rate.Rate);
+        return Translate(transaction.SignedAmount, rate.Rate, presentationCurrency);
     }
 }

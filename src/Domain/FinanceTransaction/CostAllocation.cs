@@ -11,7 +11,7 @@ public sealed class CostAllocation : TenantEntity
     private CostAllocation() { }
 
     public CostAllocation(Guid id, Guid transactionId, Guid costCentreId, decimal amount,
-        decimal percentage, CostAllocationMethod method, string? notes) : base(id)
+        decimal percentage, CostAllocationMethod method, string? notes, string? currency = null) : base(id)
     {
         if (transactionId == Guid.Empty || costCentreId == Guid.Empty)
             throw new ArgumentException("A transaction and cost centre are required.");
@@ -20,7 +20,7 @@ public sealed class CostAllocation : TenantEntity
         if (!Enum.IsDefined(method)) throw new ArgumentOutOfRangeException(nameof(method));
         TransactionId = transactionId;
         CostCentreId = costCentreId;
-        Amount = decimal.Round(amount, 2, MidpointRounding.AwayFromZero);
+        Amount = Iso4217.Round(amount, currency);
         Percentage = decimal.Round(percentage, 6, MidpointRounding.AwayFromZero);
         Method = method;
         Notes = Optional(notes, 1_000);

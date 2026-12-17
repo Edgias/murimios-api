@@ -491,6 +491,20 @@
         },
         "type": "object"
       },
+      "ChangeTenantPaymentProviderRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "provider": {
+            "nullable": true,
+            "type": "string"
+          },
+          "reason": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ClaimIngestionJobRequest": {
         "additionalProperties": false,
         "properties": {
@@ -6302,6 +6316,10 @@
       "ProvisionTenantAccountRequest": {
         "additionalProperties": false,
         "properties": {
+          "applyMarketProfile": {
+            "nullable": true,
+            "type": "boolean"
+          },
           "billingCurrency": {
             "nullable": true,
             "type": "string"
@@ -7001,6 +7019,24 @@
         },
         "type": "object"
       },
+      "RetirePaymentRouteRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "countryCode": {
+            "nullable": true,
+            "type": "string"
+          },
+          "currency": {
+            "nullable": true,
+            "type": "string"
+          },
+          "reason": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ReverseFinanceTransactionRequest": {
         "additionalProperties": false,
         "properties": {
@@ -7311,6 +7347,28 @@
         },
         "type": "object"
       },
+      "SetPaymentRouteRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "countryCode": {
+            "nullable": true,
+            "type": "string"
+          },
+          "currency": {
+            "nullable": true,
+            "type": "string"
+          },
+          "provider": {
+            "nullable": true,
+            "type": "string"
+          },
+          "reason": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "SignInRequest": {
         "additionalProperties": false,
         "properties": {
@@ -7352,6 +7410,20 @@
         ],
         "format": "int32",
         "type": "integer"
+      },
+      "StartCheckoutRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "billingEmail": {
+            "nullable": true,
+            "type": "string"
+          },
+          "planVersionId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
       },
       "StringStringInt32ArrayStringArray\u003C\u003Ef__AnonymousType248": {
         "additionalProperties": false,
@@ -7892,6 +7964,13 @@
           "massUnit": {
             "nullable": true,
             "type": "string"
+          },
+          "secondaryCurrencies": {
+            "items": {
+              "type": "string"
+            },
+            "nullable": true,
+            "type": "array"
           },
           "temperatureUnit": {
             "nullable": true,
@@ -19346,6 +19425,36 @@
         ]
       }
     },
+    "/api/v1/payments/webhooks/{provider}": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
     "/api/v1/platform": {
       "get": {
         "responses": {
@@ -19824,6 +19933,27 @@
         ]
       }
     },
+    "/api/v1/reference-data/market-profiles": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Reference data"
+        ]
+      }
+    },
     "/api/v1/reference-data/units": {
       "get": {
         "parameters": [
@@ -20195,6 +20325,28 @@
         ]
       }
     },
+    "/api/v1/saas/billing/checkout": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartCheckoutRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
     "/api/v1/saas/billing/invoices": {
       "get": {
         "parameters": [
@@ -20278,8 +20430,115 @@
         ]
       }
     },
+    "/api/v1/saas/billing/portal": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/api/v1/saas/billing/provider": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "SaaS control plane"
+        ]
+      },
+      "put": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeTenantPaymentProviderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "SaaS control plane"
+        ]
+      }
+    },
     "/api/v1/saas/entitlements": {
       "get": {
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "SaaS control plane"
+        ]
+      }
+    },
+    "/api/v1/saas/payments/routes": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "includeRetired",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "SaaS control plane"
+        ]
+      },
+      "put": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPaymentRouteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "SaaS control plane"
+        ]
+      }
+    },
+    "/api/v1/saas/payments/routes/retire": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetirePaymentRouteRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "OK"
@@ -22395,6 +22654,9 @@
     },
     {
       "name": "Organisation"
+    },
+    {
+      "name": "Payments"
     },
     {
       "name": "Platform"
