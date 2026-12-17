@@ -76,7 +76,7 @@ Register an `Accounting` connection with provider code `canonical-rest`. Each re
 
 ## ISOXML task data (ISO 11783-10)
 
-Task files are registered with `POST /api/v1/connected/farms/{farmId}/task-files`. Only `IsoXml` files are interpreted; `Adapt`, `Vendor`, `GeoJson` and `Csv` files keep the metadata-only lifecycle (received, validated, applied or delivered, rejected) and their preview reports `interpreted: false`. No vendor cloud API and no ADAPT framework is used.
+Task files are registered with `POST /api/v1/connected/farms/{farmId}/task-files`. Only `IsoXml` files are interpreted; `Adapt`, `Vendor`, `GeoJson` and `Csv` files keep the metadata-only lifecycle (received, validated, applied or delivered, rejected) and their preview reports `interpreted: false`. The ISOXML reader and writer use no vendor cloud API and no ADAPT framework; the John Deere connector below stages its completed operations as ISOXML so they go through the same preview and apply.
 
 ### Import (machine to platform)
 
@@ -114,7 +114,77 @@ XML parsing refuses DTDs and external entities and limits the archive to 50 MiB 
 
 ### Export (platform to machine)
 
-`POST /api/v1/connected/work-orders/{workOrderId}/isoxml-export` with `{ "equipmentId": "..." }` generates a version 4 TASKDATA archive for a planned, assigned or in-progress work order. It contains the farm, the work order's crop zone boundary (or field boundary version) as a partfield, each reserved or consumed input resource as a product with its planned rate (resource quantity divided by area, as a volume, mass or count per area setpoint in the default treatment zone), one task linked to the work order, and `LINKLIST.XML` with the platform UUIDs. The archive is stored through media storage and tracked as a `Validated` `Export` task file. Download it with `GET /api/v1/connected/task-files/{taskFileId}/isoxml-export`. Marking it delivered stays a manual or adapter-driven `complete` transition.
+`POST /api/v1/connected/work-orders/{workOrderId}/isoxml-export` with `{ "equipmentId": "..." }` generates a version 4 TASKDATA archive for a planned, assigned or in-progress work order. It contains the farm, the work order's crop zone boundary (or field boundary version) as a partfield, each reserved or consumed input resource as a product with its planned rate (resource quantity divided by area, as a volume, mass or count per area setpoint in the default treatment zone), one task linked to the work order, and `LINKLIST.XML` with the platform UUIDs. The archive is stored through media storage and tracked as a `Validated` `Export` task file. Download it with `GET /api/v1/connected/task-files/{taskFileId}/isoxml-export`. Marking it delivered stays a manual `complete` transition, or the John Deere delivery route below sends it and marks it delivered.
+
+## John Deere Operations Center (task 20)
+
+Provider code `john-deere`, connection category `Machinery`. One connection is one Deere user grant plus one selected Deere organisation. The connector reads machines, field boundaries, completed field operations and fleet telemetry, and pushes approved work orders to the organisation's Files as ISOXML. It never calls Deere from tests; everything below was built from Deere's published API documents and has to be checked in the sandbox before production (see "Before production" below).
+
+### Server configuration
+
+Settings live under `Integrations:JohnDeere` in the API and the Worker (both need the same values and the same Data Protection key directory, because the OAuth state and the stored refresh token are protected with it). Secrets come from environment variables or a secret store, never from committed files:
+
+| Key | Default | Notes |
+| --- | --- | --- |
+| `OAuth:ClientId`, `OAuth:ClientSecret` | none | From the application on developer.deere.com. Until they and the redirect URI are set, authorise returns 409 `oauth_provider_not_configured`. |
+| `OAuth:RedirectUri` | none | The PWA page that receives Deere's redirect and posts `code` and `state` to the callback route. Register the same URI on the Deere application. |
+| `OAuth:AuthorizationEndpoint`, `OAuth:TokenEndpoint` | `https://signin.johndeere.com/oauth2/aus78tnlaysMraFhC1t7/v1/authorize` and `/v1/token` | Deere's Okta authorisation server. |
+| `OAuth:Scopes` | `ag1 eq1 files offline_access` | `ag1` fields, boundaries and field operations; `eq1` equipment; `files` work order push; `offline_access` is required for refresh tokens. Add `ag2`/`eq2` only if a later feature writes those resources. |
+| `ApiBaseUrl` | `https://sandboxapi.deere.com/platform` | Production: `https://api.deere.com/platform`. |
+| `EquipmentApiBaseUrl` | `https://equipmentapi.deere.com/isg` | Equipment API (machines and implements). |
+| `AempBaseUrl` | `https://sandboxaemp.deere.com` | ISO 15143-3 fleet telemetry. Production: `https://partneraemp.deere.com`. |
+| `MaxRequestsPerRun` | `40` | Default request budget for one sync job. A feed can override it with `maxRequests` (1 to 500). |
+| `MaxInlineRetryAfterSeconds` | `5` | A 429 with a `Retry-After` up to this many seconds is waited out once inside the job; longer waits fail the job as retriable so the scheduler's backoff takes over. |
+
+### Connecting an organisation
+
+1. `POST /api/v1/integrations/connections` with `providerCode: "john-deere"`, `category: "Machinery"` and `configurationJson: "{}"`.
+2. `POST .../connections/{id}/oauth/authorize` returns Deere's sign-in URL (PKCE S256, a signed state that expires after 15 minutes). The user signs in at Deere.
+3. The PWA's redirect page posts `{ "state", "code" }` to `.../connections/{id}/oauth/callback`. The refresh token is stored encrypted as a new credential version; the access token is only cached in memory.
+4. `GET .../connections/{id}/accounts` lists the user's Deere organisations with `isConnected`. An organisation that has not yet shared its data with this application returns a `connectUrl`: open it so an organisation administrator can approve the application on Deere's Connections page, then list again.
+5. `PUT .../connections/{id}/account` with `{ "accountId": "<organisation id>" }` stores the organisation on the connection. Then activate the connection and add feeds.
+
+If Deere refuses the refresh token (`invalid_grant`: the user revoked access, the token expired, or the password changed), the connection moves to `NeedsReconnect` (status 5), its credential is revoked, every member who can manage integrations gets a notification, and sync jobs stop with `oauth_reconnect_required`. Running steps 2 and 3 again reactivates it. The same OAuth pieces serve the QuickBooks connector (task 19).
+
+### Feeds
+
+Add `Machinery` feeds to the connection, one per resource, with feed configuration:
+
+| `resource` | Reads | Writes | Checkpoint |
+| --- | --- | --- | --- |
+| `equipment` | Equipment API, 100 per page | Equipment on the feed's farm. Matched first by provider link, then by serial number (or engine serial), so existing equipment is linked, never duplicated. Archived machines are skipped. | Page offset |
+| `boundaries` | `organizations/{org}/fields?embed=activeBoundary` | One GeoJSON geospatial import job (preview) per page of changed boundaries. Never applied: a reviewer applies it through the geospatial import flow. Each feature carries the Deere field id as `externalReference`. | Next-page link |
+| `fieldOperations` | For each field, `fieldOperations` with `embed=measurementTypes` in a date window | An `Import` `IsoXml` task file per completed seeding, application, harvest or tillage operation, in `Received`, for the task 13 preview and apply. Machines on the operation are matched or created as equipment. Carting and other types are skipped. | Window (`since`, window start and end) and the position in the field list |
+| `telemetry` | ISO 15143-3 fleet snapshot (`/Fleet/{page}`) | Machinery telemetry: location, cumulative engine hours, fuel remaining (%). A machine not yet on the farm is rejected (`equipment_missing`); sync equipment first. | Next link |
+
+Optional feed keys: `maxRequests`; for `fieldOperations` also `initialDays` (first sync looks back this far, default 30), `windowDays` (default 7) and `lookbackDays` (each window re-reads this many earlier days to catch late uploads and corrections, default 3). Polling intervals are the feed's normal schedule settings; suggested starting points are equipment daily, boundaries daily, field operations hourly in season and telemetry every 15 minutes. When a job uses its request budget it saves the checkpoint and the next poll continues from there.
+
+Deere offers event subscriptions (webhooks) for some resources. They are not used yet: the connector polls, and the checkpoints are built so a webhook can later just trigger an early poll.
+
+### Idempotency and corrections
+
+Every Deere object is kept in `integrations.provider_entity_links` with the connection, resource type, Deere id, the local entity and a hash of the mapped content. Raw records are also de-duplicated by the ingestion pipeline. A re-sync of unchanged data creates nothing. When Deere corrects an operation that is still waiting for review, the waiting task file is rejected as superseded and a new one is staged. When the earlier file was already applied, the corrected record is rejected with `operation_corrected_after_apply`, so the recorded operation is corrected by hand instead of being counted twice.
+
+### Units and coordinates
+
+Conversion happens in the adapter: areas to hectares (`ha`, `ac`, `m2`, `ft2`), quantities to L, kg or each (gallons, quarts, pints, fluid ounces, pounds, ounces, tons, tonnes, seeds, thousands of seeds), rates to the same per hectare (ids like `gal1ac-1`). Bushels and percentages have no safe conversion: the value is left out and the staged file carries a warning. Boundaries are WGS 84 latitude and longitude from Deere and are written as GeoJSON (longitude, latitude). The staged ISOXML stores area in m² and totals in whole L, kg or seeds (ISOXML integer data log values), so very small totals round. Harvest yield is kept in the provider record but is not written into the task file, because the task 13 apply flow records inputs, not outputs.
+
+### Pushing a work order
+
+Export the work order with the ISOXML export route above, then `POST .../connections/{id}/task-files/{taskFileId}/deliveries`. The file must be a `Validated` `Export` `IsoXml` file; its stored bytes are checked against the registered SHA-256, uploaded to the organisation's Files (`POST organizations/{org}/files`, then `PUT files/{id}`), and the task file moves to `Delivered` with the Deere file id. Repeating the call returns the first delivery. From Files, the operator sends the plan to a display with Deere's wireless data transfer.
+
+### Rate limits and errors
+
+Each job has a request budget. A 401 refreshes the access token once and retries. A 429 waits once if `Retry-After` is short, otherwise the job fails as retriable (`john_deere_rate_limited`) and the scheduler backs off. 403 (`john_deere_access_denied`) usually means the organisation has not approved the application or a scope is missing, and is not retried. 5xx, 408 and 425 are retried. The client only follows links on `deere.com` hosts so the bearer token never leaves Deere. Logs name the connection, operation and status, never tokens or payloads.
+
+### Before production (owner actions)
+
+Deere grants production API access per application after review. The owner needs to:
+
+1. Create an organisation and application on developer.deere.com, accept the API terms, and register the redirect URI.
+2. Build and test against the sandbox with a Deere sandbox organisation that has fields, machines and field operations, and confirm the field names this connector reads (especially measurement names, `applicationProductTotals`, `fieldOperationMachines` and the AEMP fleet layout) against real responses.
+3. Request production access for the APIs used (Operations Center field and field-operation APIs, Equipment API, Files API, and ISO 15143-3 fleet telemetry, which Deere approves separately). Deere asks for a description of the product and the data it uses, the requested scopes, a privacy policy and terms of use, screenshots or a demo of the connection flow, and the support contact.
+4. After approval, switch `ApiBaseUrl` and `AempBaseUrl` to the production hosts and set the production client id and secret.
 
 ## Operations and security
 

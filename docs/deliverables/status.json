@@ -262,9 +262,11 @@
         "src/Infrastructure/Integrations/CanonicalRestAdapters.cs",
         "src/Application/ConnectedAgriculture",
         "src/Application/Common/Machinery",
+        "src/Infrastructure/Integrations/JohnDeere",
+        "src/Infrastructure/Integrations/OAuth",
         "docs/connected-provider-configuration.md"
       ],
-      "next_action": "ISOXML import preview/apply and work-order TASKDATA export are implemented (task 13). Still open: funded named vendor adapters (John Deere, CNH), bidirectional ERP/accounting synchronization, ADAPT and vendor task formats (metadata-only) and binary ISOXML time-log interpretation."
+      "next_action": "ISOXML import preview/apply and work-order TASKDATA export are implemented (task 13). The John Deere Operations Center connector (task 20: OAuth, organisation selection, equipment, boundary previews, staged field operations, ISO 15143-3 telemetry, work-order push to Deere Files) is implemented and fixture-tested; it needs sandbox verification and Deere production approval. Still open: CNH and other vendor clouds, Deere webhooks, bidirectional ERP/accounting synchronization, ADAPT and vendor task formats (metadata-only) and binary ISOXML time-log interpretation."
     },
     {
       "id": "D015",
