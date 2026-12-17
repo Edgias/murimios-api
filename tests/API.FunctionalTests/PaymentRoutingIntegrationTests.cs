@@ -106,9 +106,11 @@ public sealed class PaymentRoutingIntegrationTests
         JsonElement listed = await Json(await client.GetAsync("/api/v1/saas/payments/routes"));
         Assert.Contains(listed.GetProperty("providers").EnumerateArray(), x => x.GetProperty("key").GetString() == "fake-mobile-money"
             && !x.GetProperty("automaticRecurring").GetBoolean() && x.GetProperty("paymentRequests").GetBoolean());
-        foreach (string country in new[] { "ZW", "ZA", "BW", "ZM", "TZ", "UG", "KE" })
+        foreach (string country in new[] { "ZW", "BW", "ZM", "TZ", "UG", "KE" })
             Assert.Contains(listed.GetProperty("routes").EnumerateArray(), x => x.GetProperty("countryCode").GetString() == country
                 && x.GetProperty("provider").ValueKind == JsonValueKind.Null);
+        // Owner decision: South Africa uses the platform default (Stripe in production), so its seeded route is retired.
+        Assert.DoesNotContain(listed.GetProperty("routes").EnumerateArray(), x => x.GetProperty("countryCode").GetString() == "ZA");
 
         // Antarctica: no tenant there, so this cannot disturb other tests sharing the database.
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync("/api/v1/saas/payments/routes", new { countryCode = "AQ", provider = "fake-mobile-money", reason = "Not declared." })).StatusCode);
