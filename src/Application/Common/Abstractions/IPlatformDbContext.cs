@@ -180,6 +180,10 @@ using EnterpriseEliminationEntry = global::EdgIQ.MurimiOS.Domain.EnterpriseConso
 using EnterpriseCurrencyTranslation = global::EdgIQ.MurimiOS.Domain.EnterpriseConsolidationRun.EnterpriseCurrencyTranslation;
 using EnterpriseTranslationDifference = global::EdgIQ.MurimiOS.Domain.EnterpriseConsolidationRun.EnterpriseTranslationDifference;
 using ExchangeRate = global::EdgIQ.MurimiOS.Domain.ExchangeRate.ExchangeRate;
+using AccountingAccountMapping = global::EdgIQ.MurimiOS.Domain.AccountingLedger.AccountingAccountMapping;
+using AccountingJournalPosting = global::EdgIQ.MurimiOS.Domain.AccountingLedger.AccountingJournalPosting;
+using AccountingJournalPostingLine = global::EdgIQ.MurimiOS.Domain.AccountingLedger.AccountingJournalPostingLine;
+using AccountingJournalPostingTransaction = global::EdgIQ.MurimiOS.Domain.AccountingLedger.AccountingJournalPostingTransaction;
 using EpcisCapturedEvent = global::EdgIQ.MurimiOS.Domain.EpcisExchange.EpcisCapturedEvent;
 using EpcisExchange = global::EdgIQ.MurimiOS.Domain.EpcisExchange.EpcisExchange;
 using EquipmentAsset = global::EdgIQ.MurimiOS.Domain.EquipmentAsset.EquipmentAsset;
@@ -362,6 +366,10 @@ public interface IPlatformDbContext
     DbSet<EnterpriseCurrencyTranslation> EnterpriseCurrencyTranslations { get; }
     DbSet<EnterpriseTranslationDifference> EnterpriseTranslationDifferences { get; }
     DbSet<ExchangeRate> ExchangeRates { get; }
+    DbSet<AccountingAccountMapping> AccountingAccountMappings { get; }
+    DbSet<AccountingJournalPosting> AccountingJournalPostings { get; }
+    DbSet<AccountingJournalPostingLine> AccountingJournalPostingLines { get; }
+    DbSet<AccountingJournalPostingTransaction> AccountingJournalPostingTransactions { get; }
     DbSet<StorageLot> StorageLots { get; }
     DbSet<TraceEvent> TraceEvents { get; }
     DbSet<TraceEventObject> TraceEventObjects { get; }

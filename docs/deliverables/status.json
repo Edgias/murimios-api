@@ -188,9 +188,11 @@
       "code_paths": [
         "src/Application/Finance",
         "src/Application/EnterpriseConsolidation",
-        "src/Application/Common/Finance"
+        "src/Application/Common/Finance",
+        "src/Application/AccountingIntegration",
+        "src/Infrastructure/Integrations/QuickBooks"
       ],
-      "next_action": "Core balanced allocations, costing, consolidation and reconciliation exist. Consolidation translates foreign-currency transactions at tenant-recorded, append-only exchange rates (task 09) and fails with exchange_rate_missing when a rate is absent. Named accounting integration (QuickBooks, task 19) remains."
+      "next_action": "Core balanced allocations, costing, consolidation and reconciliation exist. Consolidation translates foreign-currency transactions at tenant-recorded, append-only exchange rates (task 09). QuickBooks Online (task 19) pulls transactions into accounting import batches for reconciliation and pushes approved, idempotent, reversible production-cost journals through cost-centre/category/clearing mappings. Remaining: a live smoke test in a real Intuit company, and any second accounting product (Xero, Sage) through the same IAccountingLedgerClient port."
     },
     {
       "id": "D010",
@@ -264,9 +266,10 @@
         "src/Application/Common/Machinery",
         "src/Infrastructure/Integrations/JohnDeere",
         "src/Infrastructure/Integrations/OAuth",
-        "docs/connected-provider-configuration.md"
+        "docs/connected-provider-configuration.md",
+        "src/Infrastructure/Integrations/QuickBooks"
       ],
-      "next_action": "ISOXML import preview/apply and work-order TASKDATA export are implemented (task 13). The John Deere Operations Center connector (task 20: OAuth, organisation selection, equipment, boundary previews, staged field operations, ISO 15143-3 telemetry, work-order push to Deere Files) is implemented and fixture-tested; it needs sandbox verification and Deere production approval. Still open: CNH and other vendor clouds, Deere webhooks, bidirectional ERP/accounting synchronization, ADAPT and vendor task formats (metadata-only) and binary ISOXML time-log interpretation."
+      "next_action": "ISOXML import preview/apply and work-order TASKDATA export are implemented (task 13). The John Deere Operations Center connector (task 20: OAuth, organisation selection, equipment, boundary previews, staged field operations, ISO 15143-3 telemetry, work-order push to Deere Files) is implemented and fixture-tested; it needs sandbox verification and Deere production approval. Still open: CNH and other vendor clouds, Deere webhooks, ERP synchronization (accounting exists for QuickBooks Online, task 19), ADAPT and vendor task formats (metadata-only) and binary ISOXML time-log interpretation."
     },
     {
       "id": "D015",

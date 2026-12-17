@@ -1,0 +1,7 @@
+{"CDCResponse":[{"QueryResponse":[
+{"Bill":[{"DueDate":"2026-12-05","Balance":1260.0,"domain":"QBO","sparse":false,"Id":"101","SyncToken":"1","MetaData":{"CreateTime":"2026-11-05T08:01:22-08:00","LastUpdatedTime":"2026-12-15T10:00:00-08:00"},"DocNumber":"INV-889","TxnDate":"2026-11-05","CurrencyRef":{"value":"USD","name":"United States Dollar"},"Line":[{"Id":"1","Amount":1260.0,"DetailType":"AccountBasedExpenseLineDetail","AccountBasedExpenseLineDetail":{"AccountRef":{"value":"7","name":"Seed and Fertiliser"}}}],"VendorRef":{"value":"56","name":"Agro Supplies Inc"},"TotalAmt":1260.0}],"startPosition":1,"maxResults":1},
+{"Purchase":[{"domain":"QBO","status":"Deleted","Id":"201","MetaData":{"LastUpdatedTime":"2026-12-15T11:00:00-08:00"}}],"startPosition":1,"maxResults":1},
+{"startPosition":1,"maxResults":0},
+{"startPosition":1,"maxResults":0},
+{"startPosition":1,"maxResults":0}
+]}],"time":"2026-12-16T04:00:04.000-08:00"}
