@@ -1,0 +1,9 @@
+{
+  "id": "evt_1QcustomerCreated1",
+  "object": "event",
+  "api_version": "2026-11-18.endive",
+  "created": 1796313600,
+  "livemode": false,
+  "type": "customer.created",
+  "data": { "object": { "id": "cus_Rtest000001", "object": "customer", "email": "billing@example.test", "metadata": {} } }
+}

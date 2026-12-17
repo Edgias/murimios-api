@@ -30,6 +30,14 @@ context.ConfigureTenantEntity(invoice);
 
         invoice.Property(x => x.StatusReason).HasMaxLength(1_000);
 
+        invoice.Property(x => x.ChargedAmount).HasPrecision(19, 4);
+
+        invoice.Property(x => x.ChargedCurrency).HasMaxLength(3).IsFixedLength();
+
+        invoice.Property(x => x.SettledAmount).HasPrecision(19, 4);
+
+        invoice.Property(x => x.SettledCurrency).HasMaxLength(3).IsFixedLength();
+
         invoice.HasIndex(x => new { x.TenantId, x.InvoiceNumber }).IsUnique();
 
         invoice.HasIndex(x => new { x.TenantId, x.ProviderInvoiceReference }).IsUnique()

@@ -30,7 +30,9 @@ public sealed class GetSettingsHandler(IPlatformDbContext db) : IRequestHandler<
     private static RegionalSettingsResponse ToResponse(TenantRegionalSettings settings) => new(
         settings.Id, settings.CountryCode, settings.CurrencyCode, settings.Locale, settings.TimeZone,
         settings.CropYearStartMonth, settings.AreaUnit, settings.MassUnit, settings.VolumeUnit,
-        settings.TemperatureUnit, settings.Version);
+        settings.TemperatureUnit, settings.Version, settings.SecondaryCurrencies,
+        settings.AcceptedCurrencies.ToDictionary(code => code, Iso4217.MinorUnits, StringComparer.Ordinal),
+        settings.MarketProfileVersion);
 
 
     private static ReferenceCatalogueResponse ToResponse(ReferenceCatalogue catalogue) => new(

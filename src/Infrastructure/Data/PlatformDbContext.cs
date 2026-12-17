@@ -568,6 +568,14 @@ public sealed class PlatformDbContext(
     public DbSet<UsageMeterPeriod> UsageMeterPeriods => Set<UsageMeterPeriod>();
     public DbSet<BillingAccount> BillingAccounts => Set<BillingAccount>();
     public DbSet<BillingInvoice> BillingInvoices => Set<BillingInvoice>();
+    public DbSet<global::EdgIQ.MurimiOS.Domain.PaymentWebhookEvent.PaymentWebhookEvent> PaymentWebhookEvents => Set<global::EdgIQ.MurimiOS.Domain.PaymentWebhookEvent.PaymentWebhookEvent>();
+    public DbSet<global::EdgIQ.MurimiOS.Domain.DunningCase.DunningCase> DunningCases => Set<global::EdgIQ.MurimiOS.Domain.DunningCase.DunningCase>();
+    public DbSet<global::EdgIQ.MurimiOS.Domain.DunningCase.DunningStep> DunningSteps => Set<global::EdgIQ.MurimiOS.Domain.DunningCase.DunningStep>();
+    public DbSet<global::EdgIQ.MurimiOS.Domain.PaymentRoute.PaymentRoute> PaymentRoutes => Set<global::EdgIQ.MurimiOS.Domain.PaymentRoute.PaymentRoute>();
+    public DbSet<global::EdgIQ.MurimiOS.Domain.TenantPaymentProvider.TenantPaymentProvider> TenantPaymentProviders => Set<global::EdgIQ.MurimiOS.Domain.TenantPaymentProvider.TenantPaymentProvider>();
+    public DbSet<global::EdgIQ.MurimiOS.Domain.PaymentRequest.PaymentRequest> PaymentRequests => Set<global::EdgIQ.MurimiOS.Domain.PaymentRequest.PaymentRequest>();
+    public DbSet<global::EdgIQ.MurimiOS.Domain.BillingReconciliationRun.BillingReconciliationRun> BillingReconciliationRuns => Set<global::EdgIQ.MurimiOS.Domain.BillingReconciliationRun.BillingReconciliationRun>();
+    public DbSet<global::EdgIQ.MurimiOS.Domain.BillingReconciliationRun.BillingDiscrepancy> BillingDiscrepancies => Set<global::EdgIQ.MurimiOS.Domain.BillingReconciliationRun.BillingDiscrepancy>();
     public DbSet<ApiRateLimitPolicy> ApiRateLimitPolicies => Set<ApiRateLimitPolicy>();
     public DbSet<ApiCredentialRotationPolicy> ApiCredentialRotationPolicies => Set<ApiCredentialRotationPolicy>();
     public DbSet<IdentityDevice> IdentityDevices => Set<IdentityDevice>();
@@ -576,6 +584,7 @@ public sealed class PlatformDbContext(
     public DbSet<AccountRecoveryRequest> AccountRecoveryRequests => Set<AccountRecoveryRequest>();
 
     public DbSet<IntegrationCredential> IntegrationCredentials => Set<IntegrationCredential>();
+    public DbSet<global::EdgIQ.MurimiOS.Domain.IntegrationConnection.ProviderEntityLink> ProviderEntityLinks => Set<global::EdgIQ.MurimiOS.Domain.IntegrationConnection.ProviderEntityLink>();
 
     public DbSet<IntegrationFeed> IntegrationFeeds => Set<IntegrationFeed>();
 
@@ -746,6 +755,7 @@ public sealed class PlatformDbContext(
         global::EdgIQ.MurimiOS.Infrastructure.Data.Config.AccountingReconciliation.AccountingReconciliationConfiguration.Configure(modelBuilder, this);
         global::EdgIQ.MurimiOS.Infrastructure.Data.Config.IntegrationConnection.IntegrationConnectionConfiguration.Configure(modelBuilder, this);
         global::EdgIQ.MurimiOS.Infrastructure.Data.Config.IntegrationConnection.IntegrationCredentialConfiguration.Configure(modelBuilder, this);
+        global::EdgIQ.MurimiOS.Infrastructure.Data.Config.IntegrationConnection.ProviderEntityLinkConfiguration.Configure(modelBuilder, this);
         global::EdgIQ.MurimiOS.Infrastructure.Data.Config.IntegrationFeed.IntegrationFeedConfiguration.Configure(modelBuilder, this);
         global::EdgIQ.MurimiOS.Infrastructure.Data.Config.IngestionJob.IngestionJobConfiguration.Configure(modelBuilder, this);
         global::EdgIQ.MurimiOS.Infrastructure.Data.Config.IngestionJob.IngestionAttemptConfiguration.Configure(modelBuilder, this);
@@ -791,6 +801,7 @@ public sealed class PlatformDbContext(
         global::EdgIQ.MurimiOS.Infrastructure.Data.Config.UsageMeterPeriod.UsageMeterPeriodConfiguration.Configure(modelBuilder, this);
         global::EdgIQ.MurimiOS.Infrastructure.Data.Config.BillingAccount.BillingAccountConfiguration.Configure(modelBuilder, this);
         global::EdgIQ.MurimiOS.Infrastructure.Data.Config.BillingInvoice.BillingInvoiceConfiguration.Configure(modelBuilder, this);
+        global::EdgIQ.MurimiOS.Infrastructure.Data.Config.Payments.PaymentsConfiguration.Configure(modelBuilder, this);
         global::EdgIQ.MurimiOS.Infrastructure.Data.Config.ApiRateLimitPolicy.ApiRateLimitPolicyConfiguration.Configure(modelBuilder, this);
         global::EdgIQ.MurimiOS.Infrastructure.Data.Config.ApiCredentialRotationPolicy.ApiCredentialRotationPolicyConfiguration.Configure(modelBuilder, this);
         global::EdgIQ.MurimiOS.Infrastructure.Data.Config.IdentityDevice.IdentityDeviceConfiguration.Configure(modelBuilder, this);

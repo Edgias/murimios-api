@@ -30,8 +30,8 @@ public sealed class FinanceTransaction : TenantEntity
         FarmId = farmId;
         EntryType = entryType;
         Category = Required(category, nameof(category), 120);
-        Amount = decimal.Round(amount, 2, MidpointRounding.AwayFromZero);
         Currency = new CurrencyCode(currency).Value;
+        Amount = Iso4217.Round(amount, Currency);
         OccurredAt = occurredAt.ToUniversalTime();
         SourceType = sourceType;
         SourceId = sourceId;

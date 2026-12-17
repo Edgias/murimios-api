@@ -145,6 +145,7 @@ public static class PlatformEndpoints
         MasterDataImportEndpoints.Map(api);
         PublicEnterpriseEndpoints.MapPublicEnterpriseEndpoints(endpoints, api);
         SaasControlPlaneEndpoints.MapSaasControlPlaneEndpoints(api);
+        global::EdgIQ.MurimiOS.API.Endpoints.Payments.PaymentEndpoints.MapPaymentEndpoints(api);
         IdentitySecurityEndpoints.MapIdentitySecurityEndpoints(endpoints, api);
         MapSyncEndpoints(api);
         return endpoints;

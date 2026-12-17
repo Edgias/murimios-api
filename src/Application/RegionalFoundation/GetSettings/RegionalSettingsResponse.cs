@@ -21,4 +21,7 @@ public sealed record RegionalSettingsResponse(
     string MassUnit,
     string VolumeUnit,
     string TemperatureUnit,
-    uint Version);
+    uint Version,
+    IReadOnlyList<string> SecondaryCurrencies,
+    IReadOnlyDictionary<string, int> CurrencyMinorUnits,
+    string? MarketProfileVersion);

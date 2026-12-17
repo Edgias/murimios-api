@@ -222,7 +222,7 @@ public sealed class ApplyHandler(IPlatformDbContext db, ITenantContext tenant, I
                     throw new InvalidOperationException($"Cost centre {centreCode} is not an active farm-level {finance.Currency} import clearing centre.");
 
                 var allocation = new CostAllocation(Derived(row.Id, 2), finance.Id, centre.Id, finance.Amount,
-                    100m, CostAllocationMethod.Direct, "Created by the bulk master-data importer.");
+                    100m, CostAllocationMethod.Direct, "Created by the bulk master-data importer.", finance.Currency);
                 db.FinanceTransactions.Add(finance);
                 db.CostAllocations.Add(allocation);
                 return new(nameof(FinanceTransaction), finance.Id, farm.Id);

@@ -110,11 +110,13 @@ builder.Services.AddMurimiOSCompliance(builder.Configuration);
 var (scannerProvider, clamAvOptions) = builder.Services.AddMurimiOSMediaStorage(builder.Configuration, builder.Environment);
 builder.Services.AddMurimiOSLivestockAdapters();
 builder.Services.AddMurimiOSOAuthConnections();
+builder.Services.AddMurimiOSJohnDeere(builder.Configuration);
 builder.Services.AddMurimiOSQuickBooks(builder.Configuration, includeIngestionAdapter: false);
 string platformConnection = builder.Configuration.GetConnectionString("MurimiOS")
     ?? throw new InvalidOperationException("ConnectionStrings:MurimiOS is required.");
 builder.Services.AddMurimiOSTenantRouting(builder.Configuration, platformConnection);
 AccountIdentityOptions accountOptions = builder.Services.AddMurimiOSAccounts(builder.Configuration, builder.Environment.IsDevelopment());
+builder.Services.AddMurimiOSPayments(builder.Configuration, builder.Environment.IsDevelopment());
 var rabbitOptions = new RabbitMqPublisherOptions();
 builder.Configuration.GetSection("RabbitMq").Bind(rabbitOptions);
 IHealthChecksBuilder healthChecks = builder.Services.AddHealthChecks()

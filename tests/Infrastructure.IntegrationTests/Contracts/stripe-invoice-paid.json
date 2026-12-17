@@ -1,0 +1,29 @@
+{
+  "id": "evt_1QinvoicePaid000001",
+  "object": "event",
+  "api_version": "2026-11-18.endive",
+  "created": 1796400000,
+  "livemode": false,
+  "pending_webhooks": 1,
+  "type": "invoice.paid",
+  "data": {
+    "object": {
+      "id": "in_1QinvoiceFailed01",
+      "object": "invoice",
+      "amount_due": 2875,
+      "amount_paid": 2875,
+      "amount_remaining": 0,
+      "collection_method": "charge_automatically",
+      "created": 1796310000,
+      "currency": "usd",
+      "customer": "cus_Rtest000001",
+      "effective_at": 1796310000,
+      "number": "MUR-0001-0007",
+      "parent": { "type": "subscription_details", "subscription_details": { "metadata": {}, "subscription": "sub_1Qsubscription01" } },
+      "status": "paid",
+      "subtotal": 2500,
+      "total": 2875,
+      "total_taxes": [ { "amount": 375, "tax_behavior": "exclusive", "taxable_amount": 2500, "type": "tax_rate_details" } ]
+    }
+  }
+}

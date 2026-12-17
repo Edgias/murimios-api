@@ -13,8 +13,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Edgias.MurimiOS.Infrastructure.Platform.Migrations;
 
 [DbContext(typeof(PlatformDbContext))]
-[Migration("20261216201500_AddAccountingLedgerPostings")]
-partial class AddAccountingLedgerPostings
+[Migration("20261217040538_AddPaymentProviderRouting")]
+partial class AddPaymentProviderRouting
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -450,418 +450,6 @@ partial class AddAccountingLedgerPostings
                     .HasDatabaseName("ix_accounting_statement_lines_tenant_id_batch_id_external_line");
 
                 b.ToTable("accounting_statement_lines", "finance");
-            });
-
-        modelBuilder.Entity("EdgIQ.MurimiOS.Domain.AccountingLedger.AccountingAccountMapping", b =>
-            {
-                b.Property<Guid>("Id")
-                    .HasColumnType("uuid")
-                    .HasColumnName("id");
-
-                b.Property<string>("Category")
-                    .HasMaxLength(120)
-                    .HasColumnType("character varying(120)")
-                    .HasColumnName("category");
-
-                b.Property<DateTimeOffset>("ChangedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("changed_at");
-
-                b.Property<string>("ChangedBy")
-                    .IsRequired()
-                    .HasMaxLength(240)
-                    .HasColumnType("character varying(240)")
-                    .HasColumnName("changed_by");
-
-                b.Property<Guid>("ConnectionId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("connection_id");
-
-                b.Property<Guid?>("CostCentreId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("cost_centre_id");
-
-                b.Property<DateTimeOffset>("CreatedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("created_at");
-
-                b.Property<DateTimeOffset>("CreatedAtUtc")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("created_at_utc");
-
-                b.Property<string>("CreatedBy")
-                    .IsRequired()
-                    .HasMaxLength(240)
-                    .HasColumnType("character varying(240)")
-                    .HasColumnName("created_by");
-
-                b.Property<string>("ExternalAccountId")
-                    .IsRequired()
-                    .HasMaxLength(80)
-                    .HasColumnType("character varying(80)")
-                    .HasColumnName("external_account_id");
-
-                b.Property<string>("ExternalAccountName")
-                    .IsRequired()
-                    .HasMaxLength(240)
-                    .HasColumnType("character varying(240)")
-                    .HasColumnName("external_account_name");
-
-                b.Property<string>("ExternalAccountType")
-                    .HasMaxLength(80)
-                    .HasColumnType("character varying(80)")
-                    .HasColumnName("external_account_type");
-
-                b.Property<int>("Kind")
-                    .HasColumnType("integer")
-                    .HasColumnName("kind");
-
-                b.Property<string>("MappingKey")
-                    .IsRequired()
-                    .HasMaxLength(120)
-                    .HasColumnType("character varying(120)")
-                    .HasColumnName("mapping_key");
-
-                b.Property<Guid>("TenantId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("tenant_id");
-
-                b.Property<DateTimeOffset>("UpdatedAtUtc")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("updated_at_utc");
-
-                b.Property<long>("Version")
-                    .IsConcurrencyToken()
-                    .HasColumnType("bigint")
-                    .HasColumnName("version");
-
-                b.HasKey("Id")
-                    .HasName("pk_accounting_account_mappings");
-
-                b.HasIndex("TenantId")
-                    .HasDatabaseName("ix_accounting_account_mappings_tenant_id");
-
-                b.HasIndex("TenantId", "CostCentreId")
-                    .HasDatabaseName("ix_accounting_account_mappings_tenant_id_cost_centre_id");
-
-                b.HasIndex("TenantId", "ConnectionId", "Kind", "MappingKey")
-                    .IsUnique()
-                    .HasDatabaseName("ix_accounting_account_mappings_tenant_id_connection_id_kind_ma");
-
-                b.ToTable("accounting_account_mappings", "finance");
-            });
-
-        modelBuilder.Entity("EdgIQ.MurimiOS.Domain.AccountingLedger.AccountingJournalPosting", b =>
-            {
-                b.Property<Guid>("Id")
-                    .HasColumnType("uuid")
-                    .HasColumnName("id");
-
-                b.Property<DateTimeOffset?>("ApprovedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("approved_at");
-
-                b.Property<string>("ApprovedBy")
-                    .HasMaxLength(240)
-                    .HasColumnType("character varying(240)")
-                    .HasColumnName("approved_by");
-
-                b.Property<Guid>("ConnectionId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("connection_id");
-
-                b.Property<DateTimeOffset>("CreatedAtUtc")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("created_at_utc");
-
-                b.Property<string>("Currency")
-                    .IsRequired()
-                    .HasMaxLength(3)
-                    .HasColumnType("character(3)")
-                    .HasColumnName("currency")
-                    .IsFixedLength();
-
-                b.Property<DateTimeOffset?>("DiscardedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("discarded_at");
-
-                b.Property<string>("ExternalJournalId")
-                    .HasMaxLength(80)
-                    .HasColumnType("character varying(80)")
-                    .HasColumnName("external_journal_id");
-
-                b.Property<Guid>("FarmId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("farm_id");
-
-                b.Property<string>("JournalNumber")
-                    .IsRequired()
-                    .HasMaxLength(21)
-                    .HasColumnType("character varying(21)")
-                    .HasColumnName("journal_number");
-
-                b.Property<string>("LastErrorCode")
-                    .HasMaxLength(80)
-                    .HasColumnType("character varying(80)")
-                    .HasColumnName("last_error_code");
-
-                b.Property<string>("LastErrorMessage")
-                    .HasMaxLength(2000)
-                    .HasColumnType("character varying(2000)")
-                    .HasColumnName("last_error_message");
-
-                b.Property<DateOnly>("PeriodEnd")
-                    .HasColumnType("date")
-                    .HasColumnName("period_end");
-
-                b.Property<DateOnly>("PeriodStart")
-                    .HasColumnType("date")
-                    .HasColumnName("period_start");
-
-                b.Property<DateTimeOffset?>("PostedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("posted_at");
-
-                b.Property<string>("PostedBy")
-                    .HasMaxLength(240)
-                    .HasColumnType("character varying(240)")
-                    .HasColumnName("posted_by");
-
-                b.Property<DateTimeOffset>("PreparedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("prepared_at");
-
-                b.Property<string>("PreparedBy")
-                    .IsRequired()
-                    .HasMaxLength(240)
-                    .HasColumnType("character varying(240)")
-                    .HasColumnName("prepared_by");
-
-                b.Property<string>("ProviderCode")
-                    .IsRequired()
-                    .HasMaxLength(80)
-                    .HasColumnType("character varying(80)")
-                    .HasColumnName("provider_code");
-
-                b.Property<string>("ReversalExternalJournalId")
-                    .HasMaxLength(80)
-                    .HasColumnType("character varying(80)")
-                    .HasColumnName("reversal_external_journal_id");
-
-                b.Property<string>("ReversalJournalNumber")
-                    .IsRequired()
-                    .HasMaxLength(21)
-                    .HasColumnType("character varying(21)")
-                    .HasColumnName("reversal_journal_number");
-
-                b.Property<string>("ReversalReason")
-                    .HasMaxLength(1000)
-                    .HasColumnType("character varying(1000)")
-                    .HasColumnName("reversal_reason");
-
-                b.Property<DateTimeOffset?>("ReversedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("reversed_at");
-
-                b.Property<string>("ReversedBy")
-                    .HasMaxLength(240)
-                    .HasColumnType("character varying(240)")
-                    .HasColumnName("reversed_by");
-
-                b.Property<int>("Status")
-                    .HasColumnType("integer")
-                    .HasColumnName("status");
-
-                b.Property<Guid>("TenantId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("tenant_id");
-
-                b.Property<decimal>("TotalDebit")
-                    .HasPrecision(18, 2)
-                    .HasColumnType("numeric(18,2)")
-                    .HasColumnName("total_debit");
-
-                b.Property<int>("TransactionCount")
-                    .HasColumnType("integer")
-                    .HasColumnName("transaction_count");
-
-                b.Property<DateTimeOffset>("UpdatedAtUtc")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("updated_at_utc");
-
-                b.Property<long>("Version")
-                    .IsConcurrencyToken()
-                    .HasColumnType("bigint")
-                    .HasColumnName("version");
-
-                b.HasKey("Id")
-                    .HasName("pk_accounting_journal_postings");
-
-                b.HasAlternateKey("TenantId", "Id")
-                    .HasName("ak_finance_accounting_journal_postings_tenant_id_id");
-
-                b.HasIndex("TenantId")
-                    .HasDatabaseName("ix_accounting_journal_postings_tenant_id");
-
-                b.HasIndex("TenantId", "FarmId")
-                    .HasDatabaseName("ix_accounting_journal_postings_tenant_id_farm_id");
-
-                b.HasIndex("TenantId", "ConnectionId", "JournalNumber")
-                    .IsUnique()
-                    .HasDatabaseName("ix_accounting_journal_postings_tenant_id_connection_id_journal");
-
-                b.HasIndex("TenantId", "ConnectionId", "FarmId", "Status")
-                    .HasDatabaseName("ix_accounting_journal_postings_tenant_id_connection_id_farm_id");
-
-                b.ToTable("accounting_journal_postings", "finance");
-            });
-
-        modelBuilder.Entity("EdgIQ.MurimiOS.Domain.AccountingLedger.AccountingJournalPostingLine", b =>
-            {
-                b.Property<Guid>("Id")
-                    .HasColumnType("uuid")
-                    .HasColumnName("id");
-
-                b.Property<decimal>("Amount")
-                    .HasPrecision(18, 2)
-                    .HasColumnType("numeric(18,2)")
-                    .HasColumnName("amount");
-
-                b.Property<string>("Category")
-                    .HasMaxLength(120)
-                    .HasColumnType("character varying(120)")
-                    .HasColumnName("category");
-
-                b.Property<Guid?>("CostCentreId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("cost_centre_id");
-
-                b.Property<DateTimeOffset>("CreatedAtUtc")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("created_at_utc");
-
-                b.Property<string>("Description")
-                    .IsRequired()
-                    .HasMaxLength(1000)
-                    .HasColumnType("character varying(1000)")
-                    .HasColumnName("description");
-
-                b.Property<string>("ExternalAccountId")
-                    .IsRequired()
-                    .HasMaxLength(80)
-                    .HasColumnType("character varying(80)")
-                    .HasColumnName("external_account_id");
-
-                b.Property<string>("ExternalAccountName")
-                    .IsRequired()
-                    .HasMaxLength(240)
-                    .HasColumnType("character varying(240)")
-                    .HasColumnName("external_account_name");
-
-                b.Property<int>("LineNumber")
-                    .HasColumnType("integer")
-                    .HasColumnName("line_number");
-
-                b.Property<Guid>("PostingId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("posting_id");
-
-                b.Property<int>("Side")
-                    .HasColumnType("integer")
-                    .HasColumnName("side");
-
-                b.Property<int>("Source")
-                    .HasColumnType("integer")
-                    .HasColumnName("source");
-
-                b.Property<Guid>("TenantId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("tenant_id");
-
-                b.Property<DateTimeOffset>("UpdatedAtUtc")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("updated_at_utc");
-
-                b.Property<long>("Version")
-                    .IsConcurrencyToken()
-                    .HasColumnType("bigint")
-                    .HasColumnName("version");
-
-                b.HasKey("Id")
-                    .HasName("pk_accounting_journal_posting_lines");
-
-                b.HasIndex("TenantId")
-                    .HasDatabaseName("ix_accounting_journal_posting_lines_tenant_id");
-
-                b.HasIndex("TenantId", "PostingId", "LineNumber")
-                    .IsUnique()
-                    .HasDatabaseName("ix_accounting_journal_posting_lines_tenant_id_posting_id_line_");
-
-                b.ToTable("accounting_journal_posting_lines", "finance");
-            });
-
-        modelBuilder.Entity("EdgIQ.MurimiOS.Domain.AccountingLedger.AccountingJournalPostingTransaction", b =>
-            {
-                b.Property<Guid>("Id")
-                    .HasColumnType("uuid")
-                    .HasColumnName("id");
-
-                b.Property<Guid>("ConnectionId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("connection_id");
-
-                b.Property<DateTimeOffset>("CreatedAtUtc")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("created_at_utc");
-
-                b.Property<Guid>("PostingId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("posting_id");
-
-                b.Property<DateTimeOffset?>("ReleasedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("released_at");
-
-                b.Property<decimal>("SignedAmount")
-                    .HasPrecision(18, 2)
-                    .HasColumnType("numeric(18,2)")
-                    .HasColumnName("signed_amount");
-
-                b.Property<Guid>("TenantId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("tenant_id");
-
-                b.Property<Guid>("TransactionId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("transaction_id");
-
-                b.Property<DateTimeOffset>("UpdatedAtUtc")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("updated_at_utc");
-
-                b.Property<long>("Version")
-                    .IsConcurrencyToken()
-                    .HasColumnType("bigint")
-                    .HasColumnName("version");
-
-                b.HasKey("Id")
-                    .HasName("pk_accounting_journal_posting_transactions");
-
-                b.HasIndex("TenantId")
-                    .HasDatabaseName("ix_accounting_journal_posting_transactions_tenant_id");
-
-                b.HasIndex("TenantId", "PostingId")
-                    .HasDatabaseName("ix_accounting_journal_posting_transactions_tenant_id_posting_id");
-
-                b.HasIndex("TenantId", "TransactionId")
-                    .HasDatabaseName("ix_accounting_journal_posting_transactions_tenant_id_transacti");
-
-                b.HasIndex("TenantId", "ConnectionId", "TransactionId")
-                    .IsUnique()
-                    .HasDatabaseName("ix_accounting_journal_posting_transactions_tenant_id_connectio")
-                    .HasFilter("released_at IS NULL");
-
-                b.ToTable("accounting_journal_posting_transactions", "finance");
             });
 
         modelBuilder.Entity("EdgIQ.MurimiOS.Domain.AccountingReconciliation.AccountingReconciliation", b =>
@@ -2436,6 +2024,17 @@ partial class AddAccountingLedgerPostings
                     .HasColumnType("uuid")
                     .HasColumnName("billing_account_id");
 
+                b.Property<decimal?>("ChargedAmount")
+                    .HasPrecision(19, 4)
+                    .HasColumnType("numeric(19,4)")
+                    .HasColumnName("charged_amount");
+
+                b.Property<string>("ChargedCurrency")
+                    .HasMaxLength(3)
+                    .HasColumnType("character(3)")
+                    .HasColumnName("charged_currency")
+                    .IsFixedLength();
+
                 b.Property<DateTimeOffset?>("ClosedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("closed_at");
@@ -2473,6 +2072,17 @@ partial class AddAccountingLedgerPostings
                     .HasMaxLength(200)
                     .HasColumnType("character varying(200)")
                     .HasColumnName("provider_invoice_reference");
+
+                b.Property<decimal?>("SettledAmount")
+                    .HasPrecision(19, 4)
+                    .HasColumnType("numeric(19,4)")
+                    .HasColumnName("settled_amount");
+
+                b.Property<string>("SettledCurrency")
+                    .HasMaxLength(3)
+                    .HasColumnType("character(3)")
+                    .HasColumnName("settled_currency")
+                    .IsFixedLength();
 
                 b.Property<int>("Status")
                     .HasColumnType("integer")
@@ -2518,6 +2128,9 @@ partial class AddAccountingLedgerPostings
                 b.HasKey("Id")
                     .HasName("pk_invoices");
 
+                b.HasAlternateKey("TenantId", "Id")
+                    .HasName("ak_invoices_tenant_id_id");
+
                 b.HasIndex("TenantId")
                     .HasDatabaseName("ix_invoices_tenant_id");
 
@@ -2540,6 +2153,150 @@ partial class AddAccountingLedgerPostings
                     .HasDatabaseName("ix_invoices_tenant_id_status_due_at");
 
                 b.ToTable("invoices", "saas");
+            });
+
+        modelBuilder.Entity("EdgIQ.MurimiOS.Domain.BillingReconciliationRun.BillingDiscrepancy", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at_utc");
+
+                b.Property<DateTimeOffset>("DetectedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("detected_at");
+
+                b.Property<int>("Kind")
+                    .HasColumnType("integer")
+                    .HasColumnName("kind");
+
+                b.Property<Guid?>("LocalId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("local_id");
+
+                b.Property<string>("LocalValue")
+                    .HasMaxLength(400)
+                    .HasColumnType("character varying(400)")
+                    .HasColumnName("local_value");
+
+                b.Property<string>("ProviderReference")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("provider_reference");
+
+                b.Property<string>("ProviderValue")
+                    .HasMaxLength(400)
+                    .HasColumnType("character varying(400)")
+                    .HasColumnName("provider_value");
+
+                b.Property<Guid>("RunId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("run_id");
+
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.Property<DateTimeOffset>("UpdatedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at_utc");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_billing_discrepancies");
+
+                b.HasIndex("TenantId")
+                    .HasDatabaseName("ix_billing_discrepancies_tenant_id");
+
+                b.HasIndex("TenantId", "RunId")
+                    .HasDatabaseName("ix_billing_discrepancies_tenant_id_run_id");
+
+                b.ToTable("billing_discrepancies", "saas");
+            });
+
+        modelBuilder.Entity("EdgIQ.MurimiOS.Domain.BillingReconciliationRun.BillingReconciliationRun", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset?>("CompletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("completed_at");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at_utc");
+
+                b.Property<int>("DiscrepancyCount")
+                    .HasColumnType("integer")
+                    .HasColumnName("discrepancy_count");
+
+                b.Property<string>("Error")
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)")
+                    .HasColumnName("error");
+
+                b.Property<int>("InvoicesChecked")
+                    .HasColumnType("integer")
+                    .HasColumnName("invoices_checked");
+
+                b.Property<string>("Provider")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("provider");
+
+                b.Property<DateOnly>("RunDate")
+                    .HasColumnType("date")
+                    .HasColumnName("run_date");
+
+                b.Property<DateTimeOffset>("StartedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("started_at");
+
+                b.Property<int>("Status")
+                    .HasColumnType("integer")
+                    .HasColumnName("status");
+
+                b.Property<int>("SubscriptionsChecked")
+                    .HasColumnType("integer")
+                    .HasColumnName("subscriptions_checked");
+
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.Property<DateTimeOffset>("UpdatedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at_utc");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_billing_reconciliation_runs");
+
+                b.HasAlternateKey("TenantId", "Id")
+                    .HasName("ak_saas_billing_reconciliation_runs_tenant_id_id");
+
+                b.HasIndex("TenantId")
+                    .HasDatabaseName("ix_billing_reconciliation_runs_tenant_id");
+
+                b.HasIndex("TenantId", "Provider", "RunDate")
+                    .IsUnique()
+                    .HasDatabaseName("ix_billing_reconciliation_runs_tenant_id_provider_run_date");
+
+                b.ToTable("billing_reconciliation_runs", "saas");
             });
 
         modelBuilder.Entity("EdgIQ.MurimiOS.Domain.BusinessDocumentExchange.BusinessDocumentExchange", b =>
@@ -5394,6 +5151,162 @@ partial class AddAccountingLedgerPostings
                     .HasDatabaseName("ix_derived_media_assets_tenant_id_source_type_source_id_kind");
 
                 b.ToTable("derived_media_assets", "connected");
+            });
+
+        modelBuilder.Entity("EdgIQ.MurimiOS.Domain.DunningCase.DunningCase", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("BillingAccountId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("billing_account_id");
+
+                b.Property<DateTimeOffset?>("ClosedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("closed_at");
+
+                b.Property<string>("ClosedReason")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)")
+                    .HasColumnName("closed_reason");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at_utc");
+
+                b.Property<int>("FailedAttempts")
+                    .HasColumnType("integer")
+                    .HasColumnName("failed_attempts");
+
+                b.Property<DateTimeOffset>("GraceEndsAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("grace_ends_at");
+
+                b.Property<Guid>("InvoiceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("invoice_id");
+
+                b.Property<DateTimeOffset?>("NextActionAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("next_action_at");
+
+                b.Property<DateTimeOffset>("OpenedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("opened_at");
+
+                b.PrimitiveCollection<int[]>("ReminderOffsetHours")
+                    .IsRequired()
+                    .HasColumnType("integer[]")
+                    .HasColumnName("reminder_offset_hours");
+
+                b.Property<int>("RemindersSent")
+                    .HasColumnType("integer")
+                    .HasColumnName("reminders_sent");
+
+                b.Property<int>("Status")
+                    .HasColumnType("integer")
+                    .HasColumnName("status");
+
+                b.Property<Guid?>("SubscriptionId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("subscription_id");
+
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.Property<DateTimeOffset>("UpdatedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at_utc");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_dunning_cases");
+
+                b.HasAlternateKey("TenantId", "Id")
+                    .HasName("ak_saas_dunning_cases_tenant_id_id");
+
+                b.HasIndex("TenantId")
+                    .HasDatabaseName("ix_dunning_cases_tenant_id");
+
+                b.HasIndex("Status", "NextActionAt")
+                    .HasDatabaseName("ix_dunning_cases_status_next_action_at");
+
+                b.HasIndex("TenantId", "BillingAccountId")
+                    .HasDatabaseName("ix_dunning_cases_tenant_id_billing_account_id");
+
+                b.HasIndex("TenantId", "InvoiceId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_dunning_cases_tenant_id_invoice_id")
+                    .HasFilter("status = 1");
+
+                b.HasIndex("TenantId", "SubscriptionId")
+                    .HasDatabaseName("ix_dunning_cases_tenant_id_subscription_id");
+
+                b.ToTable("dunning_cases", "saas");
+            });
+
+        modelBuilder.Entity("EdgIQ.MurimiOS.Domain.DunningCase.DunningStep", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("CaseId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("case_id");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at_utc");
+
+                b.Property<string>("Detail")
+                    .IsRequired()
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)")
+                    .HasColumnName("detail");
+
+                b.Property<int>("Kind")
+                    .HasColumnType("integer")
+                    .HasColumnName("kind");
+
+                b.Property<Guid?>("NotificationDeliveryId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("notification_delivery_id");
+
+                b.Property<DateTimeOffset>("OccurredAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("occurred_at");
+
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.Property<DateTimeOffset>("UpdatedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at_utc");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_dunning_steps");
+
+                b.HasIndex("TenantId")
+                    .HasDatabaseName("ix_dunning_steps_tenant_id");
+
+                b.HasIndex("TenantId", "CaseId", "OccurredAt")
+                    .HasDatabaseName("ix_dunning_steps_tenant_id_case_id_occurred_at");
+
+                b.ToTable("dunning_steps", "saas");
             });
 
         modelBuilder.Entity("EdgIQ.MurimiOS.Domain.EnterpriseConsolidationRun.EnterpriseConsolidationRun", b =>
@@ -13654,6 +13567,302 @@ partial class AddAccountingLedgerPostings
                 b.ToTable("outbox_messages", "messaging");
             });
 
+        modelBuilder.Entity("EdgIQ.MurimiOS.Domain.PaymentRequest.PaymentRequest", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<decimal>("Amount")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("numeric(18,2)")
+                    .HasColumnName("amount");
+
+                b.Property<string>("ApprovalUrl")
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)")
+                    .HasColumnName("approval_url");
+
+                b.Property<decimal?>("ChargedAmount")
+                    .HasPrecision(19, 4)
+                    .HasColumnType("numeric(19,4)")
+                    .HasColumnName("charged_amount");
+
+                b.Property<string>("ChargedCurrency")
+                    .HasMaxLength(3)
+                    .HasColumnType("character(3)")
+                    .HasColumnName("charged_currency")
+                    .IsFixedLength();
+
+                b.Property<DateTimeOffset?>("CompletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("completed_at");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at_utc");
+
+                b.Property<string>("Currency")
+                    .IsRequired()
+                    .HasMaxLength(3)
+                    .HasColumnType("character(3)")
+                    .HasColumnName("currency")
+                    .IsFixedLength();
+
+                b.Property<DateTimeOffset>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("expires_at");
+
+                b.Property<string>("FailureReason")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)")
+                    .HasColumnName("failure_reason");
+
+                b.Property<Guid>("InvoiceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("invoice_id");
+
+                b.Property<DateTimeOffset?>("NextPollAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("next_poll_at");
+
+                b.Property<Guid?>("PlanVersionId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("plan_version_id");
+
+                b.Property<int>("PollCount")
+                    .HasColumnType("integer")
+                    .HasColumnName("poll_count");
+
+                b.Property<string>("Provider")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("provider");
+
+                b.Property<string>("ProviderReference")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("provider_reference");
+
+                b.Property<int>("Purpose")
+                    .HasColumnType("integer")
+                    .HasColumnName("purpose");
+
+                b.Property<decimal?>("SettledAmount")
+                    .HasPrecision(19, 4)
+                    .HasColumnType("numeric(19,4)")
+                    .HasColumnName("settled_amount");
+
+                b.Property<string>("SettledCurrency")
+                    .HasMaxLength(3)
+                    .HasColumnType("character(3)")
+                    .HasColumnName("settled_currency")
+                    .IsFixedLength();
+
+                b.Property<int>("Status")
+                    .HasColumnType("integer")
+                    .HasColumnName("status");
+
+                b.Property<Guid?>("SubscriptionId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("subscription_id");
+
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.Property<DateTimeOffset>("UpdatedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at_utc");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_payment_requests");
+
+                b.HasIndex("TenantId")
+                    .HasDatabaseName("ix_payment_requests_tenant_id");
+
+                b.HasIndex("Provider", "ProviderReference")
+                    .IsUnique()
+                    .HasDatabaseName("ix_payment_requests_provider_provider_reference");
+
+                b.HasIndex("Status", "ExpiresAt")
+                    .HasDatabaseName("ix_payment_requests_status_expires_at");
+
+                b.HasIndex("Status", "NextPollAt")
+                    .HasDatabaseName("ix_payment_requests_status_next_poll_at");
+
+                b.HasIndex("TenantId", "SubscriptionId")
+                    .HasDatabaseName("ix_payment_requests_tenant_id_subscription_id");
+
+                b.HasIndex(new[] { "TenantId", "InvoiceId" }, "pending")
+                    .IsUnique()
+                    .HasDatabaseName("ix_payment_requests_pending_invoice")
+                    .HasFilter("status = 1");
+
+                b.ToTable("payment_requests", "saas");
+            });
+
+        modelBuilder.Entity("EdgIQ.MurimiOS.Domain.PaymentRoute.PaymentRoute", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("CountryCode")
+                    .HasMaxLength(2)
+                    .HasColumnType("character(2)")
+                    .HasColumnName("country_code")
+                    .IsFixedLength();
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("CreatedBy")
+                    .IsRequired()
+                    .HasMaxLength(240)
+                    .HasColumnType("character varying(240)")
+                    .HasColumnName("created_by");
+
+                b.Property<string>("Currency")
+                    .HasMaxLength(3)
+                    .HasColumnType("character(3)")
+                    .HasColumnName("currency")
+                    .IsFixedLength();
+
+                b.Property<string>("Provider")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("provider");
+
+                b.Property<string>("Reason")
+                    .IsRequired()
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)")
+                    .HasColumnName("reason");
+
+                b.Property<DateTimeOffset?>("RetiredAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("retired_at");
+
+                b.Property<string>("RetiredBy")
+                    .HasMaxLength(240)
+                    .HasColumnType("character varying(240)")
+                    .HasColumnName("retired_by");
+
+                b.Property<string>("RetiredReason")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)")
+                    .HasColumnName("retired_reason");
+
+                b.HasKey("Id")
+                    .HasName("pk_payment_routes");
+
+                b.HasIndex("CountryCode", "Currency", "RetiredAt")
+                    .HasDatabaseName("ix_payment_routes_country_code_currency_retired_at");
+
+                b.ToTable("payment_routes", "saas");
+            });
+
+        modelBuilder.Entity("EdgIQ.MurimiOS.Domain.PaymentWebhookEvent.PaymentWebhookEvent", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at_utc");
+
+                b.Property<int>("EventType")
+                    .HasColumnType("integer")
+                    .HasColumnName("event_type");
+
+                b.Property<DateTimeOffset>("OccurredAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("occurred_at");
+
+                b.Property<string>("Outcome")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)")
+                    .HasColumnName("outcome");
+
+                b.Property<string>("PayloadJson")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("payload_json");
+
+                b.Property<DateTimeOffset?>("ProcessedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("processed_at");
+
+                b.Property<string>("Provider")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("provider");
+
+                b.Property<string>("ProviderEventId")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("provider_event_id");
+
+                b.Property<string>("ProviderEventType")
+                    .IsRequired()
+                    .HasMaxLength(120)
+                    .HasColumnType("character varying(120)")
+                    .HasColumnName("provider_event_type");
+
+                b.Property<DateTimeOffset>("ReceivedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("received_at");
+
+                b.Property<int>("Status")
+                    .HasColumnType("integer")
+                    .HasColumnName("status");
+
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.Property<DateTimeOffset>("UpdatedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at_utc");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_payment_webhook_events");
+
+                b.HasIndex("TenantId")
+                    .HasDatabaseName("ix_payment_webhook_events_tenant_id");
+
+                b.HasIndex("Provider", "ProviderEventId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_payment_webhook_events_provider_provider_event_id");
+
+                b.HasIndex("TenantId", "Status", "ReceivedAt")
+                    .HasDatabaseName("ix_payment_webhook_events_tenant_id_status_received_at");
+
+                b.ToTable("payment_webhook_events", "saas");
+            });
+
         modelBuilder.Entity("EdgIQ.MurimiOS.Domain.PredictiveModelDefinition.PredictiveModelDefinition", b =>
             {
                 b.Property<Guid>("Id")
@@ -17387,6 +17596,80 @@ partial class AddAccountingLedgerPostings
                 b.ToTable("tenant_migration_jobs", "enterprise");
             });
 
+        modelBuilder.Entity("EdgIQ.MurimiOS.Domain.TenantPaymentProvider.TenantPaymentProvider", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("AssignedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("assigned_at");
+
+                b.Property<string>("AssignedBy")
+                    .IsRequired()
+                    .HasMaxLength(240)
+                    .HasColumnType("character varying(240)")
+                    .HasColumnName("assigned_by");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at_utc");
+
+                b.Property<DateTimeOffset?>("EndedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("ended_at");
+
+                b.Property<string>("EndedBy")
+                    .HasMaxLength(240)
+                    .HasColumnType("character varying(240)")
+                    .HasColumnName("ended_by");
+
+                b.Property<string>("Provider")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("provider");
+
+                b.Property<string>("Reason")
+                    .IsRequired()
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)")
+                    .HasColumnName("reason");
+
+                b.Property<int>("Source")
+                    .HasColumnType("integer")
+                    .HasColumnName("source");
+
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.Property<DateTimeOffset>("UpdatedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at_utc");
+
+                b.Property<long>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
+
+                b.HasKey("Id")
+                    .HasName("pk_tenant_payment_providers");
+
+                b.HasIndex("TenantId")
+                    .HasDatabaseName("ix_tenant_payment_providers_tenant_id");
+
+                b.HasIndex("TenantId", "AssignedAt")
+                    .HasDatabaseName("ix_tenant_payment_providers_tenant_id_assigned_at");
+
+                b.HasIndex(new[] { "TenantId" }, "current")
+                    .IsUnique()
+                    .HasDatabaseName("ix_tenant_payment_providers_current")
+                    .HasFilter("ended_at IS NULL");
+
+                b.ToTable("tenant_payment_providers", "saas");
+            });
+
         modelBuilder.Entity("EdgIQ.MurimiOS.Domain.TenantPlacement.TenantPlacement", b =>
             {
                 b.Property<Guid>("Id")
@@ -17497,11 +17780,23 @@ partial class AddAccountingLedgerPostings
                     .HasColumnType("character varying(40)")
                     .HasColumnName("locale");
 
+                b.Property<string>("MarketProfileVersion")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("market_profile_version");
+
                 b.Property<string>("MassUnit")
                     .IsRequired()
                     .HasMaxLength(20)
                     .HasColumnType("character varying(20)")
                     .HasColumnName("mass_unit");
+
+                b.Property<string[]>("SecondaryCurrencies")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("character varying(3)[]")
+                    .HasColumnName("secondary_currencies")
+                    .HasDefaultValueSql("'{}'");
 
                 b.Property<string>("TemperatureUnit")
                     .IsRequired()
@@ -17580,9 +17875,18 @@ partial class AddAccountingLedgerPostings
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("ended_at");
 
+                b.Property<string>("ManagedRenewalProvider")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("managed_renewal_provider");
+
                 b.Property<Guid>("PlanVersionId")
                     .HasColumnType("uuid")
                     .HasColumnName("plan_version_id");
+
+                b.Property<DateTimeOffset?>("ProviderStateAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("provider_state_at");
 
                 b.Property<string>("ProviderSubscriptionReference")
                     .HasMaxLength(200)
@@ -19412,73 +19716,6 @@ partial class AddAccountingLedgerPostings
                     .HasConstraintName("fk_accounting_statement_lines_accounting_imports_tenant_id_bat");
             });
 
-        modelBuilder.Entity("EdgIQ.MurimiOS.Domain.AccountingLedger.AccountingAccountMapping", b =>
-            {
-                b.HasOne("EdgIQ.MurimiOS.Domain.IntegrationConnection.IntegrationConnection", null)
-                    .WithMany()
-                    .HasForeignKey("TenantId", "ConnectionId")
-                    .HasPrincipalKey("TenantId", "Id")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired()
-                    .HasConstraintName("fk_accounting_account_mappings_integration_connections_tenant_");
-
-                b.HasOne("EdgIQ.MurimiOS.Domain.CostCentre.CostCentre", null)
-                    .WithMany()
-                    .HasForeignKey("TenantId", "CostCentreId")
-                    .HasPrincipalKey("TenantId", "Id")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .HasConstraintName("fk_accounting_account_mappings_cost_centres_tenant_id_cost_cen");
-            });
-
-        modelBuilder.Entity("EdgIQ.MurimiOS.Domain.AccountingLedger.AccountingJournalPosting", b =>
-            {
-                b.HasOne("EdgIQ.MurimiOS.Domain.IntegrationConnection.IntegrationConnection", null)
-                    .WithMany()
-                    .HasForeignKey("TenantId", "ConnectionId")
-                    .HasPrincipalKey("TenantId", "Id")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired()
-                    .HasConstraintName("fk_accounting_journal_postings_integration_connections_tenant_");
-
-                b.HasOne("EdgIQ.MurimiOS.Domain.Farm.Farm", null)
-                    .WithMany()
-                    .HasForeignKey("TenantId", "FarmId")
-                    .HasPrincipalKey("TenantId", "Id")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired()
-                    .HasConstraintName("fk_accounting_journal_postings_farms_tenant_id_farm_id");
-            });
-
-        modelBuilder.Entity("EdgIQ.MurimiOS.Domain.AccountingLedger.AccountingJournalPostingLine", b =>
-            {
-                b.HasOne("EdgIQ.MurimiOS.Domain.AccountingLedger.AccountingJournalPosting", null)
-                    .WithMany()
-                    .HasForeignKey("TenantId", "PostingId")
-                    .HasPrincipalKey("TenantId", "Id")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired()
-                    .HasConstraintName("fk_accounting_journal_posting_lines_accounting_journal_posting");
-            });
-
-        modelBuilder.Entity("EdgIQ.MurimiOS.Domain.AccountingLedger.AccountingJournalPostingTransaction", b =>
-            {
-                b.HasOne("EdgIQ.MurimiOS.Domain.AccountingLedger.AccountingJournalPosting", null)
-                    .WithMany()
-                    .HasForeignKey("TenantId", "PostingId")
-                    .HasPrincipalKey("TenantId", "Id")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired()
-                    .HasConstraintName("fk_accounting_journal_posting_transactions_accounting_journal_");
-
-                b.HasOne("EdgIQ.MurimiOS.Domain.FinanceTransaction.FinanceTransaction", null)
-                    .WithMany()
-                    .HasForeignKey("TenantId", "TransactionId")
-                    .HasPrincipalKey("TenantId", "Id")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired()
-                    .HasConstraintName("fk_accounting_journal_posting_transactions_finance_transaction");
-            });
-
         modelBuilder.Entity("EdgIQ.MurimiOS.Domain.AccountingReconciliation.AccountingReconciliation", b =>
             {
                 b.HasOne("EdgIQ.MurimiOS.Domain.AccountingImportBatch.AccountingImportBatch", null)
@@ -19685,6 +19922,17 @@ partial class AddAccountingLedgerPostings
                     .HasPrincipalKey("TenantId", "Id")
                     .OnDelete(DeleteBehavior.Restrict)
                     .HasConstraintName("fk_invoices_subscriptions_tenant_id_subscription_id");
+            });
+
+        modelBuilder.Entity("EdgIQ.MurimiOS.Domain.BillingReconciliationRun.BillingDiscrepancy", b =>
+            {
+                b.HasOne("EdgIQ.MurimiOS.Domain.BillingReconciliationRun.BillingReconciliationRun", null)
+                    .WithMany()
+                    .HasForeignKey("TenantId", "RunId")
+                    .HasPrincipalKey("TenantId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_billing_discrepancies_billing_reconciliation_runs_tenant_id");
             });
 
         modelBuilder.Entity("EdgIQ.MurimiOS.Domain.BusinessDocumentExchange.BusinessDocumentExchange", b =>
@@ -20224,6 +20472,43 @@ partial class AddAccountingLedgerPostings
                     .HasPrincipalKey("TenantId", "Id")
                     .OnDelete(DeleteBehavior.Restrict)
                     .HasConstraintName("fk_derived_media_assets_fields_tenant_id_field_id");
+            });
+
+        modelBuilder.Entity("EdgIQ.MurimiOS.Domain.DunningCase.DunningCase", b =>
+            {
+                b.HasOne("EdgIQ.MurimiOS.Domain.BillingAccount.BillingAccount", null)
+                    .WithMany()
+                    .HasForeignKey("TenantId", "BillingAccountId")
+                    .HasPrincipalKey("TenantId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_dunning_cases_billing_accounts_tenant_id_billing_account_id");
+
+                b.HasOne("EdgIQ.MurimiOS.Domain.BillingInvoice.BillingInvoice", null)
+                    .WithMany()
+                    .HasForeignKey("TenantId", "InvoiceId")
+                    .HasPrincipalKey("TenantId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_dunning_cases_invoices_tenant_id_invoice_id");
+
+                b.HasOne("EdgIQ.MurimiOS.Domain.TenantSubscription.TenantSubscription", null)
+                    .WithMany()
+                    .HasForeignKey("TenantId", "SubscriptionId")
+                    .HasPrincipalKey("TenantId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_dunning_cases_subscriptions_tenant_id_subscription_id");
+            });
+
+        modelBuilder.Entity("EdgIQ.MurimiOS.Domain.DunningCase.DunningStep", b =>
+            {
+                b.HasOne("EdgIQ.MurimiOS.Domain.DunningCase.DunningCase", null)
+                    .WithMany()
+                    .HasForeignKey("TenantId", "CaseId")
+                    .HasPrincipalKey("TenantId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_dunning_steps_dunning_cases_tenant_id_case_id");
             });
 
         modelBuilder.Entity("EdgIQ.MurimiOS.Domain.EnterpriseConsolidationRun.EnterpriseConsolidationRun", b =>
@@ -21628,6 +21913,24 @@ partial class AddAccountingLedgerPostings
                     .HasPrincipalKey("TenantId", "Id")
                     .OnDelete(DeleteBehavior.Restrict)
                     .HasConstraintName("fk_org_nodes_org_nodes_tenant_id_parent_id");
+            });
+
+        modelBuilder.Entity("EdgIQ.MurimiOS.Domain.PaymentRequest.PaymentRequest", b =>
+            {
+                b.HasOne("EdgIQ.MurimiOS.Domain.BillingInvoice.BillingInvoice", null)
+                    .WithMany()
+                    .HasForeignKey("TenantId", "InvoiceId")
+                    .HasPrincipalKey("TenantId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_payment_requests_invoices_tenant_id_invoice_id");
+
+                b.HasOne("EdgIQ.MurimiOS.Domain.TenantSubscription.TenantSubscription", null)
+                    .WithMany()
+                    .HasForeignKey("TenantId", "SubscriptionId")
+                    .HasPrincipalKey("TenantId", "Id")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_payment_requests_subscriptions_tenant_id_subscription_id");
             });
 
         modelBuilder.Entity("EdgIQ.MurimiOS.Domain.PublicApiClient.PublicApiAccessLog", b =>

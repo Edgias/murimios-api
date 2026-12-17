@@ -44,7 +44,8 @@ public sealed class ReverseTransactionHandler(IPlatformDbContext db, IOrganisati
                 request.Reference, original.Counterparty, request.Reason, now, actor.Subject, original.Id,
                 original.CounterpartyLegalCompanyId, original.IntercompanyReference);
             CostAllocation[] allocations = originalAllocations.Select(x => new CostAllocation(Guid.NewGuid(), id,
-                x.CostCentreId, x.Amount, x.Percentage, x.Method, $"Reversal of allocation {x.Id}: {request.Reason}")).ToArray();
+                x.CostCentreId, x.Amount, x.Percentage, x.Method, $"Reversal of allocation {x.Id}: {request.Reason}",
+                original.Currency)).ToArray();
             db.FinanceTransactions.Add(reversal); db.CostAllocations.AddRange(allocations);
             AddRecords(db, tenant, actor, "FinanceTransactionReversed", "Finance.TransactionReversed",
                 nameof(FinanceTransaction), id, original.FarmId,

@@ -32,6 +32,10 @@ x-app-environment: &app-environment
   Storage__S3__AutoCreateBucket: "false"
   # Links in emails (supplier invitations, self-service) point at the PWA
   Notifications__Links__BaseUrl: ${APP_BASE_URL:?set APP_BASE_URL}
+  # Subscription payments (docs/payments.md). Empty provider: checkout, portal and webhooks are off.
+  Payments__Provider: ${PAYMENTS_PROVIDER:-}
+  Payments__Stripe__SecretKey: ${STRIPE_SECRET_KEY:-}
+  Payments__Stripe__WebhookSigningSecret: ${STRIPE_WEBHOOK_SIGNING_SECRET:-}
   # Telemetry: leave OTLP_ENDPOINT empty to log to stdout only
   OpenTelemetry__OtlpEndpoint: ${OTLP_ENDPOINT:-}
 

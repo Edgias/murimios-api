@@ -32,7 +32,7 @@ public static class LedgerCurrencyGate
             displayOnly = rate is null ? null : new
             {
                 rate = rate.Rate, rate.EffectiveDate, rate.Source,
-                totalInHomeCurrency = CurrencyTranslator.Translate(total, rate.Rate)
+                totalInHomeCurrency = CurrencyTranslator.Translate(total, rate.Rate, company.HomeCurrency)
             }
         });
     }

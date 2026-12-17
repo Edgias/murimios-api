@@ -128,6 +128,9 @@ else
 }
 builder.Services.AddSingleton<ProviderCredentialReader>();
 builder.Services.AddMurimiOSOAuthConnections();
+builder.Services.AddSingleton<EdgIQ.MurimiOS.Application.Common.Imports.GeospatialImportParser>();
+builder.Services.AddScoped<EdgIQ.MurimiOS.Application.Common.Machinery.ProviderMachineryRecorder>();
+builder.Services.AddMurimiOSJohnDeere(builder.Configuration);
 builder.Services.AddMurimiOSQuickBooks(builder.Configuration, includeIngestionAdapter: true);
 // Ingestion, MQTT, analytics and lifecycle rows live in whichever database holds the tenant's primary
 // placement, so these workers also run one cycle per configured database key (task 07).
@@ -201,6 +204,20 @@ builder.Services.AddNotificationChannels(builder.Configuration, builder.Environm
 builder.Services.AddScoped<EdgIQ.Dispatcher.IRequestHandler<EdgIQ.MurimiOS.Application.Notification.Deliver.DeliverCommand, EdgIQ.MurimiOS.Application.Notification.Deliver.DeliverResult>,
     EdgIQ.MurimiOS.Application.Notification.Deliver.DeliverHandler>();
 builder.Services.AddSingleton<IOutboxMessageHandler, NotificationDeliveryOutboxHandler>();
+// Payments (tasks 18 and 28): webhook events arrive through the outbox; dunning, managed renewals, payment request polling and reconciliation run on a timer.
+builder.Services.AddMurimiOSPayments(builder.Configuration, builder.Environment.IsDevelopment());
+builder.Services.AddScoped<EdgIQ.Dispatcher.IRequestHandler<EdgIQ.MurimiOS.Application.Payments.ProcessWebhookEvent.ProcessWebhookEventCommand, EdgIQ.MurimiOS.Application.Payments.ProcessWebhookEvent.ProcessWebhookEventResult>,
+    EdgIQ.MurimiOS.Application.Payments.ProcessWebhookEvent.ProcessWebhookEventHandler>();
+builder.Services.AddScoped<EdgIQ.Dispatcher.IRequestHandler<EdgIQ.MurimiOS.Application.Payments.RunDunning.RunDunningCommand, EdgIQ.MurimiOS.Application.Payments.RunDunning.RunDunningResult>,
+    EdgIQ.MurimiOS.Application.Payments.RunDunning.RunDunningHandler>();
+builder.Services.AddScoped<EdgIQ.Dispatcher.IRequestHandler<EdgIQ.MurimiOS.Application.Payments.ReconcileBilling.ReconcileBillingCommand, EdgIQ.MurimiOS.Application.Payments.ReconcileBilling.ReconcileBillingResult>,
+    EdgIQ.MurimiOS.Application.Payments.ReconcileBilling.ReconcileBillingHandler>();
+builder.Services.AddScoped<EdgIQ.Dispatcher.IRequestHandler<EdgIQ.MurimiOS.Application.Payments.RunManagedRenewals.RunManagedRenewalsCommand, EdgIQ.MurimiOS.Application.Payments.RunManagedRenewals.RunManagedRenewalsResult>,
+    EdgIQ.MurimiOS.Application.Payments.RunManagedRenewals.RunManagedRenewalsHandler>();
+builder.Services.AddScoped<EdgIQ.Dispatcher.IRequestHandler<EdgIQ.MurimiOS.Application.Payments.PollPaymentRequests.PollPaymentRequestsCommand, EdgIQ.MurimiOS.Application.Payments.PollPaymentRequests.PollPaymentRequestsResult>,
+    EdgIQ.MurimiOS.Application.Payments.PollPaymentRequests.PollPaymentRequestsHandler>();
+builder.Services.AddSingleton<IOutboxMessageHandler, PaymentWebhookOutboxHandler>();
+builder.Services.AddHostedService<BillingWorker>();
 builder.Services.AddSingleton(services => new OutboxDispatcher(
     services.GetRequiredService<TenantDatabaseStores<IOutboxStore>>().GetControlStore(),
     services.GetRequiredService<IIntegrationEventPublisher>(),
