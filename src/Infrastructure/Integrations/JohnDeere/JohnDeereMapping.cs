@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using EdgIQ.MurimiOS.Application.Common.Abstractions;
 using EdgIQ.MurimiOS.Domain.EquipmentAsset;
+using EdgIQ.MurimiOS.Infrastructure.Integrations.Machinery;
 
 namespace EdgIQ.MurimiOS.Infrastructure.Integrations.JohnDeere;
 using EquipmentType = global::EdgIQ.MurimiOS.Domain.EquipmentAsset.EquipmentType;
@@ -124,28 +125,9 @@ public static class JohnDeereMapping
         return items.Select(OperationMachine).OfType<ProviderEquipmentValue>().ToArray();
     }
 
-    /// <summary>One ISO 15143-3 (AEMP 2.0) fleet snapshot entry.</summary>
-    public static ProviderRecord? Telemetry(JsonElement equipment)
-    {
-        if (equipment.ValueKind != JsonValueKind.Object) return null;
-        JsonElement header = Property(equipment, "EquipmentHeader") ?? default;
-        string? serial = header.ValueKind == JsonValueKind.Object ? Text(header, "PIN") ?? Text(header, "SerialNumber") : null;
-        string? equipmentId = header.ValueKind == JsonValueKind.Object ? Text(header, "EquipmentID") : null;
-        if (serial is null && equipmentId is null) return null;
-        JsonElement? location = Property(equipment, "Location");
-        JsonElement? hours = Property(equipment, "CumulativeOperatingHours");
-        JsonElement? fuel = Property(equipment, "FuelRemaining");
-        DateTimeOffset?[] times = [Stamp(location), Stamp(hours), Stamp(fuel)];
-        if (times.Max() is not { } observed) return null;
-        double? latitude = location is { } at && at.TryGetProperty("Latitude", out JsonElement lat) && lat.TryGetDouble(out double y) && Math.Abs(y) <= 90 ? y : null;
-        double? longitude = location is { } at2 && at2.TryGetProperty("Longitude", out JsonElement lon) && lon.TryGetDouble(out double x) && Math.Abs(x) <= 180 ? x : null;
-        decimal? engineHours = hours is { } h && h.TryGetProperty("Hour", out JsonElement hour) && hour.TryGetDecimal(out decimal value) && value >= 0 ? value : null;
-        decimal? fuelPercent = fuel is { } f && f.TryGetProperty("Percent", out JsonElement percent) && percent.TryGetDecimal(out decimal remaining) ? remaining : null;
-        string key = serial ?? equipmentId!;
-        var normalized = new ProviderMachineTelemetryValue(null, serial, engineHours, fuelPercent, latitude is null || longitude is null ? null : latitude,
-            latitude is null || longitude is null ? null : longitude, "reported");
-        return new ProviderRecord($"aemp:{key}:{observed.UtcDateTime:yyyyMMddTHHmmssZ}", observed, null, equipment.GetRawText(), normalized);
-    }
+    /// <summary>One ISO 15143-3 (AEMP 2.0) fleet snapshot entry, through the mapper shared with the CNH connector.</summary>
+    public static ProviderRecord? Telemetry(JsonElement equipment) =>
+        Iso15143FleetReader.Equipment(equipment) is { } entry ? Iso15143TelemetryMapper.ToRecord(entry) : null;
 
     private static ProviderOperationProduct Product(string name, JsonElement totals, bool output, List<string> warnings)
     {
@@ -211,16 +193,7 @@ public static class JohnDeereMapping
         return new JsonArray(points.Select(point => (JsonNode)new JsonArray(point.Lon, point.Lat)).ToArray());
     }
 
-    private static EquipmentType Type(string text)
-    {
-        string value = text.ToLowerInvariant();
-        if (value.Contains("combine") || value.Contains("harvest") || value.Contains("forage")) return EquipmentType.Harvester;
-        if (value.Contains("tractor")) return EquipmentType.Tractor;
-        if (value.Contains("implement") || value.Contains("planter") || value.Contains("seeder") || value.Contains("drill") || value.Contains("tillage"))
-            return EquipmentType.Implement;
-        if (value.Contains("sprayer") || value.Contains("truck") || value.Contains("vehicle") || value.Contains("gator")) return EquipmentType.Vehicle;
-        return EquipmentType.Other;
-    }
+    private static EquipmentType Type(string text) => MachineryEquipmentTypes.FromText(text);
 
     private static string Code(string value) => $"JD-{(value.Length > 12 ? value[^12..] : value)}";
 
@@ -257,6 +230,4 @@ public static class JohnDeereMapping
     private static DateTimeOffset? Time(JsonElement item, string name) =>
         DateTimeOffset.TryParse(Text(item, name), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out DateTimeOffset value)
             ? value.ToUniversalTime() : null;
-
-    private static DateTimeOffset? Stamp(JsonElement? item) => item is { } value ? Time(value, "datetime") ?? Time(value, "Datetime") : null;
 }

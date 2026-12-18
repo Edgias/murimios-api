@@ -265,11 +265,13 @@
         "src/Application/ConnectedAgriculture",
         "src/Application/Common/Machinery",
         "src/Infrastructure/Integrations/JohnDeere",
+        "src/Infrastructure/Integrations/Cnh",
+        "src/Infrastructure/Integrations/Machinery",
         "src/Infrastructure/Integrations/OAuth",
         "docs/connected-provider-configuration.md",
         "src/Infrastructure/Integrations/QuickBooks"
       ],
-      "next_action": "ISOXML import preview/apply and work-order TASKDATA export are implemented (task 13). The John Deere Operations Center connector (task 20: OAuth, organisation selection, equipment, boundary previews, staged field operations, ISO 15143-3 telemetry, work-order push to Deere Files) is implemented and fixture-tested; it needs sandbox verification and Deere production approval. Still open: CNH and other vendor clouds, Deere webhooks, ERP synchronization (accounting exists for QuickBooks Online, task 19), ADAPT and vendor task formats (metadata-only) and binary ISOXML time-log interpretation."
+      "next_action": "ISOXML import preview/apply and work-order TASKDATA export are implemented (task 13). The John Deere Operations Center connector (task 20: OAuth, organisation selection, equipment, boundary previews, staged field operations, ISO 15143-3 telemetry, work-order push to Deere Files) is implemented and fixture-tested; it needs sandbox verification and Deere production approval. The CNH FieldOps connector (task 21: Auth0 OAuth with audience and body credentials, company selection, equipment by VIN, boundary previews from GeoJSON boundaries, operationsByVehicle staged with ISOXML file totals, ISO 15143-3 XML telemetry through the mapper shared with Deere, ISOXML upload to company Files) is implemented and fixture-tested; it needs a staging check and CNH production promotion. Still open: other vendor clouds (agrirouter suggested), Deere and CNH webhooks, CNH CN1 operation files and direct shapefile prescriptions, ERP synchronization (accounting exists for QuickBooks Online, task 19), ADAPT and vendor task formats (metadata-only) and binary ISOXML time-log interpretation."
     },
     {
       "id": "D015",

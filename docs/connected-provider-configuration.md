@@ -207,7 +207,7 @@ Export the work order with the ISOXML export route above, then `POST .../connect
 
 ### Rate limits and errors
 
-Each job has a request budget. A 401 refreshes the access token once and retries. A 429 waits once if `Retry-After` is short, otherwise the job fails as retriable (`john_deere_rate_limited`) and the scheduler backs off. 403 (`john_deere_access_denied`) usually means the organisation has not approved the application or a scope is missing, and is not retried. 5xx, 408 and 425 are retried. The client only follows links on `deere.com` hosts so the bearer token never leaves Deere. Logs name the connection, operation and status, never tokens or payloads.
+Each job has a request budget. A 401 refreshes the access token once and retries. A 429 waits once if `Retry-After` is short, otherwise the job fails as retriable (`john_deere_rate_limited`) and the scheduler backs off. 403 (`john_deere_access_denied`) usually means the organisation has not approved the application or a scope is missing, and is not retried. 5xx, 408 and 425 are retried. The client only follows links on `deere.com` hosts so the bearer token never leaves Deere. Fleet telemetry goes through the ISO 15143-3 mapper shared with CNH (see the CNH section). Logs name the connection, operation and status, never tokens or payloads.
 
 ### Before production (owner actions)
 
@@ -217,6 +217,67 @@ Deere grants production API access per application after review. The owner needs
 2. Build and test against the sandbox with a Deere sandbox organisation that has fields, machines and field operations, and confirm the field names this connector reads (especially measurement names, `applicationProductTotals`, `fieldOperationMachines` and the AEMP fleet layout) against real responses.
 3. Request production access for the APIs used (Operations Center field and field-operation APIs, Equipment API, Files API, and ISO 15143-3 fleet telemetry, which Deere approves separately). Deere asks for a description of the product and the data it uses, the requested scopes, a privacy policy and terms of use, screenshots or a demo of the connection flow, and the support contact.
 4. After approval, switch `ApiBaseUrl` and `AempBaseUrl` to the production hosts and set the production client id and secret.
+
+## CNH FieldOps (task 21)
+
+Provider code `cnh-fieldops`, connection category `Machinery`. Covers Case IH, New Holland and STEYR machines connected to a FieldOps account. One connection is one CNH user grant plus one selected FieldOps company. The connector reads vehicles, field boundaries, completed operations and fleet telemetry, and uploads approved work orders to the company's files as ISOXML. It is built on the task 20 pieces: the shared OAuth helper (`OAuthAccessTokenService`, reconnect state), the provider-neutral `ProviderMachineryRecorder` (review-before-apply staging) and `integrations.provider_entity_links` (idempotency). It never calls CNH from tests. Endpoints and field names come from CNH's FieldOps OpenAPI document (version 1.0.0, the export behind develop.cnh.com's Swagger pages) and the public guides on develop.cnh.com; they have to be checked in CNH's staging environment before production (see "Before production" below).
+
+### Server configuration
+
+Settings live under `Integrations:Cnh` in the API and the Worker (same values and the same Data Protection key directory in both). Secrets come from environment variables or a secret store:
+
+| Key | Default | Notes |
+| --- | --- | --- |
+| `OAuth:ClientId`, `OAuth:ClientSecret` | none | From the application on the CNH Developer Portal. Staging and production have different credentials. |
+| `OAuth:RedirectUri` | none | The PWA page that receives CNH's redirect (the application's CallbackUrl on the portal). |
+| `OAuth:AuthorizationEndpoint`, `OAuth:TokenEndpoint` | `https://stg.identity.cnhind.com/authorize` and `/oauth/token` | CNH identity (Auth0). Production: `https://identity.cnhind.com/...`. |
+| `OAuth:Scopes` | `offline_access` | Required for refresh tokens. |
+| `OAuth:ClientAuthentication` | `RequestBody` | CNH's token endpoint takes `client_id` and `client_secret` as form fields (the shared token client also sends `redirect_uri` on refresh in this mode). Other providers keep the default `Basic`. |
+| `Audience` | `https://sandbox.api-data.cnh.com/` | The `audience` authorisation parameter. Production: `https://api-data.cnh.com/`. |
+| `Connection` | `STG-ADFS-CONN` | The `connection` authorisation parameter. Production agriculture: `PROD-ADFS-CONN`. |
+| `ApiBaseUrl` | `https://stg.api-data.cnh.com/v1` | Production: `https://api-data.cnh.com/v1`. |
+| `SubscriptionKey` | none | The environment-specific API subscription key from the portal, sent as `Ocp-Apim-Subscription-Key`. A secret. Sync jobs fail with `cnh_subscription_key_missing` until it is set. |
+| `MaxRequestsPerRun` | `200` | Default request budget for one sync job; a feed can override it with `maxRequests` (1 to 1000). |
+| `MaxInlineRetryAfterSeconds` | `5` | A 429 with a short `Retry-After` is waited out once inside the job; longer waits fail the job as retriable. |
+| `MaxOperationFileBytes` | `52428800` | Largest operation file downloaded to read ISOXML totals (1 to 50 MiB). |
+
+### Connecting a company
+
+Same steps as Deere: create the connection with `providerCode: "cnh-fieldops"`, `category: "Machinery"`, authorise (the sign-in URL carries `audience` and `connection`), post the callback, list accounts, then `PUT .../account` with the FieldOps company id (for example `ACC000001111`). Accounts are the companies from `GET /companies`; all are listed as connected, because CNH grants access by the company administrator inviting the user with the Farm Manager title, not by a per-application approval page. A refused refresh token moves the connection to `NeedsReconnect` exactly as for Deere. Access tokens last one hour in production and six hours in staging.
+
+### Feeds
+
+| `resource` | Reads | Writes | Checkpoint |
+| --- | --- | --- | --- |
+| `equipment` | `GET /equipment` (not paged; filtered to the selected company) | Equipment matched by provider link, then VIN as serial number; never duplicated. Brand codes (`CSAG`, `NHAG`, ...) become Case IH, New Holland and so on; `productLine` gives the type. | None |
+| `boundaries` | `companies/{c}/growers`, `.../growers/{g}/farms`, `.../farms/{f}/fields`, `.../fields/{id}/boundaries`, then each `.../boundaries/{id}` (GeoJSON) | One geospatial import preview per field. OUTER boundaries are polygons, INNER boundaries (passable or not) are holes; area is outer minus inner, converted from m². Each feature carries the CNH field id as `externalReference`. Never applied automatically. | Grower, farm and field position |
+| `fieldOperations` | `companies/{c}/operationsByVehicle` with `startDate`, `endDate`, `pageNumber`, `pageSize=100` | An `Import` `IsoXml` task file per planting/seeding, application (spraying, fertilising, spreading), harvest or tillage operation, in `Received`, for the task 13 review and apply. The operation's vehicle (VIN) is matched or created as equipment. Other types, deletions and operations without a field are skipped. | Window (`since`, window start and end) and page |
+| `telemetry` | ISO 15143-3 fleet snapshot `GET /Fleet/{page}` (XML) | Machinery telemetry: location, cumulative operating hours, fuel remaining (%), linked by VIN. A machine not on the farm is rejected (`equipment_missing`). | Next link |
+
+Optional feed keys: `maxRequests`; for `fieldOperations` also `initialDays`, `windowDays`, `lookbackDays` (as for Deere) and `readFiles` (default true). CNH's operation list carries only type, crop, times, fields, vehicle and the operation's file. With `readFiles`, ISOXML files are downloaded (`companies/{c}/files/{fileId}/download`) and read with the task 13 reader for worked area (DDI 0074) and product totals (DDIs 0050 to 0052) by the same rules as the task 13 preview; the rate is total divided by area. CN1 files are CNH's own format and are not read: those operations are staged with time, field and vehicle and a warning. ISOXML totals kept only in binary time logs are not read either. Operations that name several fields are staged against the first, with a warning.
+
+The fleet snapshot is not company-scoped: it lists every vehicle the user can see, and vehicles from other companies are rejected as `equipment_missing` unless the farm has them. Telemetry needs the machine owner to have accepted CNH's telemetry EULA for the VIN; otherwise CNH answers 403.
+
+### ISO 15143-3 telemetry (shared)
+
+Both machinery connectors use `Iso15143FleetReader` and `Iso15143TelemetryMapper` (`Infrastructure/Integrations/Machinery`). The reader accepts the standard's XML (CNH) and its JSON rendering (Deere), matching element names without namespace or case. The mapper takes the latest reading time as the observation time, drops out-of-range coordinates, negative hours and fuel outside 0 to 100 %, and keys records as `aemp:{serial}:{time}` so a repeated snapshot never creates a second record.
+
+### Pushing a work order
+
+`POST .../connections/{id}/task-files/{taskFileId}/deliveries` uploads the exported TASKDATA archive to `POST companies/{c}/files` (multipart, `fileType=ISOXML`) and marks the task file `Delivered` with CNH's file id. Limitation: CNH holds ISOXML uploads in the "Uploaded" state until a user processes the file in the FieldOps portal; only then can it be sent to a vehicle. The API's direct route, `POST companies/{c}/vehicles/{VIN}/prescriptionFile`, accepts only shapefile prescriptions with CNH season, activity type, product and unit ids, which MurimiOS does not produce, so it is not used. Upload is available to every FieldOps company the user manages; no account type was found that accepts ISOXML straight to a vehicle.
+
+### Rate limits and errors
+
+CNH allows 120 calls per second per subscription and answers 429 with `Retry-After`. Each job also has a request budget. A 401 refreshes the token once; a short 429 is waited out once, otherwise `cnh_rate_limited` (retriable). 403 (`cnh_access_denied`) usually means the user lacks the Farm Manager title on the company or the VIN's telemetry EULA is not accepted, and is not retried. 5xx, 408 and 425 are retried. The client only calls `api-data.cnh.com` hosts (or the configured base URL) so the token and subscription key never leave CNH. Logs name the connection, operation and status only.
+
+CNH also offers webhooks (Azure Event Grid subscriptions per company for Field, Boundary, Operation and File changes, with a validation handshake and a shared token in each body). They are not used yet: the connector polls, and a webhook could later trigger an early poll.
+
+### Before production (owner actions)
+
+1. Register a company (company-domain email; Gmail and Hotmail are refused) and an application on the CNH Developer Portal, accept the terms, set the callback URL, and note the staging client id, secret and subscription key.
+2. Create a staging FieldOps account with a user holding the Farm Manager title, log in to the staging FieldOps portal once, and load fields, a vehicle and operations (CNH's sample files at github.com/CNHIndustrial/AgronomicSamples help). Check the field names this connector reads against real responses, especially the equipment `brand` codes, `operationsByVehicle` operation type names, the boundary GeoJSON shape and the XML fleet snapshot.
+3. Ask CNH to promote the application to production. Promotion issues new credentials and a new subscription key.
+4. Switch `ApiBaseUrl`, `Audience`, `Connection` and the OAuth endpoints to the production values above and set the production secrets.
 
 ## Operations and security
 

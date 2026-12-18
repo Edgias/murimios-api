@@ -209,9 +209,7 @@ public sealed class IsoXmlTaskDataPlanner(IPlatformDbContext db, IMediaStorage s
             }
 
             // Totals: the latest effective record holds the task's cumulative data log values per device element.
-            Dictionary<(int Ddi, string? Element), long> totals = effective.OrderBy(time => time.Start.Resolve(zone))
-                .SelectMany(time => time.Values).GroupBy(value => (value.Ddi, value.DeviceElementId))
-                .ToDictionary(group => group.Key, group => group.Last().Value);
+            Dictionary<(int Ddi, string? Element), long> totals = Totals(effective, zone);
             decimal? areaHa = totals.Where(total => total.Key.Ddi == IsoXmlDdi.TotalArea).Select(total => (decimal?)total.Value).Max() is { } area
                 ? Math.Round(area / 10_000m, 4) : null;
 
@@ -330,7 +328,7 @@ public sealed class IsoXmlTaskDataPlanner(IPlatformDbContext db, IMediaStorage s
     /// The applied total for one product: totals logged on the allocation's device element, the allocation's own
     /// quantity, or, when the task applies a single product, the largest total logged by any device element.
     /// </summary>
-    private static (decimal Quantity, string Unit)? Quantity(IsoXmlTask task, string productId, int productCount,
+    public static (decimal Quantity, string Unit)? Quantity(IsoXmlTask task, string productId, int productCount,
         IReadOnlyDictionary<(int Ddi, string? Element), long> totals, string? inputUnit)
     {
         IsoXmlProductAllocation[] allocations = task.Allocations.Where(value => value.ProductId == productId).ToArray();
@@ -354,6 +352,11 @@ public sealed class IsoXmlTaskDataPlanner(IPlatformDbContext db, IMediaStorage s
         }
         return null;
     }
+
+    /// <summary>The latest cumulative data log value per DDI and device element across effective time records.</summary>
+    public static Dictionary<(int Ddi, string? Element), long> Totals(IEnumerable<IsoXmlTimeRecord> effective, TimeZoneInfo zone) =>
+        effective.OrderBy(time => time.Start.Resolve(zone)).SelectMany(time => time.Values).GroupBy(value => (value.Ddi, value.DeviceElementId))
+            .ToDictionary(group => group.Key, group => group.Last().Value);
 
     /// <summary>The database only accepts work-order results while the order is in progress or completed.</summary>
     public static bool CanAttachResults(WorkOrderStatus status) => status is WorkOrderStatus.InProgress or WorkOrderStatus.Completed;

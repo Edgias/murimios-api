@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using EdgIQ.MurimiOS.Application.Common.Abstractions;
 using EdgIQ.MurimiOS.Domain.IntegrationFeed;
+using EdgIQ.MurimiOS.Infrastructure.Integrations.Machinery;
 
 namespace EdgIQ.MurimiOS.Infrastructure.Integrations.JohnDeere;
 using IntegrationFeedType = global::EdgIQ.MurimiOS.Domain.IntegrationFeed.IntegrationFeedType;
@@ -13,7 +14,7 @@ using IntegrationFeedType = global::EdgIQ.MurimiOS.Domain.IntegrationFeed.Integr
 /// <item><c>equipment</c>: machines and implements (Equipment API), full sweep, checkpointed by page offset.</item>
 /// <item><c>boundaries</c>: each field's active boundary, one preview per page, checkpointed by the next-page link.</item>
 /// <item><c>fieldOperations</c>: completed seeding, application, harvest and tillage per field in a moving date window.</item>
-/// <item><c>telemetry</c>: ISO 15143-3 (AEMP 2.0) fleet snapshot: location, engine hours, fuel remaining.</item>
+/// <item><c>telemetry</c>: ISO 15143-3 (AEMP 2.0) fleet snapshot (shared <see cref="Iso15143TelemetryMapper"/>): location, engine hours, fuel remaining.</item>
 /// </list>
 /// Every feed stops at its request budget (<c>maxRequests</c>) and resumes from its checkpoint on the next poll.
 /// </summary>
@@ -168,25 +169,13 @@ public sealed class JohnDeereMachineryAdapter(JohnDeereApiClient client) : IProv
         {
             while (next is not null)
             {
-                JsonElement page = await session.GetJsonAsync(next, "fleet snapshot", ct, "application/json");
-                JsonElement fleet = page.ValueKind == JsonValueKind.Object && page.TryGetProperty("Fleet", out JsonElement wrapped) ? wrapped : page;
-                JsonElement[] equipment = fleet.ValueKind == JsonValueKind.Object && fleet.TryGetProperty("Equipment", out JsonElement list)
-                    && list.ValueKind == JsonValueKind.Array ? list.EnumerateArray().ToArray() : [];
-                records.AddRange(equipment.Select(JohnDeereMapping.Telemetry).OfType<ProviderRecord>());
-                next = AempNext(fleet);
+                Iso15143FleetPage page = Iso15143FleetReader.FromJson(await session.GetJsonAsync(next, "fleet snapshot", ct, "application/json"));
+                records.AddRange(page.Equipment.Select(entry => Iso15143TelemetryMapper.ToRecord(entry)).OfType<ProviderRecord>());
+                next = Uri.TryCreate(page.NextHref, UriKind.Absolute, out Uri? link) ? link : null;
             }
             return (records, new { next = (string?)null });
         }
         catch (JohnDeereBudgetExhaustedException) { return (records, new { next = next?.AbsoluteUri }); }
-    }
-
-    private static Uri? AempNext(JsonElement fleet)
-    {
-        if (fleet.ValueKind != JsonValueKind.Object || !fleet.TryGetProperty("Links", out JsonElement links) || links.ValueKind != JsonValueKind.Array) return null;
-        foreach (JsonElement link in links.EnumerateArray())
-            if (link.String("rel") is { } rel && rel.Equals("Next", StringComparison.OrdinalIgnoreCase)
-                && Uri.TryCreate(link.String("href"), UriKind.Absolute, out Uri? uri)) return uri;
-        return null;
     }
 
     private static DateTimeOffset Min(DateTimeOffset left, DateTimeOffset right) => left < right ? left : right;
